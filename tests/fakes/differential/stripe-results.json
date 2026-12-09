@@ -1,0 +1,168 @@
+{
+  "source": "Derived from the verified contract tests and docs/domain/billing.md. Not yet recorded from a Stripe run: replace with CONTRACT_RECORD=1 pnpm test:contract differential.",
+  "apiVersion": "2026-11-18.endive",
+  "results": {
+    "transfers tied to a card charge": {
+      "600 of the 1000 charge": {
+        "ok": true,
+        "id": "<tr#1>",
+        "amount": 600,
+        "currency": "eur",
+        "destination": "<acct#1>",
+        "source_transaction": "<ch#1>",
+        "reversed": false,
+        "amount_reversed": 0,
+        "payout_id": null,
+        "replayed": false
+      },
+      "the same key again": {
+        "ok": true,
+        "id": "<tr#1>",
+        "amount": 600,
+        "currency": "eur",
+        "destination": "<acct#1>",
+        "source_transaction": "<ch#1>",
+        "reversed": false,
+        "amount_reversed": 0,
+        "payout_id": null,
+        "replayed": true
+      },
+      "401 more on a new key": {
+        "ok": false,
+        "error": {
+          "type": "StripeInvalidRequestError",
+          "statusCode": 400,
+          "code": null,
+          "message": "Transfers using this transaction as a source must not exceed the source amount of €10.00."
+        }
+      },
+      "the last 400 on a new key": {
+        "ok": true,
+        "id": "<tr#2>",
+        "amount": 400,
+        "currency": "eur",
+        "destination": "<acct#1>",
+        "source_transaction": "<ch#1>",
+        "reversed": false,
+        "amount_reversed": 0,
+        "payout_id": null,
+        "replayed": false
+      }
+    },
+    "a refused transfer and its key": {
+      "1500 tied to the 1000 charge": {
+        "ok": false,
+        "error": {
+          "type": "StripeInvalidRequestError",
+          "rawType": "invalid_request_error",
+          "statusCode": 400,
+          "code": null,
+          "message": "Transfers using this transaction as a source must not exceed the source amount of €10.00.",
+          "replayed": false
+        }
+      },
+      "the same key again": {
+        "ok": false,
+        "error": {
+          "type": "StripeInvalidRequestError",
+          "rawType": "invalid_request_error",
+          "statusCode": 400,
+          "code": null,
+          "message": "Transfers using this transaction as a source must not exceed the source amount of €10.00.",
+          "replayed": true
+        }
+      },
+      "the same key with another amount": {
+        "ok": false,
+        "error": {
+          "type": "StripeIdempotencyError",
+          "rawType": "idempotency_error"
+        }
+      },
+      "1500 from the balance on a new key": {
+        "ok": true,
+        "id": "<tr#1>",
+        "amount": 1500,
+        "currency": "eur",
+        "destination": "<acct#1>",
+        "source_transaction": null,
+        "reversed": false,
+        "amount_reversed": 0,
+        "payout_id": null,
+        "replayed": false
+      }
+    },
+    "a transfer to a missing destination": {
+      "to an account that does not exist": {
+        "ok": false,
+        "error": { "deterministic": true }
+      },
+      "a retry on the next key to the right account": {
+        "ok": true,
+        "id": "<tr#1>",
+        "amount": 1000,
+        "currency": "eur",
+        "destination": "<acct#1>",
+        "source_transaction": null,
+        "reversed": false,
+        "amount_reversed": 0,
+        "payout_id": "payout-differential",
+        "replayed": false
+      }
+    },
+    "an invoice from draft to void": {
+      "draft": {
+        "id": "<in#1>",
+        "status": "draft",
+        "auto_advance": false,
+        "total": 1000,
+        "amount_due": 1000,
+        "amount_paid": 0,
+        "finalizes_by_itself": false
+      },
+      "finalized": {
+        "ok": true,
+        "id": "<in#1>",
+        "status": "open",
+        "auto_advance": false,
+        "total": 1000,
+        "amount_due": 1000,
+        "amount_paid": 0
+      },
+      "read after finalize": {
+        "ok": true,
+        "id": "<in#1>",
+        "status": "open",
+        "auto_advance": false,
+        "total": 1000,
+        "amount_due": 1000,
+        "amount_paid": 0
+      },
+      "voided": { "ok": true, "id": "<in#1>", "status": "void" },
+      "read after void": { "ok": true, "id": "<in#1>", "status": "void" }
+    },
+    "a draft with auto_advance on": {
+      "draft": {
+        "status": "draft",
+        "auto_advance": true,
+        "finalizes_later": true
+      }
+    },
+    "voiding an open invoice after a transfer from balance": {
+      "void": { "ok": true, "status": "void" },
+      "the transfer after the void": {
+        "ok": true,
+        "amount": 1000,
+        "reversed": false,
+        "amount_reversed": 0
+      }
+    },
+    "pending items swept into an including invoice": {
+      "the including invoice": { "lines": ["pending-a", "pending-b"] }
+    },
+    "an item created with an invoice stays on it": {
+      "the first invoice": { "lines": ["attached-to-first"] },
+      "the including invoice": { "lines": ["pending-stray"] }
+    }
+  }
+}

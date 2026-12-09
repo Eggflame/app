@@ -67,6 +67,8 @@ The service takes its Mongo lookup as an argument, so the suite exercises the re
 
 fast-check is a dev dependency of the root package and of `services/redirect/`. Property suites are named `*.property.test.ts` and sit next to the code they cover. `src/features/campaigns/lifecycle.model.test.ts` is the one stateful model test. It runs random command sequences (activate, approve, unapprove, pay, void, archive, unarchive, cancel, release with a Stripe outcome, invoice voided or marked uncollectible in Stripe, issue replacement invoice, complete check) against a small in-memory app built on the real pure functions, and compares each step with a plain spec of the rules in [`docs/domain/campaigns.md`](../domain/campaigns.md) and [`docs/domain/billing.md`](../domain/billing.md). Rules with no pure function (the void and cancel guards, the transfer key step, adopting a transfer from an earlier attempt) are modelled from those docs, so a change to them needs a change to the model too.
 
+[`tests/integration/models/payouts-and-invoices.model.integration.test.ts`](../../tests/integration/models/payouts-and-invoices.model.integration.test.ts) is the model test on the integration tier. Its commands call the real admin actions and webhook routes against the database and the fake Stripe: release (with and without the unpaid override), bulk release, pay, a replayed `invoice.paid`, void in the app, void in Stripe, reactivate, issue replacement invoice, a 500 on the next transfer, and a short or topped-up balance. After each step it compares a plain model written from `billing.md` and `campaigns.md` with the rows and the Stripe records: campaign and invoice status, at most one live invoice, one transfer per released payout at the line amount, tied to the paid charge or not, the refusal count and the idempotency key. It imports no rule from `src/`. Each run wipes the database and the fake itself, because `beforeEach` does not run between fast-check runs. It keeps `numRuns` at 30 so the integration job stays short. Raise it locally when you change a payout or invoice rule.
+
 Rules for these suites:
 
 - They run offline inside `pnpm test`, with `numRuns` between 100 and 300 per property, so the whole set stays at a few seconds.
@@ -321,6 +323,16 @@ The Stripe account needs Connect enabled with Custom connected accounts in test 
 | `void-after-transfer.contract.test.ts` | Stripe voids an open invoice after a transfer from balance. The transfer stays and is not reversed, so the app must guard before it calls void (#572). |
 | `test-clock.contract.test.ts` | Advancing a test clock two hours finalizes a one-off draft with `auto_advance: true` to `open`. |
 | `activation.contract.test.ts` | A finalized invoice reads `open`, not `draft`, so the activation guard sees live status (#573). Voiding a just-finalized invoice leaves it `void`. |
+| `differential.contract.test.ts` | Runs every scenario in `tests/fakes/differential/scenarios.ts` against the sandbox and the fake, and compares them. See [Differential tests](#differential-tests). |
+
+### Differential tests
+
+[`tests/fakes/differential/scenarios.ts`](../../tests/fakes/differential/scenarios.ts) holds Stripe scenarios that run unchanged against both the fake and the sandbox: tied transfers and the charge cap, a refusal and its key, a missing destination, an invoice from draft to void, `auto_advance`, a void after a transfer, and pending items. Fixtures that only one side can build (a connected account, a card charge, balance) go through a backend. Every compared step is the same SDK call. Each scenario picks the fields Stripe pins. `normalize` renames ids by order of first appearance, so no real id reaches a file.
+
+- **Fake half, in `pnpm test`:** `tests/fakes/differential/differential.test.ts` runs the scenarios against the fake and compares them with [`stripe-results.json`](../../tests/fakes/differential/stripe-results.json). A difference names the scenario, the step and the field.
+- **Real half, in `pnpm test:contract`:** `differential.contract.test.ts` compares the sandbox with the fake and with the file. `CONTRACT_RECORD=1 pnpm test:contract differential` writes the sandbox results to the file instead.
+- The file's `source` says where its values come from. Until a recorded run replaces it, the values are derived from the contract tests above and `billing.md`, never from the fake's output. Each scenario's `source` names its origin.
+- When the fake half fails, fix the fake, not the file. Change the file only from a recorded sandbox run.
 
 ### Verified Stripe behavior
 
