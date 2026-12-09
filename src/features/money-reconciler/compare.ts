@@ -1,3 +1,4 @@
+import { asCents, sumCents } from "@/lib/money";
 import type {
   Mismatch,
   ReconcileCampaign,
@@ -49,10 +50,9 @@ export function compareCampaign(
         },
       );
     }
-    const recordedRefunded = invoice.amountRefunded ?? 0;
-    const remoteRefunded = remote.charges.reduce(
-      (sum, charge) => sum + charge.amountRefunded,
-      0,
+    const recordedRefunded = asCents(invoice.amountRefunded ?? 0);
+    const remoteRefunded = sumCents(
+      ...remote.charges.map((charge) => charge.amountRefunded),
     );
     if (recordedRefunded !== remoteRefunded) {
       add(
@@ -62,10 +62,9 @@ export function compareCampaign(
         { amountRefunded: remoteRefunded },
       );
     }
-    const recordedCredited = invoice.amountCredited ?? 0;
-    const remoteCredited = remote.creditNotes.reduce(
-      (sum, note) => sum + note.total,
-      0,
+    const recordedCredited = asCents(invoice.amountCredited ?? 0);
+    const remoteCredited = sumCents(
+      ...remote.creditNotes.map((note) => note.total),
     );
     if (recordedCredited !== remoteCredited) {
       add(
@@ -130,7 +129,7 @@ export function compareCampaign(
           { amount: transfer.amount, currency: transfer.currency },
         );
       }
-      const recordedReversed = payout.transferAmountReversed ?? 0;
+      const recordedReversed = asCents(payout.transferAmountReversed ?? 0);
       if (transfer.amountReversed !== recordedReversed) {
         add(
           "transfer_reversed",

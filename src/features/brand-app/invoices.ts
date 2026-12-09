@@ -1,3 +1,5 @@
+import { asCents, type Cents, sumCents } from "@/lib/money";
+
 export type BrandInvoiceStatus = "overdue" | "open" | "paid" | "uncollectible";
 
 export interface BrandInvoiceSource {
@@ -22,14 +24,14 @@ export interface BrandInvoiceRow {
   status: BrandInvoiceStatus;
   isOverdue: boolean;
   isUnpaid: boolean;
-  amountDueCents: number;
+  amountDueCents: Cents;
   currency: string;
   hostedUrl: string | null;
 }
 
 export interface UnpaidCurrencyTotal {
   currency: string;
-  totalCents: number;
+  totalCents: Cents;
 }
 
 export function utcDayStartMs(date: Date): number {
@@ -82,7 +84,7 @@ export function toBrandInvoiceRow(
     status,
     isOverdue,
     isUnpaid: source.stripeInvoiceStatus === "open",
-    amountDueCents: source.stripeInvoiceAmountDue ?? 0,
+    amountDueCents: asCents(source.stripeInvoiceAmountDue ?? 0),
     currency: source.currency.toUpperCase(),
     hostedUrl: source.stripeInvoiceHostedUrl,
   };
@@ -98,11 +100,14 @@ export function toBrandInvoiceRows(
 export function summarizeUnpaidInvoices(
   rows: Pick<BrandInvoiceRow, "isUnpaid" | "amountDueCents" | "currency">[],
 ): UnpaidCurrencyTotal[] {
-  const totals = new Map<string, number>();
+  const totals = new Map<string, Cents>();
   for (const row of rows) {
     if (!row.isUnpaid) continue;
     const code = row.currency.toUpperCase();
-    totals.set(code, (totals.get(code) ?? 0) + row.amountDueCents);
+    totals.set(
+      code,
+      sumCents(totals.get(code) ?? sumCents(), row.amountDueCents),
+    );
   }
   return [...totals.entries()].map(([currency, totalCents]) => ({
     currency,

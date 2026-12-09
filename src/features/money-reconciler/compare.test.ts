@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { asCents } from "@/lib/money";
 import { compareCampaign } from "./compare";
 import type {
   ReconcileCampaign,
@@ -48,8 +49,8 @@ const remoteInvoice = (
 ): StripeInvoiceState => ({
   id: "in_1",
   status: "paid",
-  amountDue: 1000,
-  amountPaid: 1000,
+  amountDue: asCents(1000),
+  amountPaid: asCents(1000),
   currency: "eur",
   charges: [],
   creditNotes: [],
@@ -60,10 +61,10 @@ const remoteTransfer = (
   overrides: Partial<StripeTransferState> = {},
 ): StripeTransferState => ({
   id: "tr_1",
-  amount: 500,
+  amount: asCents(500),
   currency: "eur",
   destination: "acct_1",
-  amountReversed: 0,
+  amountReversed: asCents(0),
   reversalIds: [],
   payoutId: "po_1",
   campaignId: "c1",
@@ -115,7 +116,10 @@ describe("compareCampaign", () => {
       campaign(),
       state({
         invoices: {
-          in_1: remoteInvoice({ amountDue: 1210, amountPaid: 1210 }),
+          in_1: remoteInvoice({
+            amountDue: asCents(1210),
+            amountPaid: asCents(1210),
+          }),
         },
       }),
     );
@@ -143,8 +147,14 @@ describe("compareCampaign", () => {
       state({
         invoices: {
           in_1: remoteInvoice({
-            charges: [{ id: "ch_1", amount: 1000, amountRefunded: 300 }],
-            creditNotes: [{ id: "cn_1", total: 200 }],
+            charges: [
+              {
+                id: "ch_1",
+                amount: asCents(1000),
+                amountRefunded: asCents(300),
+              },
+            ],
+            creditNotes: [{ id: "cn_1", total: asCents(200) }],
           }),
         },
       }),
@@ -175,8 +185,14 @@ describe("compareCampaign", () => {
       state({
         invoices: {
           in_1: remoteInvoice({
-            charges: [{ id: "ch_1", amount: 1000, amountRefunded: 300 }],
-            creditNotes: [{ id: "cn_1", total: 200 }],
+            charges: [
+              {
+                id: "ch_1",
+                amount: asCents(1000),
+                amountRefunded: asCents(300),
+              },
+            ],
+            creditNotes: [{ id: "cn_1", total: asCents(200) }],
           }),
         },
       }),
@@ -190,7 +206,13 @@ describe("compareCampaign", () => {
       state({
         invoices: {
           in_1: remoteInvoice({
-            charges: [{ id: "ch_1", amount: 1000, amountRefunded: 300 }],
+            charges: [
+              {
+                id: "ch_1",
+                amount: asCents(1000),
+                amountRefunded: asCents(300),
+              },
+            ],
           }),
         },
       }),
@@ -238,7 +260,7 @@ describe("compareCampaign", () => {
   it("reports a transfer amount that differs", () => {
     const result = compareCampaign(
       campaign(),
-      state({ transfers: [remoteTransfer({ amount: 450 })] }),
+      state({ transfers: [remoteTransfer({ amount: asCents(450) })] }),
     );
     expect(kinds(result)).toEqual(["transfer_amount"]);
   });
@@ -248,7 +270,10 @@ describe("compareCampaign", () => {
       campaign(),
       state({
         transfers: [
-          remoteTransfer({ amountReversed: 500, reversalIds: ["trr_1"] }),
+          remoteTransfer({
+            amountReversed: asCents(500),
+            reversalIds: ["trr_1"],
+          }),
         ],
       }),
     );
@@ -267,7 +292,10 @@ describe("compareCampaign", () => {
       campaign({ payouts: [payout({ transferAmountReversed: 500 })] }),
       state({
         transfers: [
-          remoteTransfer({ amountReversed: 500, reversalIds: ["trr_1"] }),
+          remoteTransfer({
+            amountReversed: asCents(500),
+            reversalIds: ["trr_1"],
+          }),
         ],
       }),
     );

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { asCents } from "@/lib/money";
 import { buildQueue, getGreeting, type QueueRow } from "./queue";
 
 const baseQueueInput = {
@@ -111,7 +112,7 @@ describe("buildQueue", () => {
     const payouts = row("payouts", {
       pendingPayoutCount: 2,
       pendingPayoutTotal: 10_000,
-      payoutAvailableBalanceCents: 10_000,
+      payoutAvailableBalanceCents: asCents(10_000),
     });
     expect(payouts.meta).toBe("Across 2 pending payouts");
     expect(payouts.href).toBe("/admin/payouts?payoutStatus=pending");
@@ -123,7 +124,7 @@ describe("buildQueue", () => {
       pendingPayoutCount: 2,
       pendingPayoutTotal: 10_000,
       payoutCurrency: "USD",
-      payoutAvailableBalanceCents: 4_000,
+      payoutAvailableBalanceCents: asCents(4_000),
     });
     expect(payouts.meta).toBe(
       "Across 2 pending payouts. Stripe balance is $40.00, $60.00 short.",

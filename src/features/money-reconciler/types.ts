@@ -1,4 +1,5 @@
 import type { Prisma } from "@/generated/prisma/client";
+import type { Cents } from "@/lib/money";
 
 export const campaignSelect = {
   id: true,
@@ -38,19 +39,19 @@ export type ReconcileCampaign = Prisma.CampaignGetPayload<{
 export type StripeInvoiceState = {
   id: string;
   status: string | null;
-  amountDue: number;
-  amountPaid: number;
+  amountDue: Cents;
+  amountPaid: Cents;
   currency: string;
-  charges: { id: string; amount: number; amountRefunded: number }[];
-  creditNotes: { id: string; total: number }[];
+  charges: { id: string; amount: Cents; amountRefunded: Cents }[];
+  creditNotes: { id: string; total: Cents }[];
 };
 
 export type StripeTransferState = {
   id: string;
-  amount: number;
+  amount: Cents;
   currency: string;
   destination: string | null;
-  amountReversed: number;
+  amountReversed: Cents;
   reversalIds: string[];
   payoutId: string | null;
   campaignId: string | null;

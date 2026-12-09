@@ -7,12 +7,13 @@ import {
   type WorkStatus,
 } from "@/features/creator-app/work-status";
 import { isDeliverableOverdue } from "@/features/deliverables/deadline";
+import { asCents, type Cents, sumCents } from "@/lib/money";
 
 type WorkItem = Awaited<ReturnType<typeof getCreatorWorkItems>>[number];
 type ReleasedPayout = Awaited<ReturnType<typeof getReleasedPayouts>>[number];
 
 export interface Money {
-  amount: number;
+  amount: Cents;
   currency: string;
 }
 
@@ -54,7 +55,7 @@ export function toWorkRows(
     isOverdue: item.deliverable
       ? isDeliverableOverdue(item.deliverable, today)
       : false,
-    amount: { amount: item.amount, currency: item.campaign.currency },
+    amount: { amount: asCents(item.amount), currency: item.campaign.currency },
     status,
   }));
 }
@@ -67,11 +68,12 @@ export function toPayoutRows(payouts: ReleasedPayout[]): PayoutRow[] {
       campaignName: payout.campaign.name,
       brandName: payout.campaign.brand.organization.name,
       amount: {
-        amount:
+        amount: asCents(
           payout.creatorCurrencyAmount ??
-          payout.stripeTransferAmount ??
-          payout.lineItem?.amount ??
-          0,
+            payout.stripeTransferAmount ??
+            payout.lineItem?.amount ??
+            0,
+        ),
         currency:
           payout.creatorCurrency ??
           payout.stripeTransferCurrency ??
@@ -83,10 +85,10 @@ export function toPayoutRows(payouts: ReleasedPayout[]): PayoutRow[] {
 }
 
 export function sumByCurrency(amounts: Money[]): Money[] {
-  const totals = new Map<string, number>();
+  const totals = new Map<string, Cents>();
   for (const { amount, currency } of amounts) {
     const code = currency.toUpperCase();
-    totals.set(code, (totals.get(code) ?? 0) + amount);
+    totals.set(code, sumCents(totals.get(code) ?? sumCents(), amount));
   }
   return [...totals].map(([currency, amount]) => ({ amount, currency }));
 }

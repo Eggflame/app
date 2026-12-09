@@ -3,6 +3,7 @@ import {
   deriveVatTreatment,
 } from "@/features/self-billed-invoices/vat-treatment";
 import type { Prisma } from "@/generated/prisma/client";
+import { asCents, type Cents, sumCents } from "@/lib/money";
 import { db } from "@/lib/prisma";
 
 /**
@@ -47,21 +48,24 @@ type OwedPayoutInput = {
  */
 export function deriveOwedByCreator(
   payouts: OwedPayoutInput[],
-): Map<string, { totalCents: number; currency: string }> {
-  const byCreator = new Map<string, Map<string, number>>();
+): Map<string, { totalCents: Cents; currency: string }> {
+  const byCreator = new Map<string, Map<string, Cents>>();
   for (const payout of payouts) {
     if (!payout.lineItem) continue;
     const { creatorId, amount } = payout.lineItem;
     const currency = (payout.currency || "EUR").toUpperCase();
-    const byCurrency = byCreator.get(creatorId) ?? new Map<string, number>();
-    byCurrency.set(currency, (byCurrency.get(currency) ?? 0) + amount);
+    const byCurrency = byCreator.get(creatorId) ?? new Map<string, Cents>();
+    byCurrency.set(
+      currency,
+      sumCents(byCurrency.get(currency) ?? sumCents(), asCents(amount)),
+    );
     byCreator.set(creatorId, byCurrency);
   }
 
-  const result = new Map<string, { totalCents: number; currency: string }>();
+  const result = new Map<string, { totalCents: Cents; currency: string }>();
   for (const [creatorId, byCurrency] of byCreator) {
     let currency = "EUR";
-    let totalCents = 0;
+    let totalCents = sumCents();
     for (const [c, t] of byCurrency) {
       if (t > totalCents) {
         totalCents = t;

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { asCents } from "@/lib/money";
 import {
   brandInvoiceDisplayStatus,
   isBrandInvoiceOverdue,
@@ -110,7 +111,7 @@ describe("summarizeUnpaidInvoices", () => {
   it("returns empty array when nothing is unpaid", () => {
     expect(
       summarizeUnpaidInvoices([
-        { isUnpaid: false, amountDueCents: 100_000, currency: "EUR" },
+        { isUnpaid: false, amountDueCents: asCents(100_000), currency: "EUR" },
       ]),
     ).toEqual([]);
   });

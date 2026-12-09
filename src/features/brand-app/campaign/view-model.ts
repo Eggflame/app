@@ -7,6 +7,7 @@ import {
   utcMidnight,
 } from "@/features/deliverables/tracked-link-daily-clicks";
 import type { ChannelPlatform } from "@/generated/prisma/enums";
+import { asCents, type Cents } from "@/lib/money";
 import { campaignChartPeriod } from "../campaign-period";
 import {
   type BrandInvoiceStatus,
@@ -67,7 +68,7 @@ export function countPublishedPosts(
 export type BrandInvoiceNotice = {
   status: "open" | "overdue";
   dueDateIso: string | null;
-  amountDueCents: number | null;
+  amountDueCents: Cents | null;
   currency: string;
   hostedUrl: string | null;
 };
@@ -93,7 +94,7 @@ export function deriveCampaignInvoiceNotice(
   return {
     status: overdue ? "overdue" : "open",
     dueDateIso: invoice.stripeInvoiceDueDate?.toISOString() ?? null,
-    amountDueCents: invoice.stripeInvoiceAmountDue,
+    amountDueCents: asCents(invoice.stripeInvoiceAmountDue),
     currency: (
       invoice.stripeInvoiceCurrency ??
       invoice.currency ??
@@ -272,7 +273,7 @@ export type BrandCampaignViewModel = {
   invoiceNotice: BrandInvoiceNotice | null;
   invoice: BrandCampaignInvoice | null;
   campaignTotal: {
-    amountDueCents: number | null;
+    amountDueCents: Cents | null;
     currency: string;
   };
   postsPublished: PostsPublishedCount;
@@ -485,7 +486,7 @@ export function buildBrandCampaignViewModel(
     ),
     invoice: deriveCampaignInvoice(liveInvoice, today),
     campaignTotal: {
-      amountDueCents: liveInvoice?.stripeInvoiceAmountDue ?? null,
+      amountDueCents: asCents(liveInvoice?.stripeInvoiceAmountDue ?? null),
       currency: (
         liveInvoice?.stripeInvoiceCurrency ??
         liveInvoice?.currency ??

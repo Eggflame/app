@@ -4,6 +4,7 @@ import {
   toTableCreator,
 } from "@/features/campaigns/table-creators";
 import type { Prisma } from "@/generated/prisma/client";
+import { asCents, subtractCents, sumCents } from "@/lib/money";
 import { db } from "@/lib/prisma";
 
 const BRAND_UNPAID_INVOICE_STATUSES = ["open", "uncollectible"];
@@ -48,12 +49,13 @@ export function deriveOpenInvoicesSummary(invoices: OpenInvoiceInput[]) {
       invoice.stripeInvoiceStatus != null &&
       BRAND_UNPAID_INVOICE_STATUSES.includes(invoice.stripeInvoiceStatus),
   );
-  const totalCents = open.reduce(
-    (sum, invoice) =>
-      sum +
-      ((invoice.stripeInvoiceAmountDue ?? 0) -
-        (invoice.stripeInvoiceAmountPaid ?? 0)),
-    0,
+  const totalCents = sumCents(
+    ...open.map((invoice) =>
+      subtractCents(
+        asCents(invoice.stripeInvoiceAmountDue ?? 0),
+        asCents(invoice.stripeInvoiceAmountPaid ?? 0),
+      ),
+    ),
   );
   return { count: open.length, totalCents };
 }

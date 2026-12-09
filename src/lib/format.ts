@@ -1,4 +1,5 @@
 import { getCurrencySymbol } from "@/config/currencies";
+import { toMajor } from "@/lib/money";
 
 interface FormatDateOptions extends Intl.DateTimeFormatOptions {
   locale?: string;
@@ -72,11 +73,11 @@ const currencyFormatterCache = new Map<string, Intl.NumberFormat>();
 
 /**
  * Formats a cents amount as currency. Falls back to `<symbol> 12.50` if the
- * currency code is unknown to Intl. Major-unit callers should convert via
- * `toCents` (from `@/lib/money`) first — money is cents everywhere.
+ * currency code is unknown to Intl. Refuses a `Major` value: convert it with
+ * `toCents` first.
  */
 export function formatCurrency(
-  amountCents: number,
+  amountCents: Parameters<typeof toMajor>[0],
   currency = "EUR",
   locale?: string,
 ) {
@@ -90,11 +91,9 @@ export function formatCurrency(
         currency: code,
       });
     } catch {
-      // biome-ignore lint/plugin: existing case, see #884
-      return `${getCurrencySymbol(code)} ${(amountCents / 100).toFixed(2)}`;
+      return `${getCurrencySymbol(code)} ${toMajor(amountCents).toFixed(2)}`;
     }
     currencyFormatterCache.set(cacheKey, formatter);
   }
-  // biome-ignore lint/plugin: existing case, see #884
-  return formatter.format(amountCents / 100);
+  return formatter.format(toMajor(amountCents));
 }

@@ -22,7 +22,7 @@ export function hasAmbiguousCurrencySymbols(
 }
 
 export function formatMoneyCellText(
-  amountCents: number,
+  amountCents: Parameters<typeof formatCurrency>[0],
   currency: string,
   locale?: string,
 ): string {
@@ -30,7 +30,7 @@ export function formatMoneyCellText(
 }
 
 interface MoneyCellProps {
-  amountCents: number | null | undefined;
+  amountCents: Parameters<typeof formatCurrency>[0] | null | undefined;
   currency?: string;
   /**
    * True when the column mixes currencies whose symbols collide (e.g. USD and

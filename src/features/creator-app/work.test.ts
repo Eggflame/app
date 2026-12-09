@@ -5,6 +5,7 @@ import {
   toWorkRows,
   type WorkRow,
 } from "@/features/creator-app/work";
+import { asCents } from "@/lib/money";
 
 const now = new Date("2026-09-22T12:00:00Z");
 
@@ -20,7 +21,7 @@ function workRow(
     deliverable: "Video",
     deadline: null,
     isOverdue: false,
-    amount: { amount, currency },
+    amount: { amount: asCents(amount), currency },
     status,
   };
 }
@@ -31,7 +32,7 @@ function payoutRow(paidAt: Date, amount: number, currency = "EUR"): PayoutRow {
     paidAt,
     campaignName: "Launch",
     brandName: "Acme",
-    amount: { amount, currency },
+    amount: { amount: asCents(amount), currency },
     invoicePdf: null,
   };
 }

@@ -1,4 +1,5 @@
 import Stripe from "stripe";
+import { asCents } from "@/lib/money";
 import type {
   ReconcileCampaign,
   StripeInvoiceState,
@@ -71,8 +72,8 @@ async function readInvoice(
     for (const charge of intentCharges) {
       charges.push({
         id: charge.id,
-        amount: charge.amount,
-        amountRefunded: charge.amount_refunded,
+        amount: asCents(charge.amount),
+        amountRefunded: asCents(charge.amount_refunded),
       });
     }
   }
@@ -88,13 +89,13 @@ async function readInvoice(
   return {
     id: invoice.id,
     status: invoice.status,
-    amountDue: invoice.amount_due,
-    amountPaid: invoice.amount_paid,
+    amountDue: asCents(invoice.amount_due),
+    amountPaid: asCents(invoice.amount_paid),
     currency: invoice.currency,
     charges,
     creditNotes: notes
       .filter((note) => note.status === "issued")
-      .map((note) => ({ id: note.id, total: note.total })),
+      .map((note) => ({ id: note.id, total: asCents(note.total) })),
   };
 }
 
@@ -114,11 +115,11 @@ async function toTransferState(
   const destination = transfer.destination;
   return {
     id: transfer.id,
-    amount: transfer.amount,
+    amount: asCents(transfer.amount),
     currency: transfer.currency,
     destination:
       typeof destination === "string" ? destination : (destination?.id ?? null),
-    amountReversed: transfer.amount_reversed,
+    amountReversed: asCents(transfer.amount_reversed),
     reversalIds: reversals.map((reversal) => reversal.id),
     payoutId: transfer.metadata?.payout_id ?? null,
     campaignId: transfer.metadata?.campaign_id ?? null,

@@ -2,6 +2,7 @@ import { type Icon, InvoicesIcon, PayoutsIcon } from "@/components/icons";
 import { OUTSTANDING_INVOICES_HREF } from "@/features/invoices/outstanding";
 import { computeBalanceShortfall } from "@/features/payouts/balance-shortfall";
 import { formatCurrency } from "@/lib/format";
+import type { Cents } from "@/lib/money";
 
 export type QueueRow = {
   key: string;
@@ -45,7 +46,7 @@ export function buildQueue({
   payoutCurrency: string;
   payoutOtherCurrencies: number;
   /** Platform available balance in `payoutCurrency`, or null when not read. */
-  payoutAvailableBalanceCents: number | null;
+  payoutAvailableBalanceCents: Cents | null;
 }): QueueRow[] {
   return [
     unpaidCount === 0
@@ -91,7 +92,7 @@ function buildPayoutsRow({
   pendingPayoutTotal: number;
   payoutCurrency: string;
   payoutOtherCurrencies: number;
-  payoutAvailableBalanceCents: number | null;
+  payoutAvailableBalanceCents: Cents | null;
 }): QueueRow {
   if (pendingPayoutCount === 0) {
     return {

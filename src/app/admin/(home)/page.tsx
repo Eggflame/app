@@ -24,6 +24,7 @@ import { getStripeBalanceSummary } from "@/features/payouts/stripe";
 import { requireAdmin } from "@/lib/auth-helpers";
 import { convertCents } from "@/lib/fx";
 import { getLocale, getTimeZone } from "@/lib/locale";
+import { sumCents } from "@/lib/money";
 
 export const metadata: Metadata = { title: "Home" };
 
@@ -45,7 +46,8 @@ export default async function AdminPage() {
   const payoutAvailableBalanceCents =
     pendingSummary.count > 0 &&
     isStripeHeldSettlementCurrency(pendingSummary.currency)
-      ? (balanceSummary?.available[pendingSummary.currency.toUpperCase()] ?? 0)
+      ? (balanceSummary?.available[pendingSummary.currency.toUpperCase()] ??
+        sumCents())
       : null;
 
   const outstanding = summarizeOutstandingInvoices(invoices);
