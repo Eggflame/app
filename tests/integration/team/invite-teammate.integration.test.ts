@@ -3,6 +3,7 @@ import { inviteTeammateAction } from "@/features/team/actions/invite-teammate";
 import { setActor } from "@/test/actor";
 import { prisma } from "../../helpers/db";
 import { seedBrand, seedCreator } from "../../helpers/seed";
+import { captureLogs } from "../logs";
 import { signInAsMember } from "../members";
 import { invitationLinks } from "./scenario";
 
@@ -20,6 +21,7 @@ describe("inviteTeammateAction", () => {
   it("adds a pending member to the brand and sends an invitation link", async () => {
     const brand = await seedBrand();
     await signInAsMember(brand.organizationId);
+    const logged = captureLogs();
 
     const result = await inviteTeammateAction({
       email: "  Teammate@Acme.Test ",
@@ -35,6 +37,7 @@ describe("inviteTeammateAction", () => {
       { role: "member", user: { name: "", role: "user" } },
     ]);
     expect(await invitationLinks(EMAIL)).toBe(1);
+    expect(logged()).not.toContain(EMAIL);
   });
 
   it("adds a pending member to a creator organization", async () => {

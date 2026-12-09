@@ -10,6 +10,7 @@ import {
   seedCreatorOwner,
   seedOrganizationMember,
 } from "../../helpers/seed";
+import { captureLogs } from "../logs";
 import { invitationLinks } from "../team/scenario";
 
 const NEW_EMAIL = "new@example.com";
@@ -210,6 +211,7 @@ describe("adminUpdateUserAction", () => {
 
   it("sends a new invitation to a user without a password", async () => {
     const creator = await invitedCreator();
+    const logged = captureLogs();
 
     await adminUpdateUserAction({
       userId: creator.userId,
@@ -218,6 +220,8 @@ describe("adminUpdateUserAction", () => {
     });
 
     expect(await invitationLinks(NEW_EMAIL)).toBe(1);
+    expect(logged()).not.toContain(NEW_EMAIL);
+    expect(logged()).not.toContain(creator.email);
   });
 
   it("sends no invitation to a user with a password", async () => {

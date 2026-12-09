@@ -6,7 +6,6 @@ import { setActor } from "@/test/actor";
 import { prisma } from "../../helpers/db";
 import { seedBrand, seedCreator } from "../../helpers/seed";
 import { signInAsAdmin, signInAsMember } from "../members";
-import { forgetSessions } from "../session";
 import { invitationLinks } from "./scenario";
 
 async function memberIdOf(userId: string, organizationId: string) {
@@ -194,13 +193,7 @@ describe("removeTeammateAction", () => {
   describe.each([
     ["a signed-out visitor", () => setActor({ signedIn: false })],
     ["an admin", signInAsAdmin],
-    [
-      "a user outside the organization",
-      () => {
-        forgetSessions();
-        setActor({ role: "user" });
-      },
-    ],
+    ["a user outside the organization", () => setActor({ role: "user" })],
   ])("as %s", (_, signIn) => {
     it("refuses to remove anyone", async () => {
       const brand = await seedBrand();

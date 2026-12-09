@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { requestInvitationLinkAction } from "@/features/auth/actions/request-invitation-link";
 import { prisma } from "../../helpers/db";
 import { seedCreator, seedCreatorOwner } from "../../helpers/seed";
+import { captureLogs } from "../logs";
 import { invitationLinks } from "../team/scenario";
 
 async function invitedUser(hasPassword = false) {
@@ -12,6 +13,7 @@ async function invitedUser(hasPassword = false) {
 describe("requestInvitationLinkAction", () => {
   it("sends a fresh invitation to an account without a password", async () => {
     const user = await invitedUser();
+    const logged = captureLogs();
 
     const result = await requestInvitationLinkAction({
       email: user.email.toUpperCase(),
@@ -19,6 +21,7 @@ describe("requestInvitationLinkAction", () => {
 
     expect(result).toEqual({ data: { success: true } });
     expect(await invitationLinks(user.email)).toBe(1);
+    expect(logged()).not.toMatch(new RegExp(user.email, "i"));
   });
 
   it("silently skips an account that already has a password", async () => {
@@ -59,5 +62,6 @@ describe("requestInvitationLinkAction", () => {
     const result = await requestInvitationLinkAction({ email: "nope" });
 
     expect(result).toHaveProperty("validationErrors");
+    expect(await prisma.verification.count()).toBe(0);
   });
 });
