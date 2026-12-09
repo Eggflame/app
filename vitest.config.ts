@@ -15,6 +15,7 @@ export default defineConfig({
     isolate: false,
     setupFiles: ["src/test/setup.ts"],
     pool: "threads",
+    testTimeout: 5_000,
     include: [
       "src/**/*.{test,spec}.{ts,tsx}",
       "tests/contract/guard.test.ts",
