@@ -1,6 +1,7 @@
 import {
   mkdirSync,
   readFileSync,
+  renameSync,
   rmSync,
   statSync,
   writeFileSync,
@@ -31,6 +32,14 @@ const holder = (dir: string) => {
   }
 };
 
+const ageOf = (dir: string) => {
+  try {
+    return Date.now() - statSync(dir).mtimeMs;
+  } catch {
+    return 0;
+  }
+};
+
 const sleep = (ms: number) =>
   Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 
@@ -51,9 +60,13 @@ export const acquireLock = (
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
       const owner = holder(dir);
-      const orphan = !owner && Date.now() - statSync(dir).mtimeMs > 10_000;
+      const orphan = !owner && ageOf(dir) > 10_000;
       if (orphan || (owner && !alive(owner.pid))) {
-        rmSync(dir, { recursive: true, force: true });
+        const stale = `${dir}.stale-${process.pid}`;
+        try {
+          renameSync(dir, stale);
+          rmSync(stale, { recursive: true, force: true });
+        } catch {}
         continue;
       }
       const where = owner ? `${owner.cwd} (pid ${owner.pid})` : "another run";

@@ -30,6 +30,7 @@ try {
   selected = fail((error as Error).message);
 }
 
+if (since.startsWith("-")) fail(`Not a ref: ${since}`);
 if (since) {
   const changed = new Set(
     execFileSync("git", ["diff", "--name-only", `${since}...HEAD`], {

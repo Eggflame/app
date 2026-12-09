@@ -15,7 +15,7 @@ on:
                 default: ""
 
 concurrency:
-    group: ${{ github.workflow }}-${{ github.ref }}
+    group: ${{ github.workflow }}-${{ github.ref }}-${{ inputs.path }}-${{ inputs.since }}
     cancel-in-progress: true
 
 permissions:
@@ -75,7 +75,7 @@ jobs:
               run: |
                   for branch in "$BRANCH" main; do
                       run=$(gh run list --workflow mutation.yaml --branch "$branch" --status success --limit 20 --json databaseId --jq '.[].databaseId' | while read -r id; do
-                          if gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id/artifacts" --jq '.artifacts[].name' | grep -qx "mutation-$SLUG"; then
+                          if gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id/artifacts" --jq '.artifacts[] | select(.expired | not) | .name' | grep -qx "mutation-$SLUG"; then
                               echo "$id"
                               break
                           fi
@@ -84,9 +84,11 @@ jobs:
                           mkdir -p reports/previous
                           gh run download "$run" --name "mutation-$SLUG" --dir reports/previous
                           mkdir -p reports/incremental
-                          cp "reports/previous/incremental/$SLUG.json" "reports/incremental/$SLUG.json"
-                          echo "Incremental file from run $run on $branch."
-                          break
+                          if [[ -f reports/previous/incremental/$SLUG.json ]]; then
+                              cp "reports/previous/incremental/$SLUG.json" "reports/incremental/$SLUG.json"
+                              echo "Incremental file from run $run on $branch."
+                              break
+                          fi
                       fi
                   done
                   rm -rf reports/previous
