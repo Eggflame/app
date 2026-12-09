@@ -17,7 +17,9 @@ pull request run had passed, while its 4 shards made most of the queue's
 time and held 4 of GitHub Free's 20 parallel jobs. The integration tests
 and the image smoke check stay in the queue, in 2 jobs. A merge that does
 not deploy the app, such as one that changes only tests or docs, gets no
-full e2e run after it. This replaces the hotfix-only plan of #844.
+full e2e run after it. Playwright keeps no retries, so a flaky test after
+the deploy rolls the devserver back and bars that commit from production;
+a later commit releases. This replaces the hotfix-only plan of #844.
 
 ## 2026-12-09: Integration tests run inside the e2e shards
 

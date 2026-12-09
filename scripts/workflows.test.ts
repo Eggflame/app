@@ -205,8 +205,10 @@ describe("workflows", () => {
       shardSteps(id).some((step) => step.with?.e2e !== "false");
 
     it("never run in the merge queue", () => {
-      const inQueue = Object.keys(jobs).filter((id) =>
-        jobs[id].if?.includes("merge_group"),
+      const inQueue = Object.keys(jobs).filter(
+        (id) =>
+          !jobs[id].if?.includes("event_name") ||
+          jobs[id].if?.includes("merge_group"),
       );
       expect(inQueue).toContain("integration");
       expect(inQueue.filter(runsE2e)).toEqual([]);
