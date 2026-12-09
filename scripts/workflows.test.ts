@@ -254,5 +254,8 @@ describe("workflows", () => {
       "schedule",
       "workflow_dispatch",
     ]);
+    const jobs = running[0].workflow.jobs;
+    expect(jobs.plan.if).toBe("github.ref == 'refs/heads/main'");
+    expect(jobs.report.if).toContain("needs.plan.result == 'success'");
   });
 });
