@@ -34,14 +34,25 @@ export async function waitForHydration(page: Page): Promise<void> {
       'div[hidden][id^="S:"], template[id^="B:"], template[id^="P:"]',
     ),
   ).toHaveCount(0);
-  await page.waitForFunction(() =>
-    [
-      document.documentElement,
-      ...document.querySelectorAll("input, button, select, textarea"),
-    ].every((element) =>
-      Object.keys(element).some((key) => key.startsWith("__reactFiber$")),
-    ),
-  );
+  await expect
+    .poll(
+      () =>
+        page.evaluate(() =>
+          [
+            document.documentElement,
+            ...document.querySelectorAll("input, button, select, textarea"),
+          ]
+            .filter(
+              (element) =>
+                !Object.keys(element).some((key) =>
+                  key.startsWith("__reactFiber$"),
+                ),
+            )
+            .map((element) => element.outerHTML.slice(0, 120)),
+        ),
+      { message: "controls React has not hydrated", intervals: [50] },
+    )
+    .toEqual([]);
 }
 
 export function searchInput(page: Page): Locator {
