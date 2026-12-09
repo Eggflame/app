@@ -1,4 +1,5 @@
 import type Stripe from "stripe";
+import type { Cents } from "@/lib/money";
 import { stripe } from "@/lib/stripe";
 
 export async function createBuyerInvoiceItem({
@@ -12,7 +13,7 @@ export async function createBuyerInvoiceItem({
   stripeAccountId: string;
   customerId: string;
   invoiceId: string;
-  lineItem: { description: string; amountCents: number; currency: string };
+  lineItem: { description: string; amountCents: Cents; currency: string };
   taxRateId?: string;
   idempotencyKey: string;
 }): Promise<void> {

@@ -3,6 +3,7 @@ import {
   createSelfBilledInvoice,
   SelfBilledInvoiceExistsError,
 } from "@/features/self-billed-invoices/db";
+import { asCents } from "@/lib/money";
 import { prisma } from "../../helpers/db";
 import { releasablePayout } from "../payouts/scenario";
 
@@ -19,7 +20,7 @@ async function row(payoutId: string, stripeInvoiceId: string) {
     creatorId: payout.lineItem?.creatorId ?? "",
     stripeInvoiceNumber: null,
     stripeInvoiceStatus: "draft",
-    stripeInvoiceAmount: 50_000,
+    stripeInvoiceAmount: asCents(50_000),
     stripeInvoiceCurrency: "eur",
     stripeInvoiceHostedUrl: null,
     stripeInvoicePdf: null,
