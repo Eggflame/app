@@ -16,4 +16,6 @@ const PrismaClient = getPrismaClientClass(
   path.join(__dirname, "../../generated/prisma"),
 );
 
-export const prisma = new PrismaClient({ datasourceUrl: DATABASE_URL });
+export const prisma = new PrismaClient({
+  datasourceUrl: process.env.TEST_DATABASE_URL ?? DATABASE_URL,
+});

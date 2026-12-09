@@ -1,0 +1,76 @@
+import { currentActor } from "@/test/actor";
+import { ADMIN_EMAIL, ADMIN_PASSWORD } from "../setup/sandbox";
+
+/**
+ * The request headers a server action sees. They carry a real Better Auth
+ * session for the role of the actor in `src/test/actor.ts`, so the real
+ * guards in `src/lib/safe-action.ts` decide.
+ */
+
+const cookieByRole = new Map<string, string>();
+
+export function forgetSessions(): void {
+  cookieByRole.clear();
+}
+
+async function signIn(email: string, password: string): Promise<string> {
+  const { auth } = await import("@/lib/auth");
+  const { headers } = await auth.api.signInEmail({
+    body: { email, password },
+    returnHeaders: true,
+  });
+  const cookies = headers
+    .getSetCookie()
+    .map((cookie) => cookie.split(";")[0])
+    .join("; ");
+  if (!cookies) throw new Error(`Sign-in for ${email} set no cookie`);
+  return cookies;
+}
+
+async function createUser(role: string): Promise<{ email: string; password: string }> {
+  const { auth } = await import("@/lib/auth");
+  const { db } = await import("@/lib/prisma");
+  const email = `${role}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@example.com`;
+  const password = "IntegrationPassword1!";
+  await auth.api.createUser({
+    body: { name: `Integration ${role}`, email, password, role },
+  });
+  await db.user.updateMany({ where: { email }, data: { emailVerified: true } });
+  return { email, password };
+}
+
+async function sessionCookie(role: string): Promise<string> {
+  const cached = cookieByRole.get(role);
+  if (cached) return cached;
+  const credentials =
+    role === "admin"
+      ? { email: ADMIN_EMAIL, password: ADMIN_PASSWORD }
+      : await createUser(role);
+  const cookie = await signIn(credentials.email, credentials.password);
+  cookieByRole.set(role, cookie);
+  return cookie;
+}
+
+export async function requestHeaders(): Promise<Headers> {
+  const actor = currentActor();
+  if (!actor.signedIn) return new Headers();
+  return new Headers({ cookie: await sessionCookie(actor.user.role) });
+}
+
+export async function requestCookies() {
+  const header = (await requestHeaders()).get("cookie") ?? "";
+  const entries = header
+    .split("; ")
+    .filter(Boolean)
+    .map((pair) => {
+      const index = pair.indexOf("=");
+      return { name: pair.slice(0, index), value: pair.slice(index + 1) };
+    });
+  return {
+    get: (name: string) => entries.find((entry) => entry.name === name),
+    getAll: () => entries,
+    has: (name: string) => entries.some((entry) => entry.name === name),
+    set: () => undefined,
+    delete: () => undefined,
+  };
+}

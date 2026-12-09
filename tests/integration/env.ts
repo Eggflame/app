@@ -1,0 +1,65 @@
+import { randomUUID } from "node:crypto";
+import { MongoClient } from "mongodb";
+import { inject } from "vitest";
+import { cloneDatabase } from "../setup/database";
+import { databaseUrlFor, TEMPLATE_DB } from "./global-setup";
+
+/**
+ * Each test file gets its own database, cloned from the template the global
+ * setup pushed the schema into, and its own fake Stripe.
+ */
+export const DB_NAME = `integration_${randomUUID().replace(/-/g, "").slice(0, 12)}`;
+export const DATABASE_URL = databaseUrlFor(inject("mongoUri"), DB_NAME);
+
+export const PLATFORM_WEBHOOK_SECRET = "whsec_platform_test";
+
+export function integrationEnv(fakeServicesUrl: string): Record<string, string> {
+  return {
+    DATABASE_URL,
+    TEST_DATABASE_URL: DATABASE_URL,
+    DOTENV_CONFIG_PATH: "/dev/null",
+    BETTER_AUTH_SECRET: "integration-secret-integration-secret",
+    BETTER_AUTH_URL: "http://127.0.0.1:3000",
+    NEXT_PUBLIC_APP_URL: "http://127.0.0.1:3000",
+    STRIPE_API_KEY: "sk_test_sandbox",
+    STRIPE_PLATFORM_WEBHOOK_SECRET: PLATFORM_WEBHOOK_SECRET,
+    STRIPE_CONNECT_WEBHOOK_SECRET: "whsec_connect_test",
+    STRIPE_API_BASE_URL: fakeServicesUrl,
+    SHORT_LINK_BASE_URL: "http://127.0.0.1:3001",
+    DISABLE_RATE_LIMIT: "true",
+    LOG_LEVEL: process.env.LOG_LEVEL ?? "silent",
+  };
+}
+
+export async function withMongo<T>(use: (client: MongoClient) => Promise<T>) {
+  const client = await MongoClient.connect(DATABASE_URL);
+  try {
+    return await use(client);
+  } finally {
+    await client.close();
+  }
+}
+
+export async function createDatabase(): Promise<void> {
+  await withMongo((client) =>
+    cloneDatabase(client.db(TEMPLATE_DB), client.db(DB_NAME)),
+  );
+}
+
+export async function dropDatabase(): Promise<void> {
+  await withMongo((client) => client.db(DB_NAME).dropDatabase());
+}
+
+export async function wipeDatabase(): Promise<void> {
+  await withMongo(async (client) => {
+    const db = client.db(DB_NAME);
+    const collections = await db
+      .listCollections({ type: "collection" }, { nameOnly: true })
+      .toArray();
+    await Promise.all(
+      collections
+        .filter(({ name }) => !name.startsWith("system."))
+        .map(({ name }) => db.collection(name).deleteMany({})),
+    );
+  });
+}
