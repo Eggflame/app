@@ -2,6 +2,7 @@
   "sentToTheConnectedAccount": [
     {
       "request": "GET /v1/balance_transactions/:id",
+      "path": "/v1/balance_transactions/<txn-1>",
       "stripeAccount": "<acct-1>",
       "idempotencyKey": null,
       "params": {},
@@ -9,6 +10,7 @@
     },
     {
       "request": "POST /v1/customers",
+      "path": "/v1/customers",
       "stripeAccount": "<acct-1>",
       "idempotencyKey": "creator-<id-1>-buyer-customer",
       "params": {
@@ -22,6 +24,7 @@
     },
     {
       "request": "POST /v1/invoices",
+      "path": "/v1/invoices",
       "stripeAccount": "<acct-1>",
       "idempotencyKey": "payout-<id-2>-invoice",
       "params": {
@@ -46,6 +49,7 @@
     },
     {
       "request": "POST /v1/invoiceitems",
+      "path": "/v1/invoiceitems",
       "stripeAccount": "<acct-1>",
       "idempotencyKey": "payout-<id-2>-invoice-item",
       "params": {
@@ -59,6 +63,7 @@
     },
     {
       "request": "POST /v1/invoices/:id/finalize",
+      "path": "/v1/invoices/<in-1>/finalize",
       "stripeAccount": "<acct-1>",
       "idempotencyKey": "payout-<id-2>-invoice-finalize",
       "params": {},
@@ -66,6 +71,7 @@
     },
     {
       "request": "POST /v1/invoices/:id/pay",
+      "path": "/v1/invoices/<in-1>/pay",
       "stripeAccount": "<acct-1>",
       "idempotencyKey": "payout-<id-2>-invoice-pay",
       "params": {

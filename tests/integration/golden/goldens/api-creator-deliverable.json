@@ -1,13 +1,13 @@
 {
   "status": 200,
   "body": {
-    "id": "<id-3>",
+    "id": "<id-1>",
     "campaign": {
-      "id": "<id-1>",
+      "id": "<id-2>",
       "name": "Golden Campaign"
     },
     "creator": {
-      "id": "<id-4>",
+      "id": "<id-3>",
       "name": "Golden Creator"
     },
     "channel": null,

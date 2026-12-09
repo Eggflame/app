@@ -1,12 +1,7 @@
-import { render } from "@react-email/render";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { InvitationEmail } from "@/emails/invitation-email";
-import { ResetPasswordEmail } from "@/emails/reset-password-email";
 import { auth } from "@/lib/auth";
 import { email } from "@/lib/email";
 import { expectGolden, Stabilizer } from "./golden";
-
-const SAMPLE_URL = "https://app.eggflame.com/sample-link?token=sample-token";
 
 async function sentBy(trigger: () => Promise<unknown>) {
   const send = vi.spyOn(email, "send").mockResolvedValue(undefined);
@@ -49,7 +44,12 @@ describe("the emails the app sends", () => {
     await expectGolden(
       "email-invitation.json",
       `${JSON.stringify(
-        { to: sent.to, subject: sent.subject, replyTo: sent.replyTo ?? null },
+        {
+          to: sent.to,
+          subject: sent.subject,
+          replyTo: sent.replyTo ?? null,
+          text: sent.text === undefined ? null : mask(sent.text),
+        },
         null,
         2,
       )}\n`,
@@ -82,22 +82,16 @@ describe("the emails the app sends", () => {
     await expectGolden(
       "email-reset-password.json",
       `${JSON.stringify(
-        { to: sent.to, subject: sent.subject, replyTo: sent.replyTo ?? null },
+        {
+          to: sent.to,
+          subject: sent.subject,
+          replyTo: sent.replyTo ?? null,
+          text: sent.text === undefined ? null : mask(sent.text),
+        },
         null,
         2,
       )}\n`,
     );
     await expectGolden("email-reset-password.html", `${mask(sent.html)}\n`);
-  });
-
-  it("the plain text of each email", async () => {
-    await expectGolden(
-      "email-invitation.txt",
-      `${await render(InvitationEmail({ url: SAMPLE_URL }), { plainText: true })}\n`,
-    );
-    await expectGolden(
-      "email-reset-password.txt",
-      `${await render(ResetPasswordEmail({ url: SAMPLE_URL }), { plainText: true })}\n`,
-    );
   });
 });

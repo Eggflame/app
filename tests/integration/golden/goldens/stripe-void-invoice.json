@@ -1,6 +1,7 @@
 [
   {
     "request": "GET /v1/invoices/:id",
+    "path": "/v1/invoices/<in-1>",
     "stripeAccount": null,
     "idempotencyKey": null,
     "params": {},
@@ -8,6 +9,7 @@
   },
   {
     "request": "POST /v1/invoices/:id/void",
+    "path": "/v1/invoices/<in-1>/void",
     "stripeAccount": null,
     "idempotencyKey": "invoice-<id-1>-admin-void",
     "params": {},
@@ -15,6 +17,7 @@
   },
   {
     "request": "POST /v1/invoices",
+    "path": "/v1/invoices",
     "stripeAccount": null,
     "idempotencyKey": "stripe-node-retry-<uuid>",
     "params": {
@@ -29,11 +32,12 @@
   },
   {
     "request": "POST /v1/invoiceitems",
+    "path": "/v1/invoiceitems",
     "stripeAccount": null,
     "idempotencyKey": "stripe-node-retry-<uuid>",
     "params": {
       "customer": "<cus-1>",
-      "invoice": "<in-1>",
+      "invoice": "<in-2>",
       "amount": "40000",
       "currency": "eur",
       "description": "Seed Campaign <seed>"
@@ -42,6 +46,7 @@
   },
   {
     "request": "GET /v1/invoices/:id",
+    "path": "/v1/invoices/<in-2>",
     "stripeAccount": null,
     "idempotencyKey": null,
     "params": {},

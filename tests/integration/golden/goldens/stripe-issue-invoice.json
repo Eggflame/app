@@ -1,6 +1,7 @@
 [
   {
     "request": "GET /v2/core/accounts/:id",
+    "path": "/v2/core/accounts/<acct-1>",
     "stripeAccount": null,
     "idempotencyKey": null,
     "params": {
@@ -16,6 +17,7 @@
   },
   {
     "request": "POST /v1/invoices",
+    "path": "/v1/invoices",
     "stripeAccount": null,
     "idempotencyKey": "stripe-node-retry-<uuid>",
     "params": {
@@ -30,6 +32,7 @@
   },
   {
     "request": "POST /v1/invoiceitems",
+    "path": "/v1/invoiceitems",
     "stripeAccount": null,
     "idempotencyKey": "stripe-node-retry-<uuid>",
     "params": {
@@ -43,6 +46,7 @@
   },
   {
     "request": "GET /v1/invoices/:id",
+    "path": "/v1/invoices/<in-1>",
     "stripeAccount": null,
     "idempotencyKey": null,
     "params": {},
@@ -50,6 +54,7 @@
   },
   {
     "request": "POST /v1/invoices/:id",
+    "path": "/v1/invoices/<in-1>",
     "stripeAccount": null,
     "idempotencyKey": "invoice-<id-1>-finalize-due-date",
     "params": {
@@ -59,6 +64,7 @@
   },
   {
     "request": "POST /v1/invoices/:id/finalize",
+    "path": "/v1/invoices/<in-1>/finalize",
     "stripeAccount": null,
     "idempotencyKey": "invoice-<id-1>-finalize-finalize",
     "params": {
@@ -68,6 +74,7 @@
   },
   {
     "request": "POST /v1/invoices/:id/send",
+    "path": "/v1/invoices/<in-1>/send",
     "stripeAccount": null,
     "idempotencyKey": "invoice-<id-1>-finalize-send",
     "params": {},
@@ -75,6 +82,7 @@
   },
   {
     "request": "GET /v1/invoices/:id",
+    "path": "/v1/invoices/<in-1>",
     "stripeAccount": null,
     "idempotencyKey": null,
     "params": {},

@@ -1,6 +1,7 @@
 [
   {
     "request": "GET /v2/core/accounts/:id",
+    "path": "/v2/core/accounts/<acct-1>",
     "stripeAccount": null,
     "idempotencyKey": null,
     "params": {
@@ -16,6 +17,7 @@
   },
   {
     "request": "GET /v1/invoices/:id",
+    "path": "/v1/invoices/<in-1>",
     "stripeAccount": null,
     "idempotencyKey": null,
     "params": {
@@ -27,6 +29,7 @@
   },
   {
     "request": "GET /v1/charges/:id",
+    "path": "/v1/charges/<ch-1>",
     "stripeAccount": null,
     "idempotencyKey": null,
     "params": {
@@ -39,6 +42,7 @@
   },
   {
     "request": "POST /v1/transfers",
+    "path": "/v1/transfers",
     "stripeAccount": null,
     "idempotencyKey": "payout-<id-1>",
     "params": {
@@ -58,6 +62,7 @@
   },
   {
     "request": "GET /v1/balance_transactions/:id",
+    "path": "/v1/balance_transactions/<txn-1>",
     "stripeAccount": "<acct-1>",
     "idempotencyKey": null,
     "params": {},
@@ -65,6 +70,7 @@
   },
   {
     "request": "POST /v1/customers",
+    "path": "/v1/customers",
     "stripeAccount": "<acct-1>",
     "idempotencyKey": "creator-<id-3>-buyer-customer",
     "params": {
@@ -78,6 +84,7 @@
   },
   {
     "request": "POST /v1/invoices",
+    "path": "/v1/invoices",
     "stripeAccount": "<acct-1>",
     "idempotencyKey": "payout-<id-1>-invoice",
     "params": {
@@ -102,11 +109,12 @@
   },
   {
     "request": "POST /v1/invoiceitems",
+    "path": "/v1/invoiceitems",
     "stripeAccount": "<acct-1>",
     "idempotencyKey": "payout-<id-1>-invoice-item",
     "params": {
       "customer": "<cus-1>",
-      "invoice": "<in-1>",
+      "invoice": "<in-2>",
       "currency": "eur",
       "amount": "50000",
       "description": "[Seed Campaign <seed>] Line item 1"
@@ -115,6 +123,7 @@
   },
   {
     "request": "POST /v1/invoices/:id/finalize",
+    "path": "/v1/invoices/<in-2>/finalize",
     "stripeAccount": "<acct-1>",
     "idempotencyKey": "payout-<id-1>-invoice-finalize",
     "params": {},
@@ -122,6 +131,7 @@
   },
   {
     "request": "POST /v1/invoices/:id/pay",
+    "path": "/v1/invoices/<in-2>/pay",
     "stripeAccount": "<acct-1>",
     "idempotencyKey": "payout-<id-1>-invoice-pay",
     "params": {
@@ -131,11 +141,12 @@
   },
   {
     "request": "POST /v1/transfers/:id",
+    "path": "/v1/transfers/<tr-1>",
     "stripeAccount": null,
     "idempotencyKey": "stripe-node-retry-<uuid>",
     "params": {
       "metadata": {
-        "self_billed_invoice_id": "<in-1>",
+        "self_billed_invoice_id": "<in-2>",
         "self_billed_invoice_account": "<acct-1>"
       }
     },

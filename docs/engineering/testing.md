@@ -104,7 +104,7 @@ Goldens exist only for outputs that are contracts:
 | Golden | Test |
 | --- | --- |
 | `api-*.json`: the OpenAPI document and the response of each public API endpoint for a seeded released payout | `public-api.integration.test.ts` |
-| `email-*.html`, `.txt`, `.json`: each email as Better Auth sends it, its plain text, its subject and reply-to | `emails.integration.test.ts` |
+| `email-*.html`, `.json`: each email as Better Auth sends it: its HTML, and its recipient, subject, reply-to and plain text (`null` when the app sends none) | `emails.integration.test.ts` |
 | `self-billed-invoice-*.json`: the self-billed invoice document per VAT treatment (`none`, `nl_vat`, `reverse_charge`), as the requests and the invoice Stripe holds | `self-billed-invoices.integration.test.ts` |
 | `stripe-*.json`: every request that releasing a payout, issuing the campaign invoice and voiding it send to the fake Stripe, with the idempotency key and the `Stripe-Account` header | `stripe-requests.integration.test.ts` |
 

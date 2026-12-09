@@ -3,7 +3,7 @@ import type { RecordedRequest } from "../../fakes";
 
 export const GOLDEN_DIR = new URL("./goldens/", import.meta.url);
 
-const STRIPE_ID = /\b([a-z]{2,4})_test[0-9a-z]+\b/g;
+const STRIPE_ID = /\b([a-z]{2,8})_test[0-9a-z]+\b/g;
 const INVOICE_NUMBER = /\bFAKE-test[0-9a-z]+\b/g;
 const MONGO_ID = /\b[0-9a-f]{24}\b/g;
 const SEED_SUFFIX = /\b[0-9a-z]{6,9}-\d+-[0-9a-z]{4}\b/g;
@@ -76,6 +76,7 @@ export function stripeRequestLog(
   return requests.map((request) =>
     stabilizer.value({
       request: request.route,
+      path: request.path,
       stripeAccount: request.stripeAccount,
       idempotencyKey: request.idempotencyKey,
       params: request.json ?? request.input,

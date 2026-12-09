@@ -8,7 +8,7 @@ import {
   seedPayoutScenario,
 } from "../../helpers/seed";
 import { fake } from "../stripe";
-import { expectGolden, Stabilizer, stableJson } from "./golden";
+import { expectGolden, stableJson } from "./golden";
 
 const PASSWORD = "IntegrationPassword1!";
 
@@ -116,18 +116,12 @@ describe("the public API responses", () => {
       { name: "unauthorized", as: "none", path: () => "/api/v0/campaigns" },
     ];
 
-    it("each endpoint answers with its golden", async () => {
+    it.each(cases)("$name", async ({ name, as, path }) => {
       await seed();
-      const stabilizer = new Stabilizer();
-      for (const { name, as, path } of cases) {
-        const key =
-          as === "brand" ? brandKey : as === "creator" ? creatorKey : undefined;
-        const { status, body } = await get(path(), key);
-        await expectGolden(
-          `api-${name}.json`,
-          stableJson({ status, body }, stabilizer),
-        );
-      }
+      const key =
+        as === "brand" ? brandKey : as === "creator" ? creatorKey : undefined;
+      const { status, body } = await get(path(), key);
+      await expectGolden(`api-${name}.json`, stableJson({ status, body }));
     });
   });
 });

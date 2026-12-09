@@ -3,9 +3,9 @@
   "body": {
     "data": [
       {
-        "id": "<id-6>",
+        "id": "<id-1>",
         "campaign": {
-          "id": "<id-1>",
+          "id": "<id-2>",
           "name": "Golden Campaign"
         },
         "status": "released",
