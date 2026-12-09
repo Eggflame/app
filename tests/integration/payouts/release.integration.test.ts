@@ -274,6 +274,44 @@ describe("invariant: a Stripe failure leaves the database unchanged", () => {
     expect(createdTransfers(scenario.payoutId)).toHaveLength(1);
   });
 
+  it("moves the key one step when two releases are refused on the same key", async () => {
+    const scenario = await releasablePayout();
+    await fake.client.setBalance([{ amount: 20_000, currency: "eur" }]);
+
+    await Promise.all([release(scenario.payoutId), release(scenario.payoutId)]);
+
+    expect(transferRequests().map((r) => r.idempotencyKey)).toEqual([
+      `payout-${scenario.payoutId}`,
+      `payout-${scenario.payoutId}`,
+    ]);
+    expect(await payout(scenario.payoutId)).toMatchObject({
+      stripeTransferId: null,
+      transferRefusals: 1,
+    });
+  });
+
+  it("sends one transfer when a release that read the old key lands after the new key paid out", async () => {
+    const scenario = await releasablePayout();
+    await fake.client.setBalance([{ amount: 20_000, currency: "eur" }]);
+    const held = fake.services.holdNext(STRIPE_ROUTES.getAccount);
+
+    const stale = release(scenario.payoutId);
+    await held.arrived;
+    const refused = await release(scenario.payoutId);
+    await fake.client.setBalance([{ amount: 1_000_000, currency: "eur" }]);
+    const paid = await release(scenario.payoutId);
+    held.release();
+    await stale;
+
+    expect(refused?.serverError).toMatch(/balance/i);
+    expect(paid?.data?.amount).toBe(50_000);
+    expect(createdTransfers(scenario.payoutId)).toHaveLength(1);
+    expect(await payout(scenario.payoutId)).toMatchObject({
+      stripeTransferId: createdTransfers(scenario.payoutId)[0].id,
+      transferRefusals: 1,
+    });
+  });
+
   it("keeps the key after a Stripe outage, so the retry cannot send a second transfer", async () => {
     const scenario = await releasablePayout();
     await fake.client.failNext(STRIPE_ROUTES.createTransfer, { status: 500 });

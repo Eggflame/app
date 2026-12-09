@@ -106,3 +106,20 @@ describe("invariant: a payout cannot be transferred twice", () => {
     expect(createdTransfers(scenario.payoutId)).toHaveLength(1);
   });
 });
+
+describe("invariant: bulk release never pays before the brand", () => {
+  it("ignores an allowUnpaidInvoice flag and holds a payout whose invoice is unpaid", async () => {
+    const { payoutIds } = await activeCampaign({ lineAmounts: [40_000] });
+
+    const result = await adminBulkReleasePayoutsAction({
+      payoutIds,
+      allowUnpaidInvoice: true,
+    } as never);
+
+    expect(result?.data).toMatchObject({ attempted: 1, succeeded: 0 });
+    expect(transferRequests()).toEqual([]);
+    expect(await payout(payoutIds[0])).toMatchObject({
+      stripeTransferId: null,
+    });
+  });
+});

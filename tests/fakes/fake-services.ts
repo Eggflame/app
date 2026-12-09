@@ -166,6 +166,10 @@ export class FakeServices {
   private readonly routes: CompiledRoute[];
   private readonly operations: ControlOperations;
   private readonly faults = new Map<RouteKey, ArmedFault[]>();
+  private readonly holds = new Map<
+    RouteKey,
+    { arrive: () => void; released: Promise<void> }[]
+  >();
   private recorded: RecordedRequest[] = [];
 
   constructor() {
@@ -217,6 +221,7 @@ export class FakeServices {
   /** Drops recorded traffic and armed faults, keeping the Stripe records. */
   clearTraffic(): void {
     this.faults.clear();
+    this.holds.clear();
     this.recorded = [];
   }
 
@@ -230,6 +235,25 @@ export class FakeServices {
       });
     }
     this.faults.set(route, queue);
+  }
+
+  /**
+   * Holds the next request to `route` until `release` is called, so a test
+   * can order two concurrent callers. `arrived` settles once that request is
+   * held. In process only.
+   */
+  holdNext(route: RouteKey): { arrived: Promise<void>; release: () => void } {
+    let arrive: () => void = () => {};
+    let release: () => void = () => {};
+    const arrived = new Promise<void>((resolve) => {
+      arrive = resolve;
+    });
+    const released = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const hold = { arrive, released };
+    this.holds.set(route, [...(this.holds.get(route) ?? []), hold]);
+    return { arrived, release };
   }
 
   requests(route?: RouteKey): RecordedRequest[] {
@@ -303,6 +327,12 @@ export class FakeServices {
     }
 
     const request: FakeRequest = { params: match.params, input, json, headers };
+
+    const hold = this.holds.get(match.key)?.shift();
+    if (hold !== undefined) {
+      hold.arrive();
+      await hold.released;
+    }
 
     const fault = this.takeFault(match.key);
     const reply =
