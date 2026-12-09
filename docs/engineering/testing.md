@@ -175,7 +175,7 @@ To read a surviving mutant, open `reports/mutation/index.html` and find it in it
 
 [`tests/setup/sandbox.ts`](../../tests/setup/sandbox.ts) is the single source of truth for the sandbox: ports, database URL, admin credentials, and the dummy env the app boots with. Both the Playwright process and the web-server wrapper import it, which is why the ports are derived rather than random: the connection string must be derivable in both processes without passing state between them.
 
-The main checkout and CI use the fixed ports below. A linked git worktree (where `.git` is a file) gets its own block of 20 ports, picked from a hash of its path. The block starts at a multiple of 20 between 20000 and 33980, below the macOS ephemeral range. b2b-portal uses 34000 to 47980, so a worktree of each never shares a block. The e2e suite uses block+0 to block+3, in the order of the table, and block+4 to block+9 and block+14 to block+19 for the apps and services of its workers. The sandbox uses block+10 to block+13. An `E2E_*` variable still overrides a port.
+The main checkout and CI use the fixed ports below. A linked git worktree (where `.git` is a file) gets its own block of 20 ports, picked from a hash of its path. The block starts at a multiple of 20 between 20000 and 33980, below the macOS ephemeral range. b2b-portal uses 34000 to 47980, so a worktree of each never shares a block. The e2e suite uses block+0 to block+3, in the order of the table, and block+4 to block+9 and block+14 to block+19 for the apps and services of its workers. The sandbox uses block+11 to block+13. An `E2E_*` variable still overrides a port.
 
 | Port (main checkout) | What                                        | Override        |
 | -------------------- | ------------------------------------------- | --------------- |
@@ -255,7 +255,7 @@ pnpm sandbox stop             # stop everything and remove demo.json
 pnpm sandbox:shots --out <absolute dir> [--persona admin|brand|creator] [--record] [--stop] <route>...
 ```
 
-`start` spawns one detached daemon. It runs an in-memory MongoDB replica set, the fake services, the redirect service and the app. The app, the database and the redirect service boot at the same time. The daemon pid is in `.sandbox/daemon.pid`, its mode and build state in `.sandbox/daemon.json`, and its output in `.sandbox/sandbox.log`.
+`start` spawns one detached daemon. It runs the fake services, the redirect service and the app, and uses the machine's shared MongoDB (below). The app, the database and the redirect service boot at the same time. The daemon pid is in `.sandbox/daemon.pid`, its mode and build state in `.sandbox/daemon.json`, and its output in `.sandbox/sandbox.log`.
 
 By default the app is a production build: `next build` into `.sandbox/next`, then `next start`. Several worktrees run sandboxes at once, and `next dev` keeps compiling and holds over 1 GB per sandbox, while `next start` needs about 350 MB after one build of about 20 seconds. The build has its own `distDir` (`NEXT_DIST_DIR` in `next.config.ts`), because `next build` for the e2e suite writes `.next` with other ports inlined. `tsconfig.json` lists the type globs of that `distDir`, or every build rewrites it.
 
@@ -263,7 +263,7 @@ By default the app is a production build: `next build` into `.sandbox/next`, the
 
 The sandbox and the e2e suite share production builds across worktrees through a store in `~/.cache/eggflame-builds` ([`tests/setup/build-cache.ts`](../../tests/setup/build-cache.ts)). A build is stored under a key from everything that changes its output: the source fingerprint, the dist dir, the build env, the `.env*` files, the generated Prisma client, the installed packages and the Node version. Every worktree builds with the same env, with `NEXT_PUBLIC_APP_URL` set to a placeholder origin. A worktree that finds its key copies the build (a copy-on-write clone on APFS) and writes its own origin and path into the few files that hold them. The least recently used builds go when the store passes 3000 MB. `BUILD_CACHE_DIR` and `BUILD_CACHE_MAX_MB` change the place and the limit; CI does not use the store.
 
-`start --dev` runs `next dev --turbo` instead, so file changes hot reload. Use it when a person watches a page while you edit. A running build sandbox restarts in dev mode, with a fresh database.
+`start --dev` runs `next dev --turbo` instead, so file changes hot reload. Use it when a person watches a page while you edit. A running build sandbox restarts in dev mode, and reseeds its database.
 
 The sandbox stops itself after 5 minutes without use: no sandbox command and no `next dev` output. Set `SANDBOX_IDLE_MINUTES` to change that. `sandbox:shots --stop` stops it after the screenshots.
 
@@ -273,16 +273,18 @@ For a click-through, write a script in the git-ignored `.sandbox/flows/` and cal
 
 `open` needs the external `agent-browser` CLI. It signs in as the persona, opens the route, waits until the page is ready and prints the snapshot. It uses one browser session per sandbox.
 
-A sandbox in the main checkout uses the e2e ports plus 100, and MongoDB uses the e2e port plus 1. A linked worktree uses block+10 to block+13 of its own block, so two worktrees run at the same time with no setup.
+A sandbox in the main checkout uses the e2e ports plus 100. A linked worktree uses block+11 to block+13 of its own block, so two worktrees run at the same time with no setup.
+
+All sandboxes on a machine share one in-memory MongoDB replica set on port 19027, below the first port block. Each sandbox has its own database, `eggflame_sandbox_<hash of the worktree path>`, so `reset` and seeding touch only that sandbox. The MongoDB runs as its own detached process ([`tests/sandbox/mongo-daemon.ts`](../../tests/sandbox/mongo-daemon.ts)), started by the first sandbox that needs it, so stopping any sandbox leaves it for the others. Each running sandbox holds a lease file in `~/.cache/eggflame-sandbox-mongo/leases/` named after its pid. A lease of a dead pid does not count. The MongoDB stops after 5 minutes with no live lease (`SANDBOX_MONGO_IDLE_MINUTES`). A sandbox drops its database when it stops. [`tests/sandbox/shared-mongo.ts`](../../tests/sandbox/shared-mongo.ts) holds the lease and start logic.
 
 | Port (main checkout) | What                         |
 | -------------------- | ---------------------------- |
-| 27032                | MongoDB, db `eggflame_sandbox` |
+| 19027                | Shared MongoDB (every sandbox) |
 | 3210                 | App                          |
 | 3212                 | Fake external services       |
 | 3214                 | Redirect service             |
 
-In a worktree the order is block+10 MongoDB, block+11 app, block+12 fake services and block+13 redirect service. The `SANDBOX_MONGO_PORT`, `SANDBOX_APP_PORT`, `SANDBOX_FAKE_PORT` and `SANDBOX_SHORT_LINK_PORT` variables still override a port.
+In a worktree the order is block+11 app, block+12 fake services and block+13 redirect service. The `SANDBOX_MONGO_PORT`, `SANDBOX_APP_PORT`, `SANDBOX_FAKE_PORT` and `SANDBOX_SHORT_LINK_PORT` variables still override a port.
 
 The URLs use `127.0.0.1`, the same host the e2e fixtures sign in on. `next dev` blocks its dev resources for any host but `localhost`, so the sandbox sets `SANDBOX_DEV_ORIGIN=127.0.0.1` and `next.config.ts` passes it to `allowedDevOrigins`. Without it the page never hydrates. The e2e production build never sets it.
 

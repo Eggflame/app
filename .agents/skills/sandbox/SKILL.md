@@ -5,7 +5,7 @@ description: Look at a change in the running Eggflame app. One command takes scr
 
 # Sandbox
 
-The sandbox is this worktree's own copy of the app: a production build, an in-memory MongoDB, fake Stripe and seeded data. `docs/engineering/testing.md` explains how it works.
+The sandbox is this worktree's own copy of the app: a production build, its own database on a MongoDB shared by all sandboxes on the machine, fake Stripe and seeded data. `docs/engineering/testing.md` explains how it works.
 
 ## Start
 
