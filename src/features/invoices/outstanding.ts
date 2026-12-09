@@ -1,4 +1,5 @@
 import type { EnrichedInvoice } from "@/features/invoices/db";
+import { type Cents, sumCents } from "@/lib/money";
 
 export const OUTSTANDING_INVOICE_STATUSES = ["draft", "open"] as const;
 
@@ -28,7 +29,7 @@ export function isOutstandingInvoice(invoice: { status: string }): boolean {
 
 export type OutstandingInvoicesSummary = {
   count: number;
-  total: number;
+  total: Cents;
   currency: string;
   otherCurrencies: number;
 };
@@ -43,17 +44,17 @@ export function summarizeOutstandingInvoices(
   invoices: (InvoiceAmountFacts & { currency: string })[],
 ): OutstandingInvoicesSummary {
   const outstanding = invoices.filter(isOutstandingInvoice);
-  const totalsByCurrency = new Map<string, number>();
+  const totalsByCurrency = new Map<string, Cents>();
   for (const invoice of outstanding) {
     if (invoice.status === "draft" || invoice.amountDue === null) continue;
     const currency = invoice.currency.toUpperCase();
     totalsByCurrency.set(
       currency,
-      (totalsByCurrency.get(currency) ?? 0) + invoice.amountDue,
+      sumCents(totalsByCurrency.get(currency) ?? sumCents(), invoice.amountDue),
     );
   }
   let currency = "EUR";
-  let total = 0;
+  let total = sumCents();
   let first = true;
   for (const [candidate, candidateTotal] of totalsByCurrency) {
     if (first || candidateTotal > total) {

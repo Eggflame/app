@@ -4,6 +4,7 @@ import { chargeOfInvoice } from "@/features/payouts/settlement";
 import { getStripeInvoiceWithPayments } from "@/features/payouts/stripe";
 import { formatCurrency } from "@/lib/format";
 import { logger } from "@/lib/logger";
+import { asCents, sumCents } from "@/lib/money";
 import { stripe } from "@/lib/stripe";
 import { getInvoiceByStripeId, updateInvoiceAdjustments } from "./db";
 
@@ -85,12 +86,12 @@ async function mirrorInvoiceAdjustments(stripeInvoiceId: string) {
   const notices = [
     {
       verb: "refunded",
-      previous: invoice.amountRefunded ?? 0,
+      previous: asCents(invoice.amountRefunded) ?? sumCents(),
       current: fresh.amountRefunded,
     },
     {
       verb: "credited",
-      previous: invoice.amountCredited ?? 0,
+      previous: asCents(invoice.amountCredited) ?? sumCents(),
       current: fresh.amountCredited,
     },
   ];
@@ -119,9 +120,10 @@ async function readStripeAdjustments(stripeInvoiceId: string) {
   const invoice = await getStripeInvoiceWithPayments(stripeInvoiceId);
   const charge = await chargeOfInvoice(invoice);
   return {
-    amountRefunded: charge?.amount_refunded ?? 0,
-    amountCredited:
-      invoice.post_payment_credit_notes_amount +
-      invoice.pre_payment_credit_notes_amount,
+    amountRefunded: charge ? asCents(charge.amount_refunded) : sumCents(),
+    amountCredited: sumCents(
+      asCents(invoice.post_payment_credit_notes_amount),
+      asCents(invoice.pre_payment_credit_notes_amount),
+    ),
   };
 }

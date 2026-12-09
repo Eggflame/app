@@ -32,7 +32,7 @@ describe("pnpm test:mutation", () => {
     const result = run({});
     expect(result.status).toBe(1);
     expect(result.stderr).toContain("only in CI");
-    expect(result.stderr).toContain("gh workflow run mutation.yaml --ref");
+    expect(result.stderr).toContain("gh workflow run mutation.yaml --ref main");
     expect(result.stderr).toContain("-f path=");
   });
 

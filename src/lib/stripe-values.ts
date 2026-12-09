@@ -1,4 +1,4 @@
-import { asCents, type Cents, sumCents } from "@/lib/money";
+import { asCents, type Cents, sumCents } from "./money";
 
 /** Stripe timestamps are Unix seconds; convert to a Date, or null when absent. */
 export function stripeEpochToDate(

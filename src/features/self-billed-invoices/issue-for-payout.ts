@@ -12,6 +12,7 @@ import {
 } from "@/features/payouts/stripe";
 import { getPlatform } from "@/features/platform/db";
 import { logger } from "@/lib/logger";
+import { asCents, type Cents } from "@/lib/money";
 import { findSelfBilledInvoiceByPayoutId } from "./db";
 import {
   createSelfBilledInvoiceDraft,
@@ -129,7 +130,7 @@ async function loadIssuanceContext(
   const settlement =
     payout.creatorCurrencyAmount != null && payout.creatorCurrency
       ? {
-          creatorCurrencyAmount: payout.creatorCurrencyAmount,
+          creatorCurrencyAmount: asCents(payout.creatorCurrencyAmount),
           creatorCurrency: payout.creatorCurrency,
         }
       : await backfillCreatorSettlement({
@@ -203,7 +204,7 @@ async function backfillCreatorSettlement({
   payoutId: string;
   transferId: string;
   stripeAccountId: string;
-}): Promise<{ creatorCurrency: string; creatorCurrencyAmount: number }> {
+}): Promise<{ creatorCurrency: string; creatorCurrencyAmount: Cents }> {
   let settlement: Awaited<ReturnType<typeof readCreatorSettlement>>;
   try {
     const transfer = await getStripeTransferWithDestinationPayment(transferId);

@@ -54,8 +54,8 @@ Walk each layer. For each one, note what you fixed and what you filed.
    `db.ts` call per item hidden behind another function in a loop?
 3. **Tests.** Does the weight sit on integration and end-to-end tests
    (`write-tests` skill)? Which unit tests only check which functions were
-   called (`prune-tests` skill)? On the money paths, which mutants survive the
-   mutation workflow (`mutation.yaml`)?
+   called (`prune-tests` skill)? Which surviving mutants on the money paths
+   in the latest weekly mutation report (`mutation.yaml`) have no issue yet?
 4. **Runtime.** Which money or access invariant has no check in the
    running app, such as a guard that refuses the bad state or the
    devserver health check? Does the reconciler

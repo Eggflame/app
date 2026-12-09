@@ -25,5 +25,5 @@ When two kinds fit, take the one higher in the table. A rule a machine can check
 
 - Run the test without the change and see it fail for the reason you expect, then with the change and see it pass. That failure is the proof a PR shows.
 - Agents run integration and end-to-end tests with `pnpm test:ci`. To update a golden, use `pnpm test:ci integration -u <path>`; for more model runs, `--runs <n>`. See [Agents run the heavy tiers in CI](../../../docs/engineering/testing.md#agents-run-the-heavy-tiers-in-ci).
-- For money code, [mutation testing](../../../docs/engineering/testing.md#mutation-testing) shows the changes no test catches. A surviving mutant that changes a result needs a test.
+- Do not wait for [mutation testing](../../../docs/engineering/testing.md#mutation-testing): it runs weekly on `main`. When an issue names a surviving mutant, write the test that asserts the behavior the mutant breaks. The next weekly report shows it killed.
 - A test that guards no behavior goes (`prune-tests` skill).

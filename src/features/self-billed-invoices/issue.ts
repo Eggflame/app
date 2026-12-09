@@ -1,5 +1,6 @@
 // See docs/domain/self-billed-invoices.md
 import { logger } from "@/lib/logger";
+import { asCents, type Cents } from "@/lib/money";
 import { ensureNlVatTaxRate } from "@/lib/nl-vat-tax-rate";
 import { stripeEpochToDate, stripeInvoiceTaxCents } from "@/lib/stripe";
 import { stripeIdempotencyKey } from "@/lib/stripe-idempotency";
@@ -53,7 +54,7 @@ type Campaign = {
 type LineItem = {
   description: string;
   /** Cents in the creator's settlement currency (what Stripe credited via the Transfer). */
-  amountCents: number;
+  amountCents: Cents;
   /** ISO 4217, lowercase or uppercase. Stripe expects lowercase. */
   currency: string;
 };
@@ -222,7 +223,9 @@ export async function finalizeSelfBilledInvoiceDraft(
   await updateSelfBilledInvoice(draft.id, {
     stripeInvoiceNumber: paid.number ?? finalized.number ?? null,
     stripeInvoiceStatus: paid.status ?? finalized.status ?? null,
-    stripeInvoiceAmount: paid.amount_due ?? finalized.amount_due ?? null,
+    stripeInvoiceAmount: asCents(
+      paid.amount_due ?? finalized.amount_due ?? null,
+    ),
     stripeInvoiceCurrency: paid.currency ?? finalized.currency ?? null,
     stripeInvoiceHostedUrl:
       paid.hosted_invoice_url ?? finalized.hosted_invoice_url ?? null,

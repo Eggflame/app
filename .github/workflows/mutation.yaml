@@ -26,6 +26,7 @@ env:
 
 jobs:
     plan:
+        if: github.ref == 'refs/heads/main'
         runs-on: ubuntu-latest
         timeout-minutes: 10
         outputs:
@@ -107,7 +108,7 @@ jobs:
 
     report:
         needs: [plan, shard]
-        if: ${{ !cancelled() && needs.plan.outputs.count != '0' }}
+        if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.count != '0' }}
         runs-on: ubuntu-latest
         timeout-minutes: 10
         steps:

@@ -1,4 +1,5 @@
 // See docs/domain/self-billed-invoices.md
+import type { Cents } from "@/lib/money";
 import { db } from "@/lib/prisma";
 
 export function findSelfBilledInvoiceByPayoutId(payoutId: string) {
@@ -8,12 +9,12 @@ export function findSelfBilledInvoiceByPayoutId(payoutId: string) {
 export type SelfBilledInvoiceStripeFields = {
   stripeInvoiceNumber: string | null;
   stripeInvoiceStatus: string | null;
-  stripeInvoiceAmount: number | null;
+  stripeInvoiceAmount: Cents | null;
   stripeInvoiceCurrency: string | null;
   stripeInvoiceHostedUrl: string | null;
   stripeInvoicePdf: string | null;
   stripeInvoicePaidAt: Date | null;
-  stripeInvoiceTax: number | null;
+  stripeInvoiceTax: Cents | null;
 };
 
 export type CreateSelfBilledInvoiceInput = SelfBilledInvoiceStripeFields & {
