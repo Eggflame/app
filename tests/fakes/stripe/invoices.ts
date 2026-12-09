@@ -55,6 +55,8 @@ export interface InvoicePaymentRecord {
   id: string;
   paymentIntent: string;
   charge: string;
+  status: "paid" | "canceled";
+  isDefault: boolean;
 }
 
 export interface InvoiceRecord {
@@ -98,6 +100,11 @@ export interface PayInvoiceOptions {
   exchangeRate?: number;
   /** Days until the payment clears onto the platform balance; 0 (the default) settles immediately. */
   fundsAvailableInDays?: number;
+  /**
+   * Lists a canceled card payment before the one that paid. `isDefault` marks
+   * which of the two Stripe flags as the invoice's default payment.
+   */
+  canceledAttempt?: { isDefault: boolean };
 }
 
 export interface PaidInvoiceRefs {
@@ -281,9 +288,9 @@ function serializePayment(
     id: payment.id,
     object: "invoice_payment",
     invoice: invoice.id,
-    is_default: true,
+    is_default: payment.isDefault,
     livemode: false,
-    status: "paid",
+    status: payment.status,
     amount_paid: invoice.amount_paid,
     currency: invoice.currency,
     payment: {
@@ -404,6 +411,23 @@ export function settleInvoice(
   });
   const paymentIntentId = store.nextId("pi");
 
+  if (options.canceledAttempt) {
+    const canceled = recordCharge(store, {
+      idPrefix: "ch",
+      amount: total,
+      currency: invoice.currency,
+      paymentMethodType: "card",
+      transactionType: "charge",
+    });
+    invoice.payments.push({
+      id: store.nextId("inpay"),
+      paymentIntent: store.nextId("pi"),
+      charge: canceled.chargeId,
+      status: "canceled",
+      isDefault: options.canceledAttempt.isDefault,
+    });
+  }
+
   invoice.status = "paid";
   invoice.amount_paid = total;
   invoice.paid_at = nowInSeconds();
@@ -411,6 +435,8 @@ export function settleInvoice(
     id: store.nextId("inpay"),
     paymentIntent: paymentIntentId,
     charge: chargeId,
+    status: "paid",
+    isDefault: !options.canceledAttempt?.isDefault,
   });
 
   return { chargeId, paymentIntentId, balanceTransactionId };

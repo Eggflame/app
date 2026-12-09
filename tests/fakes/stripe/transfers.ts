@@ -15,8 +15,9 @@ import {
 import type { StripeStore } from "./store";
 
 /**
- * Transfers to connected accounts. Creating one also creates the
- * destination-side payment (a `py_` charge) and its BalanceTransaction, which
+ * Transfers to connected accounts. Transfers tied to a charge may add up to
+ * what the charge settled on the platform balance, in that currency. Creating
+ * one also creates the destination-side payment (a `py_` charge) and its BalanceTransaction, which
  * is what `readCreatorSettlement` in `src/features/payouts/settlement.ts`
  * walks. When the destination account's currency differs from the transfer's,
  * the account's seeded `fxRate` converts the destination amount, so
@@ -32,6 +33,7 @@ export interface TransferRecord {
   source_transaction: string | null;
   metadata: Record<string, string>;
   created: number;
+  amount_reversed: number;
 }
 
 type TransferRoutes = RouteHandlers<
@@ -72,7 +74,7 @@ function serializeTransfer(
     id: transfer.id,
     object: "transfer",
     amount: transfer.amount,
-    amount_reversed: 0,
+    amount_reversed: transfer.amount_reversed,
     balance_transaction: null,
     created: transfer.created,
     currency: transfer.currency,
@@ -84,7 +86,7 @@ function serializeTransfer(
     livemode: false,
     metadata: transfer.metadata,
     reversals: list([], `/v1/transfers/${transfer.id}/reversals`),
-    reversed: false,
+    reversed: transfer.amount_reversed >= transfer.amount,
     source_transaction: transfer.source_transaction,
     transfer_group: null,
   };
@@ -164,11 +166,13 @@ function exceedsSource(
   if (!sourceTransaction || !charge) {
     return null;
   }
+  const settled = store.balanceTransactions.get(charge.balance_transaction);
+  const cap = settled ?? charge;
   const earlier = [...store.transfers.values()]
     .filter((transfer) => transfer.source_transaction === sourceTransaction)
     .reduce((sum, transfer) => sum + transfer.amount, 0);
-  return earlier + amount > charge.amount
-    ? formatAmount(charge.amount, charge.currency)
+  return earlier + amount > cap.amount
+    ? formatAmount(cap.amount, cap.currency)
     : null;
 }
 
@@ -211,6 +215,7 @@ function recordTransfer(
     source_transaction: draft.sourceTransaction,
     metadata: draft.metadata,
     created: nowInSeconds(),
+    amount_reversed: 0,
   };
   store.transfers.set(transfer.id, transfer);
   return transfer;
@@ -230,6 +235,23 @@ export function seedTransfer(
     sourceTransaction: null,
     metadata: seed.metadata ?? {},
   }).id;
+}
+
+/** Reverses part or all of a transfer, the way a dashboard reversal would. */
+export function reverseTransfer(
+  store: StripeStore,
+  id: string,
+  amount: number,
+): boolean {
+  const transfer = store.transfers.get(id);
+  if (!transfer) {
+    return false;
+  }
+  transfer.amount_reversed = Math.min(
+    transfer.amount,
+    transfer.amount_reversed + amount,
+  );
+  return true;
 }
 
 export function transferRoutes(store: StripeStore): TransferRoutes {

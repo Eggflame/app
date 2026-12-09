@@ -259,6 +259,34 @@ describe("brand invoices", () => {
     }
   });
 
+  it("lists a canceled attempt before the payment that paid", async () => {
+    const invoice = await draftInvoice(5000);
+    await stripe.invoices.finalizeInvoice(invoice.id);
+    const refs = await client.payInvoice(invoice.id, {
+      canceledAttempt: { isDefault: true },
+    });
+
+    const paid = await stripe.invoices.retrieve(invoice.id);
+    expect(
+      paid.payments?.data.map(({ status, is_default }) => ({
+        status,
+        is_default,
+      })),
+    ).toEqual([
+      { status: "canceled", is_default: true },
+      { status: "paid", is_default: false },
+    ]);
+    const intent = paid.payments?.data[1]?.payment.payment_intent;
+    const expanded = await stripe.invoices.retrieve(invoice.id, {
+      expand: ["payments.data.payment.payment_intent"],
+    });
+    const paidIntent = expanded.payments?.data[1]?.payment.payment_intent;
+    expect(typeof intent).toBe("string");
+    expect(typeof paidIntent === "object" && paidIntent?.latest_charge).toBe(
+      refs.chargeId,
+    );
+  });
+
   it("settles onto the balance immediately by default", async () => {
     const invoice = await draftInvoice(5000);
     await stripe.invoices.finalizeInvoice(invoice.id);
@@ -495,6 +523,30 @@ describe("transfers and balance", () => {
     ).rejects.toMatchObject({ statusCode: 400 });
   });
 
+  it("reverses a transfer in parts, up to its amount", async () => {
+    const account = await client.seedConnectAccount({ verified: true });
+    const id = await client.seedTransfer({
+      destination: account,
+      amount: 1000,
+      currency: "eur",
+    });
+
+    await client.reverseTransfer(id, 400);
+    expect(await stripe.transfers.retrieve(id)).toMatchObject({
+      amount_reversed: 400,
+      reversed: false,
+    });
+
+    await client.reverseTransfer(id, 900);
+    expect(await stripe.transfers.retrieve(id)).toMatchObject({
+      amount_reversed: 1000,
+      reversed: true,
+    });
+    await expect(client.reverseTransfer("tr_missing", 1)).rejects.toThrow(
+      "No such transfer",
+    );
+  });
+
   it("seeds a dashboard-style transfer the SDK reads back with its destination payment", async () => {
     const account = await client.seedConnectAccount({
       verified: true,
@@ -647,6 +699,35 @@ describe("transfers and balance", () => {
         { amount: 400 },
       );
       expect(services.stripe.store.transfers.size).toBe(2);
+    });
+
+    it("caps tied transfers at what a converted charge settled", async () => {
+      const account = await client.seedConnectAccount({
+        verified: true,
+        country: "de",
+      });
+      await client.setBalance([{ amount: 100_000, currency: "eur" }]);
+      const customer = await client.seedCustomer();
+      const invoice = await client.seedInvoice({
+        customer,
+        amountCents: 1000,
+        currency: "gbp",
+      });
+      const { chargeId } = await client.payInvoice(invoice, {
+        settledAmountCents: 1170,
+        settledCurrency: "eur",
+        exchangeRate: 1.17,
+      });
+
+      await expect(tiedTransfer(account, chargeId, 1171)).rejects.toMatchObject(
+        {
+          message:
+            "Transfers using this transaction as a source must not exceed the source amount of €11.70.",
+        },
+      );
+      await expect(
+        tiedTransfer(account, chargeId, 1170),
+      ).resolves.toMatchObject({ amount: 1170 });
     });
 
     it("lets an untied transfer exceed the charge", async () => {

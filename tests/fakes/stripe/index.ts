@@ -27,7 +27,7 @@ export {
 } from "./invoices";
 export { type BalanceAmount, setBalance, setBalancePending } from "./payments";
 export type { StripeStore } from "./store";
-export { seedTransfer, type TransferSeed } from "./transfers";
+export { reverseTransfer, seedTransfer, type TransferSeed } from "./transfers";
 
 export const FAKE_STRIPE_API_VERSION = "2026-11-18.endive";
 

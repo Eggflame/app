@@ -100,6 +100,10 @@ export class FakeStripeClient {
     return id;
   }
 
+  async reverseTransfer(id: string, amount: number): Promise<void> {
+    await this.call("reverseTransfer", { id, amount });
+  }
+
   async setAccountVerified(id: string, verified = true): Promise<void> {
     await this.call("setAccountVerified", { id, verified });
   }

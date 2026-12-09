@@ -12,6 +12,7 @@ import {
   seedAccount,
   seedCustomer,
   seedInvoice,
+  reverseTransfer,
   seedTransfer,
   serializeInvoice,
   setAccountVerified,
@@ -95,6 +96,13 @@ export function controlOperations(fake: StripeFake, traffic: TrafficControl) {
         throw new ControlError(404, `No such account: ${input.destination}.`);
       }
       return { id };
+    },
+
+    reverseTransfer: (input: { id: string; amount: number }) => {
+      if (!reverseTransfer(fake.store, input.id, input.amount)) {
+        throw new ControlError(404, `No such transfer: ${input.id}.`);
+      }
+      return OK;
     },
 
     setAccountVerified: (input: { id: string; verified: boolean }) => {
