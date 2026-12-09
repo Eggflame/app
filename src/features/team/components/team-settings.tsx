@@ -34,7 +34,7 @@ interface TeamSettingsProps {
 
 export function TeamSettings({ members, locale }: TeamSettingsProps) {
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-5">
       <InviteTeammateForm />
       <ul className="divide-y divide-border">
         {members.map((member) => (
