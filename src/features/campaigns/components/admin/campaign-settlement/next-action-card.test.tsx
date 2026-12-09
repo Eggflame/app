@@ -30,7 +30,7 @@ const approved = (overrides: Partial<SettlementRow> = {}) =>
 
 const released = (
   amountCents: Cents,
-  amountReversed: number | null,
+  amountReversed: Cents | null,
   id: string,
 ) =>
   makeSettlementRow({
@@ -111,23 +111,25 @@ describe("NextActionCard", () => {
   it('a fully reversed transfer is not counted in "paid to"', () => {
     const html = card(paid(), [
       released(asCents(10_000), null, "a"),
-      released(asCents(20_000), 20_000, "b"),
+      released(asCents(20_000), asCents(20_000), "b"),
     ]);
     expect(html).toContain("€100.00 paid to 1 creator.");
   });
 
   it('a partly reversed transfer is counted once in "paid to" at its line amount', () => {
-    const row = released(asCents(20_000), 5_000, "a");
+    const row = released(asCents(20_000), asCents(5_000), "a");
     const withVat = {
       ...row,
-      payout: row.payout && { ...row.payout, transferAmount: 24_200 },
+      payout: row.payout && { ...row.payout, transferAmount: asCents(24_200) },
     };
     const html = card(paid(), [withVat]);
     expect(html).toContain("€200.00 paid to 1 creator.");
   });
 
   it("a campaign whose only transfer is fully reversed does not say Fully settled; it says the payout was reversed", () => {
-    const html = card(paid(), [released(asCents(20_000), 20_000, "a")]);
+    const html = card(paid(), [
+      released(asCents(20_000), asCents(20_000), "a"),
+    ]);
     expect(html).not.toContain("Fully settled");
     expect(html).toContain("Payout reversed");
     expect(html).not.toContain("paid to");

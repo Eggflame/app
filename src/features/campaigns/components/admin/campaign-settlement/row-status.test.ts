@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { asCents } from "@/lib/money";
 import { basePayout, makeSettlementRow } from "./fixtures";
 import { deliverableStatusPhrase, statusPhrase } from "./row-status";
 
@@ -35,8 +36,8 @@ describe("statusPhrase", () => {
           payout: {
             ...basePayout,
             transferId: "tr_1",
-            transferAmount: 5000,
-            transferAmountReversed: 5000,
+            transferAmount: asCents(5000),
+            transferAmountReversed: asCents(5000),
           },
         }),
       ),
@@ -50,8 +51,8 @@ describe("statusPhrase", () => {
           payout: {
             ...basePayout,
             transferId: "tr_1",
-            transferAmount: 5000,
-            transferAmountReversed: 1000,
+            transferAmount: asCents(5000),
+            transferAmountReversed: asCents(1000),
           },
         }),
       ),

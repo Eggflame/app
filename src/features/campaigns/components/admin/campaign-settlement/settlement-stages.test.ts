@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { asCents } from "@/lib/money";
 import { basePayout, makeSettlementRow } from "./fixtures";
 import { deriveRailAmount, deriveSettlementStages } from "./settlement-stages";
 
@@ -25,7 +26,7 @@ const releasedPayout = {
   ...basePayout,
   transferId: "tr_1",
   transferUrl: "https://dashboard.stripe.com/connect/transfers/tr_1",
-  transferAmount: 259_248,
+  transferAmount: asCents(259_248),
   transferCurrency: "usd",
 };
 
@@ -316,7 +317,7 @@ describe("a fully reversed transfer", () => {
   it("a partly reversed payout still shows Released and paid", () => {
     const row = makeSettlementRow({
       ...approvedRow,
-      payout: { ...releasedPayout, transferAmountReversed: 1_000 },
+      payout: { ...releasedPayout, transferAmountReversed: asCents(1_000) },
     });
     expect(deriveSettlementStages(row, params()).released.state).toBe("done");
     expect(deriveRailAmount(row).caption).toBe("Paid to Creator One");

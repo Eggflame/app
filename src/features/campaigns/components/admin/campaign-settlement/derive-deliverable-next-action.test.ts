@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { asCents } from "@/lib/money";
 import {
   deriveDeliverableNextAction,
   deriveLockNotice,
@@ -103,8 +104,8 @@ describe("deriveDeliverableNextAction", () => {
     const reversed = {
       ...basePayout,
       transferId: "tr_1",
-      transferAmount: 10_000,
-      transferAmountReversed: 10_000,
+      transferAmount: asCents(10_000),
+      transferAmountReversed: asCents(10_000),
     };
     const reversedAction = {
       tone: "error",
@@ -154,7 +155,7 @@ describe("deriveDeliverableNextAction", () => {
       expect(
         deriveDeliverableNextAction(
           makeSettlementRow({
-            payout: { ...reversed, transferAmountReversed: 4_000 },
+            payout: { ...reversed, transferAmountReversed: asCents(4_000) },
           }),
           ctx,
         ),

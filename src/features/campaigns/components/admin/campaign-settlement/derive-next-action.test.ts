@@ -108,8 +108,8 @@ describe("deriveNextAction", () => {
               payout: {
                 ...basePayout,
                 transferId: "tr_1",
-                transferAmount: 5000,
-                transferAmountReversed: 5000,
+                transferAmount: asCents(5000),
+                transferAmountReversed: asCents(5000),
               },
             }),
           ],

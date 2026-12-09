@@ -50,8 +50,8 @@ export type SettlementRow = {
     id: string;
     transferId: string | null;
     transferUrl: string | null;
-    transferAmount: number | null;
-    transferAmountReversed: number | null;
+    transferAmount: Cents | null;
+    transferAmountReversed: Cents | null;
     transferCurrency: string | null;
     selfBilling: "pending" | "issued" | "failed";
     selfBilledUrl: string | null;

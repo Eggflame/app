@@ -180,8 +180,8 @@ describe("buildSettlementRow", () => {
       payout: {
         id: "po_1",
         stripeTransferId: "tr_1",
-        transferAmount: 5_000,
-        transferAmountReversed: 1_000,
+        transferAmount: asCents(5_000),
+        transferAmountReversed: asCents(1_000),
         transferCurrency: "usd",
         selfBilling: "issued",
         selfBilledUrl: "https://stripe.example/invoice",
@@ -192,8 +192,8 @@ describe("buildSettlementRow", () => {
     expect(row.payout).toMatchObject({
       id: "po_1",
       transferId: "tr_1",
-      transferAmount: 5_000,
-      transferAmountReversed: 1_000,
+      transferAmount: asCents(5_000),
+      transferAmountReversed: asCents(1_000),
       transferCurrency: "usd",
       selfBilling: "issued",
       selfBilledUrl: "https://stripe.example/invoice",

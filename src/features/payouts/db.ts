@@ -512,7 +512,7 @@ export async function getPendingPayoutsSummary() {
       sumCents(
         totalsByCurrency.get(c) ?? sumCents(),
         grossCents(
-          asCents(p.lineItem?.amount ?? 0),
+          p.lineItem ? asCents(p.lineItem.amount) : sumCents(),
           deriveVatTreatment(p.lineItem?.creator ?? {}),
         ),
       ),

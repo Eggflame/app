@@ -13,7 +13,7 @@ import {
 } from "@/features/payouts/eligibility";
 import type { VatTreatment } from "@/features/self-billed-invoices/vat-treatment";
 import { estimateInCreatorCurrency } from "@/lib/fx-estimate";
-import type { Cents } from "@/lib/money";
+import { asCents, type Cents } from "@/lib/money";
 import type { SettlementRow } from "./types";
 
 export interface BuildSettlementRowInput {
@@ -92,8 +92,8 @@ export function buildSettlementRow({
         transferUrl: payout.stripeTransferId
           ? stripeDashboardUrl(`connect/transfers/${payout.stripeTransferId}`)
           : null,
-        transferAmount: payout.transferAmount,
-        transferAmountReversed: payout.transferAmountReversed,
+        transferAmount: asCents(payout.transferAmount),
+        transferAmountReversed: asCents(payout.transferAmountReversed),
         transferCurrency: payout.transferCurrency,
         selfBilling: payout.selfBilling,
         selfBilledUrl: payout.selfBilledUrl,

@@ -17,7 +17,7 @@ import {
   getStripeInvoiceWithPayments,
 } from "@/features/payouts/stripe";
 import { logger } from "@/lib/logger";
-import { asCents, type Cents } from "@/lib/money";
+import { asCents, type Cents, sumCents } from "@/lib/money";
 
 /**
  * Brand-side settlement: everything we need to know *before* creating the
@@ -74,7 +74,9 @@ export async function resolveBrandSideSettlement({
   const campaignData = await getCampaignLineItemsForInvoiceTotals(campaignId);
   const brandInvoiceTotal = campaignInvoiceTotals({
     lines: (campaignData?.lineItems ?? []).map(invoiceLineFromLineItem),
-    platformFeeAmount: asCents(campaignData?.platformFeeAmount ?? 0),
+    platformFeeAmount: campaignData
+      ? asCents(campaignData.platformFeeAmount)
+      : sumCents(),
   }).total;
 
   if (brandInvoiceTotal <= 0) {
