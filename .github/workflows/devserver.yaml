@@ -116,6 +116,13 @@ jobs:
                   else
                       pnpm test
                   fi
+            - if: always()
+              uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+              with:
+                  path: |
+                      node_modules/.vitest-cache
+                      node_modules/.vite/vitest
+                  key: vitest-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml') }}-pr-measure-${{ github.run_id }}
 
     app-image:
         needs: changes
