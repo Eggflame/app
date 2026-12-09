@@ -308,6 +308,9 @@ function serializePayment(
   };
 }
 
+/** Stripe finalizes a one-off draft with `auto_advance` one hour after creation. */
+const AUTO_FINALIZE_DELAY_SECONDS = 60 * 60;
+
 export function serializeInvoice(
   store: StripeStore,
   invoice: InvoiceRecord,
@@ -329,6 +332,10 @@ export function serializeInvoice(
     collection_method: invoice.collection_method,
     due_date: invoice.due_date,
     auto_advance: invoice.auto_advance,
+    automatically_finalizes_at:
+      invoice.status === "draft" && invoice.auto_advance
+        ? invoice.created + AUTO_FINALIZE_DELAY_SECONDS
+        : null,
     custom_fields: invoice.custom_fields.length ? invoice.custom_fields : null,
     description: invoice.description,
     footer: invoice.footer,
