@@ -14,6 +14,9 @@ export type Major = number & { readonly [majorBrand]: true };
 
 export const MAX_AMOUNT_CENTS = 99_999_999 as Cents;
 
-export const toCents = (major: number): Cents =>
-  Math.round(major * 100) as Cents;
-export const toMajor = (cents: number): Major => (cents / 100) as Major;
+export const toCents = (
+  major: number & { readonly [centsBrand]?: never },
+): Cents => Math.round(major * 100) as Cents;
+export const toMajor = (
+  cents: number & { readonly [majorBrand]?: never },
+): Major => (cents / 100) as Major;

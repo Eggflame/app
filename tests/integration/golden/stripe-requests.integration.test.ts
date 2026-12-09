@@ -79,15 +79,16 @@ describe("invariant: every amount sent to Stripe equals the stored cents", () =>
     const storedInvoiceCents =
       campaign.lineItems.reduce((sum, item) => sum + item.amount, 0) +
       campaign.platformFeeAmount;
-    const sentAmounts = fake.services
-      .requests()
-      .filter((request) => request.input?.amount !== undefined)
-      .map((request) => [request.route, Number(request.input.amount)]);
+    const sentAmounts = fake.services.requests().flatMap((request) =>
+      Object.entries(request.input ?? {})
+        .filter(([key]) => key.includes("amount"))
+        .map(([key, value]) => [request.route, key, Number(value)]),
+    );
 
     expect(sentAmounts).toEqual([
-      ["POST /v1/transfers", lineItem.amount],
-      ["POST /v1/invoiceitems", lineItem.amount],
-      ["POST /v1/invoiceitems", storedInvoiceCents],
+      ["POST /v1/transfers", "amount", lineItem.amount],
+      ["POST /v1/invoiceitems", "amount", lineItem.amount],
+      ["POST /v1/invoiceitems", "amount", storedInvoiceCents],
     ]);
     expect(payout.stripeTransferAmount).toBe(lineItem.amount);
     expect(storedInvoiceCents).toBe(69_894);
