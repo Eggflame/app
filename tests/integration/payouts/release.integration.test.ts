@@ -91,6 +91,51 @@ describe("releasing a payout", () => {
   });
 });
 
+describe("releasing a payout, the paths around it", () => {
+  it("refuses a payout that does not exist", async () => {
+    expect(await release("6b0000000000000000000000")).toEqual({
+      serverError: "Payout not found",
+    });
+  });
+
+  it("releases before the brand pays only when the admin confirms it", async () => {
+    const { payoutIds } = await activeCampaign({ lineAmounts: [40_000] });
+
+    const confirmed = await adminReleaseSinglePayoutAction({
+      payoutId: payoutIds[0],
+      allowUnpaidInvoice: true,
+    });
+
+    expect(confirmed?.data?.amount).toBe(40_000);
+    expect(transferRequests()[0]?.input.source_transaction).toBeUndefined();
+  });
+
+  it("refuses a payout on a cancelled campaign", async () => {
+    const scenario = await releasablePayout();
+    await prisma.campaign.update({
+      where: { id: scenario.campaign.campaignId },
+      data: { status: "cancelled" },
+    });
+
+    expect(await release(scenario.payoutId)).toEqual({
+      serverError: "This campaign is cancelled. Payouts can't be released.",
+    });
+    expect(transferRequests()).toEqual([]);
+  });
+
+  it("completes the campaign when its last payout is released", async () => {
+    const scenario = await releasablePayout();
+
+    await release(scenario.payoutId);
+
+    expect(
+      await prisma.campaign.findUniqueOrThrow({
+        where: { id: scenario.campaign.campaignId },
+      }),
+    ).toMatchObject({ status: "completed" });
+  });
+});
+
 describe("invariant: a payout cannot be transferred twice", () => {
   it("sends no second transfer when a released payout is released again", async () => {
     const scenario = await releasablePayout();

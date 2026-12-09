@@ -36,6 +36,107 @@ async function autoPayoutCampaign() {
   return scenario;
 }
 
+describe("payout webhooks", () => {
+  it("mirrors an updated transfer onto the payout that holds it", async () => {
+    const scenario = await releasablePayout();
+    await adminReleaseSinglePayoutAction({ payoutId: scenario.payoutId });
+    const transferId = (await payout(scenario.payoutId)).stripeTransferId ?? "";
+
+    await deliverWebhook("transfer.updated", {
+      ...transferObject(transferId),
+      amount: 49_000,
+    });
+
+    expect((await payout(scenario.payoutId)).stripeTransferAmount).toBe(49_000);
+  });
+
+  it("does not move a payout that holds a transfer to another transfer", async () => {
+    const scenario = await releasablePayout();
+    await adminReleaseSinglePayoutAction({ payoutId: scenario.payoutId });
+    const other = await fake.client.seedTransfer({
+      destination: scenario.creator.stripeAccountId ?? "",
+      amount: 50_000,
+      currency: "eur",
+      metadata: { payout_id: scenario.payoutId },
+    });
+    const before = await snapshot(scenario.payoutId);
+
+    await deliverWebhook("transfer.created", transferObject(other));
+
+    expect(await snapshot(scenario.payoutId)).toEqual(before);
+  });
+
+  it("does not link a transfer that another payout holds", async () => {
+    const held = await releasablePayout();
+    await adminReleaseSinglePayoutAction({ payoutId: held.payoutId });
+    const scenario = await releasablePayout();
+    const transferId = (await payout(held.payoutId)).stripeTransferId ?? "";
+
+    await deliverWebhook("transfer.created", {
+      ...transferObject(transferId),
+      id: transferId,
+      metadata: { payout_id: scenario.payoutId },
+    });
+
+    expect((await payout(scenario.payoutId)).stripeTransferId).toBeNull();
+    expect((await payout(held.payoutId)).stripeTransferId).toBe(transferId);
+  });
+
+  it("tells the admins again when a reversal grows, and stores the total", async () => {
+    const scenario = await releasablePayout();
+    await adminReleaseSinglePayoutAction({ payoutId: scenario.payoutId });
+    const transferId = (await payout(scenario.payoutId)).stripeTransferId ?? "";
+    const before = await prisma.notification.count();
+
+    await fake.client.reverseTransfer(transferId, 20_000);
+    await deliverWebhook("transfer.reversed", transferObject(transferId));
+    const firstReversedAt = (await payout(scenario.payoutId))
+      .transferReversedAt;
+    await fake.client.reverseTransfer(transferId, 30_000);
+    await deliverWebhook("transfer.reversed", transferObject(transferId));
+
+    expect(await payout(scenario.payoutId)).toMatchObject({
+      transferAmountReversed: 50_000,
+      transferReversedAt: firstReversedAt,
+    });
+    expect(await prisma.notification.count()).toBe(before + 2);
+  });
+
+  it("ignores a reversal of a transfer no payout holds", async () => {
+    const scenario = await releasablePayout();
+    const transferId = await fake.client.seedTransfer({
+      destination: scenario.creator.stripeAccountId ?? "",
+      amount: 1_000,
+      currency: "eur",
+    });
+    await fake.client.reverseTransfer(transferId, 1_000);
+    const before = await snapshot(scenario.payoutId);
+
+    const { status } = await deliverWebhook(
+      "transfer.reversed",
+      transferObject(transferId),
+    );
+
+    expect(status).toBe(200);
+    expect(await snapshot(scenario.payoutId)).toEqual(before);
+  });
+
+  it("stores no reversal when Stripe reports none", async () => {
+    const scenario = await releasablePayout();
+    await adminReleaseSinglePayoutAction({ payoutId: scenario.payoutId });
+    const transferId = (await payout(scenario.payoutId)).stripeTransferId ?? "";
+    const before = await prisma.notification.count();
+
+    await deliverWebhook("transfer.reversed", transferObject(transferId));
+
+    expect(await payout(scenario.payoutId)).toMatchObject({
+      transferAmountReversed: 0,
+      transferReversedAt: null,
+    });
+    expect(await prisma.notification.count()).toBe(before);
+  });
+});
+
 describe("invariant: a replayed webhook changes nothing", () => {
   it("links an unrecorded transfer through its metadata once", async () => {
     const scenario = await releasablePayout();

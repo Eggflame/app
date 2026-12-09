@@ -80,6 +80,119 @@ describe("linking a transfer made outside the app", () => {
   });
 });
 
+describe("linking a transfer, the paths around it", () => {
+  it("completes the campaign when the linked payout was its last", async () => {
+    const scenario = await releasablePayout();
+    const transferId = await dashboardTransfer(
+      scenario.creator.stripeAccountId,
+    );
+
+    await link(scenario.payoutId, transferId);
+
+    expect(
+      await prisma.campaign.findUniqueOrThrow({
+        where: { id: scenario.campaign.campaignId },
+      }),
+    ).toMatchObject({ status: "completed" });
+  });
+
+  it("stores the VAT treatment when the amount includes Dutch VAT", async () => {
+    const scenario = await releasablePayout();
+    const transferId = await dashboardTransfer(
+      scenario.creator.stripeAccountId,
+    );
+
+    await adminLinkPayoutTransferAction({
+      payoutId: scenario.payoutId,
+      transferId,
+      amountIncludesVat: true,
+    });
+
+    expect((await payout(scenario.payoutId)).vatTreatmentOverride).toBe(
+      "nl_vat_inclusive",
+    );
+  });
+
+  it("keeps the link and marks the payout retryable when the self-billed invoice fails", async () => {
+    const scenario = await releasablePayout();
+    const transferId = await dashboardTransfer(
+      scenario.creator.stripeAccountId,
+    );
+    await fake.client.failNext(STRIPE_ROUTES.createInvoice, { status: 400 });
+    const notifications = await prisma.notification.count();
+
+    const result = await link(scenario.payoutId, transferId);
+
+    expect(result).toEqual({
+      data: { payoutId: scenario.payoutId, transferId, issuanceFailed: true },
+    });
+    expect(await payout(scenario.payoutId)).toMatchObject({
+      stripeTransferId: transferId,
+      selfBillingStatus: "failed",
+      selfBilledInvoice: null,
+    });
+    expect(await prisma.notification.count()).toBe(notifications + 1);
+  });
+
+  it("undoes the link when Stripe refuses to tag the transfer", async () => {
+    const scenario = await releasablePayout();
+    const transferId = await dashboardTransfer(
+      scenario.creator.stripeAccountId,
+    );
+    await fake.client.failNext(STRIPE_ROUTES.updateTransfer, { status: 400 });
+
+    const result = await link(scenario.payoutId, transferId);
+
+    expect(result?.serverError).toBeDefined();
+    expect(await payout(scenario.payoutId)).toMatchObject({
+      stripeTransferId: null,
+      stripeTransferAmount: null,
+      selfBillingStatus: "pending",
+    });
+  });
+
+  it.each([
+    ["a payout that does not exist", "missing-payout"],
+    ["a transfer Stripe does not know", "missing-transfer"],
+    ["a cancelled campaign", "cancelled"],
+    ["a creator without a connected account", "no-account"],
+  ])("refuses %s", async (_name, situation) => {
+    const scenario = await releasablePayout();
+    let payoutId = scenario.payoutId;
+    let transferId = await dashboardTransfer(scenario.creator.stripeAccountId);
+    let reason: string;
+    switch (situation) {
+      case "missing-payout":
+        payoutId = "6b0000000000000000000000";
+        reason = "Payout not found";
+        break;
+      case "missing-transfer":
+        transferId = "tr_missing";
+        reason = "Transfer tr_missing does not exist on Stripe";
+        break;
+      case "cancelled":
+        await prisma.campaign.update({
+          where: { id: scenario.campaign.campaignId },
+          data: { status: "cancelled" },
+        });
+        reason =
+          "This campaign is cancelled or archived. Only the internal notes can be edited.";
+        break;
+      default:
+        await prisma.creator.update({
+          where: { id: scenario.creator.creatorId },
+          data: { stripeAccountId: null },
+        });
+        reason = "The creator has no connected Stripe account";
+    }
+
+    const result = await link(payoutId, transferId);
+
+    expect(result).toEqual({ serverError: reason });
+    expect((await payout(scenario.payoutId)).stripeTransferId).toBeNull();
+  });
+});
+
 describe("invariant: a payout cannot be transferred twice", () => {
   it("refuses a transfer that another payout holds", async () => {
     const first = await releasablePayout();

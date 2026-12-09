@@ -50,6 +50,24 @@ describe("releasing payouts in bulk", () => {
     expect((await payout(unapproved.payoutId)).stripeTransferId).toBeNull();
   });
 
+  it("reports a payout that does not exist under an unknown creator", async () => {
+    const result = await adminBulkReleasePayoutsAction({
+      payoutIds: ["6b0000000000000000000000"],
+    });
+
+    expect(result?.data).toEqual({
+      attempted: 1,
+      succeeded: 0,
+      failed: [
+        {
+          payoutId: "6b0000000000000000000000",
+          creatorName: "Unknown creator",
+          reason: "Payout not found",
+        },
+      ],
+    });
+  });
+
   it("completes the campaign when its last payout is released", async () => {
     const { campaign, payoutIds, stripeInvoiceId } = await activeCampaign({
       lineAmounts: [20_000, 30_000],
