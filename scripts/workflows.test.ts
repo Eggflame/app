@@ -154,6 +154,15 @@ describe("workflows", () => {
     );
   });
 
+  it("deploys a preview only for a PR with the preview label", () => {
+    const label =
+      "contains(github.event.pull_request.labels.*.name, 'preview')";
+    const devserver = workflows.find(({ name }) => name === "devserver.yaml");
+    const preview = workflows.find(({ name }) => name === "preview.yaml");
+    expect(devserver?.workflow.jobs.preview.if).toContain(label);
+    expect(preview?.workflow.jobs.deploy.if).toContain(label);
+  });
+
   it.each(prJobs)(
     "$label gets credentials only for a PR from this repo",
     ({ job }) => {
