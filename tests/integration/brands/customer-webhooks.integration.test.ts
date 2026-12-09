@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { prisma } from "../../helpers/db";
 import { seedBrand } from "../../helpers/seed";
+import { captureLogs } from "../logs";
 import { deliverWebhook } from "../payouts/scenario";
 import { fake } from "../stripe";
 
@@ -168,6 +169,10 @@ describe("customer.updated", () => {
 
   it("clears the brand's Tax ID when Stripe has none", async () => {
     const seeded = await brandWithCustomer({ taxIds: [] });
+    await prisma.brand.update({
+      where: { id: seeded.brandId },
+      data: { taxIdType: "eu_vat" },
+    });
 
     await customerUpdated(seeded.customerId, { email: null, address: null });
 
@@ -180,12 +185,15 @@ describe("customer.updated", () => {
   it("ignores a customer that belongs to no brand", async () => {
     const seeded = await brandWithCustomer();
     const before = await brand(seeded.brandId);
+    const logged = captureLogs();
 
     const { status } = await customerUpdated("cus_unknown");
 
     expect(status).toBe(200);
     expect(fake.services.requests(LIST_TAX_IDS)).toEqual([]);
     expect(await brand(seeded.brandId)).toEqual(before);
+    expect(logged()).toContain("customer.updated: no matching brand, ignoring");
+    expect(logged()).toContain("cus_unknown");
   });
 
   it("still writes the email and address when listing Tax IDs fails", async () => {
@@ -206,10 +214,14 @@ describe("customer.updated", () => {
     const seeded = await brandWithCustomer();
     const before = await brand(seeded.brandId);
     fake.services.failNext(LIST_TAX_IDS);
+    const logged = captureLogs();
 
     await customerUpdated(seeded.customerId, { email: null, address: null });
 
     expect(await brand(seeded.brandId)).toEqual(before);
+    expect(logged()).toContain("customer.updated: failed to list tax ids");
+    expect(logged()).toContain(seeded.customerId);
+    expect(logged()).not.toContain("Synced brand");
   });
 });
 
