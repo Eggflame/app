@@ -1,0 +1,10 @@
+language js
+
+`asCents($value)` as $call where {
+  $value <: not JsStaticMemberExpression(),
+  $value <: not JsComputedMemberExpression(),
+  $filename <: r".*/src/.*",
+  $filename <: not r".*\.test\.tsx?",
+  $filename <: not r".*/src/lib/money\.ts",
+  register_diagnostic(span=$call, message="asCents marks only a field read from the database or Stripe, such as asCents(row.amount). Convert a typed amount with toCents, compute with sumCents, subtractCents, splitCents, roundedShareCents or convertCents, and put a fallback outside the marker: asCents(row.amount) ?? sumCents().")
+}

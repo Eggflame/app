@@ -22,6 +22,7 @@ import { NewCampaignButton } from "@/features/campaigns/components/admin/new-cam
 import { requireAdmin } from "@/lib/auth-helpers";
 import { formatCurrency } from "@/lib/format";
 import { getLocale } from "@/lib/locale";
+import { asCents } from "@/lib/money";
 import { whenObjectId } from "@/lib/object-id";
 
 const loadBrand = cache(whenObjectId(getBrandDetail));
@@ -61,7 +62,13 @@ export default async function BrandDetailPage({
   ]);
 
   const { count: openInvoiceCount, totalCents: outstandingCents } =
-    deriveOpenInvoicesSummary(brand.invoices);
+    deriveOpenInvoicesSummary(
+      brand.invoices.map((invoice) => ({
+        stripeInvoiceStatus: invoice.stripeInvoiceStatus,
+        stripeInvoiceAmountDue: asCents(invoice.stripeInvoiceAmountDue),
+        stripeInvoiceAmountPaid: asCents(invoice.stripeInvoiceAmountPaid),
+      })),
+    );
   const invoicesHref = `/admin/invoices?q=${encodeURIComponent(org.name)}`;
 
   return (

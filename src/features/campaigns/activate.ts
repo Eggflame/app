@@ -18,7 +18,7 @@ import {
 } from "@/features/campaigns/draft-invoice";
 import {
   campaignInvoiceTotals,
-  invoiceLineFromLineItem,
+  storedInvoiceLine,
 } from "@/features/campaigns/invoice-totals";
 import { getCreatorStripeAccount } from "@/features/creators/stripe-account";
 import { ensureDeliverablesForCampaign } from "@/features/deliverables/db";
@@ -263,7 +263,7 @@ export function checkPreconditions(
     };
   }
   const totalAmountCents = campaignInvoiceTotals({
-    lines: campaign.lineItems.map(invoiceLineFromLineItem),
+    lines: campaign.lineItems.map(storedInvoiceLine),
     platformFeeAmount: asCents(campaign.platformFeeAmount),
   }).total;
   if (totalAmountCents <= 0) {

@@ -5,7 +5,10 @@ import {
 } from "@/features/brands/vat-treatment";
 import { getCampaignForDraftInvoice } from "@/features/campaigns/db";
 import { buildStripeInvoiceSpec } from "@/features/campaigns/draft-invoice";
-import { invoiceTotalLimitMessage } from "@/features/campaigns/invoice-totals";
+import {
+  invoiceTotalLimitMessage,
+  storedInvoiceLine,
+} from "@/features/campaigns/invoice-totals";
 import { reconcileCampaign } from "@/features/campaigns/reconcile";
 import { canIssueReplacementInvoice } from "@/features/campaigns/replacement-gate";
 import {
@@ -26,6 +29,7 @@ import { syncInvoiceFromStripe } from "@/features/invoices/sync";
 import { hasReleasedPayoutForCampaign } from "@/features/payouts/db";
 import type { Invoice } from "@/generated/prisma/client";
 import { logger } from "@/lib/logger";
+import { asCents } from "@/lib/money";
 import { stripeIdempotencyKey } from "@/lib/stripe-idempotency";
 
 export type IssueReplacementInvoiceResult =
@@ -73,7 +77,11 @@ export async function issueReplacementInvoice(
     return { kind: "failed", reason: MISSING_EU_VAT_ID_MESSAGE };
   }
 
-  const overLimit = invoiceTotalLimitMessage(campaign);
+  const overLimit = invoiceTotalLimitMessage({
+    brand: campaign.brand,
+    lines: campaign.lineItems.map(storedInvoiceLine),
+    platformFeeAmount: asCents(campaign.platformFeeAmount),
+  });
   if (overLimit) return { kind: "failed", reason: overLimit };
 
   const key = stripeIdempotencyKey("campaign", campaignId, {

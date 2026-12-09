@@ -240,7 +240,7 @@ class App {
         amountCredited: null,
       },
       deliverable: { status: this.approved[line] ? "approved" : "pending" },
-      lineItem: { amount: this.scenario.lines[line].amount },
+      lineItem: { amount: asCents(this.scenario.lines[line].amount) },
     };
     const open =
       allowUnpaid && canReleaseBeforeInvoicePaid({ ...input, currency: "EUR" });

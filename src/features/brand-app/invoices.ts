@@ -1,4 +1,4 @@
-import { asCents, type Cents, sumCents } from "@/lib/money";
+import { type Cents, sumCents } from "@/lib/money";
 
 export type BrandInvoiceStatus = "overdue" | "open" | "paid" | "uncollectible";
 
@@ -7,7 +7,7 @@ export interface BrandInvoiceSource {
   currency: string;
   stripeInvoiceNumber: string | null;
   stripeInvoiceStatus: string | null;
-  stripeInvoiceAmountDue: number | null;
+  stripeInvoiceAmountDue: Cents | null;
   stripeInvoiceDueDate: Date | null;
   stripeInvoiceFinalizedAt: Date | null;
   stripeInvoiceHostedUrl: string | null;
@@ -84,7 +84,7 @@ export function toBrandInvoiceRow(
     status,
     isOverdue,
     isUnpaid: source.stripeInvoiceStatus === "open",
-    amountDueCents: asCents(source.stripeInvoiceAmountDue ?? 0),
+    amountDueCents: source.stripeInvoiceAmountDue ?? sumCents(),
     currency: source.currency.toUpperCase(),
     hostedUrl: source.stripeInvoiceHostedUrl,
   };

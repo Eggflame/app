@@ -17,6 +17,7 @@ import {
 import { toBrandInvoiceRows } from "@/features/brand-app/invoices";
 import { requireBrand } from "@/lib/auth-helpers";
 import { getLocale } from "@/lib/locale";
+import { asCents } from "@/lib/money";
 
 export default async function BrandHomePage() {
   const { user, brand } = await requireBrand();
@@ -68,7 +69,13 @@ export default async function BrandHomePage() {
         )
       : [];
 
-  const unpaidInvoices = toBrandInvoiceRows(unpaidSources, now);
+  const unpaidInvoices = toBrandInvoiceRows(
+    unpaidSources.map((source) => ({
+      ...source,
+      stripeInvoiceAmountDue: asCents(source.stripeInvoiceAmountDue),
+    })),
+    now,
+  );
   const activeCampaigns = toHomeCampaignRows(activeSources, dailyRows, now);
   const latestPosts = toLatestPostRows(latestPostSources);
 

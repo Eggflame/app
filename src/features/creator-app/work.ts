@@ -68,12 +68,11 @@ export function toPayoutRows(payouts: ReleasedPayout[]): PayoutRow[] {
       campaignName: payout.campaign.name,
       brandName: payout.campaign.brand.organization.name,
       amount: {
-        amount: asCents(
-          payout.creatorCurrencyAmount ??
-            payout.stripeTransferAmount ??
-            payout.lineItem?.amount ??
-            0,
-        ),
+        amount:
+          asCents(payout.creatorCurrencyAmount) ??
+          asCents(payout.stripeTransferAmount) ??
+          asCents(payout.lineItem?.amount) ??
+          sumCents(),
         currency:
           payout.creatorCurrency ??
           payout.stripeTransferCurrency ??

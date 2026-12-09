@@ -1,5 +1,7 @@
 import type { CreatorStripeAccount } from "@/features/creators/stripe-account";
 import { isStripeHeldSettlementCurrency } from "@/features/payouts/settlement-currency";
+import type { Invoice } from "@/generated/prisma/client";
+import { asCents, type Cents } from "@/lib/money";
 
 /**
  * UI gate mirroring server-side preconditions in `releasePayout`. Order
@@ -15,11 +17,11 @@ export type ReleasablePayoutGateInput = {
   invoice: {
     stripeInvoiceStatus: string | null;
     fundsAvailableAt: Date | null;
-    amountRefunded: number | null;
-    amountCredited: number | null;
+    amountRefunded: Cents | null;
+    amountCredited: Cents | null;
   } | null;
   deliverable: { status: string } | null;
-  lineItem: { amount: number } | null;
+  lineItem: { amount: Cents } | null;
 };
 
 export type PayoutEligibility =
@@ -29,10 +31,19 @@ export type PayoutEligibility =
 export const INVOICE_ADJUSTED_REASON =
   "The brand invoice was refunded or credited. Review the campaign before releasing payouts.";
 
+export function storedInvoiceAdjustments(
+  invoice: Pick<Invoice, "amountRefunded" | "amountCredited">,
+): { amountRefunded: Cents | null; amountCredited: Cents | null } {
+  return {
+    amountRefunded: asCents(invoice.amountRefunded),
+    amountCredited: asCents(invoice.amountCredited),
+  };
+}
+
 export function isInvoiceRefundedOrCredited(
   invoice: {
-    amountRefunded?: number | null;
-    amountCredited?: number | null;
+    amountRefunded?: Cents | null;
+    amountCredited?: Cents | null;
   } | null,
 ): boolean {
   return (

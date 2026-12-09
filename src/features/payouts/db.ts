@@ -1,7 +1,13 @@
 import { notArchivedCampaign } from "@/features/campaigns/db";
 import { grossCents } from "@/features/campaigns/invoice-totals";
-import { releaseBlockers } from "@/features/payouts/eligibility";
-import { isPayoutReleased } from "@/features/payouts/transfer-state";
+import {
+  releaseBlockers,
+  storedInvoiceAdjustments,
+} from "@/features/payouts/eligibility";
+import {
+  isPayoutReleased,
+  storedTransferFacts,
+} from "@/features/payouts/transfer-state";
 import {
   creatorVatSelect,
   deriveVatTreatment,
@@ -396,7 +402,9 @@ export async function hasReleasedPayoutForCampaign(campaignId: string) {
       transferAmountReversed: true,
     },
   });
-  return payouts.some(isPayoutReleased);
+  return payouts.some((payout) =>
+    isPayoutReleased(storedTransferFacts(payout)),
+  );
 }
 
 export async function getPayoutById(id: string) {
@@ -498,9 +506,14 @@ export async function getPendingPayoutsSummary() {
     (p) =>
       releaseBlockers({
         payout: { stripeTransferId: null },
-        invoice: p.campaign.invoices[0] ?? null,
+        invoice: p.campaign.invoices[0]
+          ? {
+              ...p.campaign.invoices[0],
+              ...storedInvoiceAdjustments(p.campaign.invoices[0]),
+            }
+          : null,
         deliverable: p.lineItem?.deliverable ?? null,
-        lineItem: p.lineItem,
+        lineItem: p.lineItem ? { amount: asCents(p.lineItem.amount) } : null,
       }).length === 0,
   );
 
@@ -609,7 +622,7 @@ export async function getReleasedTransferTotalCents({
     },
     _sum: { stripeTransferAmount: true },
   });
-  return asCents(result._sum.stripeTransferAmount ?? 0);
+  return asCents(result._sum.stripeTransferAmount) ?? sumCents();
 }
 
 export async function recordPayoutTransferAttempt(
@@ -710,7 +723,7 @@ export async function releasePayoutTransferClaim(
 
 export async function setPayoutCreatorSettlement(
   payoutId: string,
-  fxFields: { creatorCurrency: string; creatorCurrencyAmount: number },
+  fxFields: { creatorCurrency: string; creatorCurrencyAmount: Cents },
 ) {
   return await db.payout.update({
     where: { id: payoutId },

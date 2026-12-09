@@ -3,6 +3,7 @@ import {
   deriveOwedByCreator,
   verifiedCreatorsOnly,
 } from "@/features/creators/db";
+import { asCents } from "@/lib/money";
 
 describe("verifiedCreatorsOnly", () => {
   it("keeps only creators whose stripeVerified flag is true", () => {
@@ -18,9 +19,18 @@ describe("verifiedCreatorsOnly", () => {
 describe("deriveOwedByCreator", () => {
   it("sums payouts per creator", () => {
     const owed = deriveOwedByCreator([
-      { currency: "EUR", lineItem: { amount: 5000, creatorId: "cr_1" } },
-      { currency: "EUR", lineItem: { amount: 2500, creatorId: "cr_1" } },
-      { currency: "USD", lineItem: { amount: 1000, creatorId: "cr_2" } },
+      {
+        currency: "EUR",
+        lineItem: { amount: asCents(5000), creatorId: "cr_1" },
+      },
+      {
+        currency: "EUR",
+        lineItem: { amount: asCents(2500), creatorId: "cr_1" },
+      },
+      {
+        currency: "USD",
+        lineItem: { amount: asCents(1000), creatorId: "cr_2" },
+      },
     ]);
 
     expect(owed.get("cr_1")).toEqual({ totalCents: 7500, currency: "EUR" });
@@ -29,8 +39,14 @@ describe("deriveOwedByCreator", () => {
 
   it("keeps only the largest currency bucket for a creator paid in multiple currencies", () => {
     const owed = deriveOwedByCreator([
-      { currency: "EUR", lineItem: { amount: 1000, creatorId: "cr_1" } },
-      { currency: "USD", lineItem: { amount: 9000, creatorId: "cr_1" } },
+      {
+        currency: "EUR",
+        lineItem: { amount: asCents(1000), creatorId: "cr_1" },
+      },
+      {
+        currency: "USD",
+        lineItem: { amount: asCents(9000), creatorId: "cr_1" },
+      },
     ]);
 
     expect(owed.get("cr_1")).toEqual({ totalCents: 9000, currency: "USD" });

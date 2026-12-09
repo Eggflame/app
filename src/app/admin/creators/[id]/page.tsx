@@ -27,6 +27,7 @@ import { deriveVatTreatment } from "@/features/self-billed-invoices/vat-treatmen
 import { requireAdmin } from "@/lib/auth-helpers";
 import { formatCurrency, formatDate } from "@/lib/format";
 import { getLocale } from "@/lib/locale";
+import { asCents } from "@/lib/money";
 import { whenObjectId } from "@/lib/object-id";
 
 const loadCreator = cache(whenObjectId(getCreatorDetail));
@@ -75,7 +76,16 @@ export default async function CreatorDetailPage({
       getLocale(),
     ]);
 
-  const owed = deriveOwedByCreator(owedPayouts).get(creator.id) ?? null;
+  const owed =
+    deriveOwedByCreator(
+      owedPayouts.map((payout) => ({
+        currency: payout.currency,
+        lineItem: payout.lineItem && {
+          creatorId: payout.lineItem.creatorId,
+          amount: asCents(payout.lineItem.amount),
+        },
+      })),
+    ).get(creator.id) ?? null;
   const vatTreatment = deriveVatTreatment(creator);
   const payoutsHref = `/admin/payouts?q=${encodeURIComponent(org.name)}`;
 

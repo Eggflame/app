@@ -1,23 +1,24 @@
 import { describe, expect, it } from "vitest";
 import { deriveOpenInvoicesSummary } from "@/features/brands/db";
+import { asCents } from "@/lib/money";
 
 describe("deriveOpenInvoicesSummary", () => {
   it("counts and totals only open and uncollectible invoices", () => {
     const summary = deriveOpenInvoicesSummary([
       {
         stripeInvoiceStatus: "open",
-        stripeInvoiceAmountDue: 120000,
-        stripeInvoiceAmountPaid: 0,
+        stripeInvoiceAmountDue: asCents(120000),
+        stripeInvoiceAmountPaid: asCents(0),
       },
       {
         stripeInvoiceStatus: "uncollectible",
-        stripeInvoiceAmountDue: 5000,
-        stripeInvoiceAmountPaid: 1000,
+        stripeInvoiceAmountDue: asCents(5000),
+        stripeInvoiceAmountPaid: asCents(1000),
       },
       {
         stripeInvoiceStatus: "paid",
-        stripeInvoiceAmountDue: 90000,
-        stripeInvoiceAmountPaid: 90000,
+        stripeInvoiceAmountDue: asCents(90000),
+        stripeInvoiceAmountPaid: asCents(90000),
       },
       {
         stripeInvoiceStatus: "draft",
@@ -33,8 +34,8 @@ describe("deriveOpenInvoicesSummary", () => {
     const summary = deriveOpenInvoicesSummary([
       {
         stripeInvoiceStatus: "open",
-        stripeInvoiceAmountDue: 10000,
-        stripeInvoiceAmountPaid: 4000,
+        stripeInvoiceAmountDue: asCents(10000),
+        stripeInvoiceAmountPaid: asCents(4000),
       },
     ]);
 

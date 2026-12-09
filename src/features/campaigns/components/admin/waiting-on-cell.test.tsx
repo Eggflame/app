@@ -2,6 +2,7 @@ import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { PLACEHOLDER_GLYPH } from "@/components/shared/placeholder";
 import { deriveWaitingOn } from "@/features/campaigns/waiting-on";
+import { asCents } from "@/lib/money";
 import { WaitingOnCell } from "./waiting-on-cell";
 
 describe("WaitingOnCell", () => {
@@ -13,11 +14,11 @@ describe("WaitingOnCell", () => {
         stripeInvoiceStatus: "paid",
         fundsAvailableAt: null,
         amountRefunded: null,
-        amountCredited: 1_000,
+        amountCredited: asCents(1_000),
       },
       lineItems: [
         {
-          amount: 10_000,
+          amount: asCents(10_000),
           deliverable: { status: "approved" },
           payout: { stripeTransferId: null, selfBillingStatus: "pending" },
         },

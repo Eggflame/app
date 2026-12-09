@@ -1,6 +1,6 @@
 import {
   campaignInvoiceTotals,
-  invoiceLineFromLineItem,
+  storedInvoiceLine,
 } from "@/features/campaigns/invoice-totals";
 import { creatorVatSelect } from "@/features/self-billed-invoices/vat-treatment";
 import { asCents, type Cents, sumCents } from "@/lib/money";
@@ -269,7 +269,7 @@ export function toEnrichedInvoice(
   invoice: NonNullable<Awaited<ReturnType<typeof getInvoiceById>>>,
 ): EnrichedInvoice {
   const totals = campaignInvoiceTotals({
-    lines: invoice.campaign.lineItems.map(invoiceLineFromLineItem),
+    lines: invoice.campaign.lineItems.map(storedInvoiceLine),
     platformFeeAmount: asCents(invoice.campaign.platformFeeAmount),
   });
   return {

@@ -36,7 +36,6 @@ function makeLineItem(
   overrides: Partial<ActivityLineItem> = {},
 ): ActivityLineItem {
   return {
-    amount: 10_000,
     deliverable: {
       status: "approved",
       updatedAt: UPDATED_AT,

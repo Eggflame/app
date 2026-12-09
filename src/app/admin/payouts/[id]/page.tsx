@@ -18,6 +18,7 @@ import {
   canReleaseBeforeInvoicePaid,
   isInvoiceRefundedOrCredited,
   releaseBlockers,
+  storedInvoiceAdjustments,
 } from "@/features/payouts/eligibility";
 import { requireAdmin } from "@/lib/auth-helpers";
 import { formatCurrency, formatDate } from "@/lib/format";
@@ -54,7 +55,10 @@ export default async function AdminPayoutDetailPage({
   const [payout, locale] = await Promise.all([loadPayout(id), getLocale()]);
   if (!payout) notFound();
 
-  const invoice = payout.campaign.invoices[0] ?? null;
+  const storedInvoice = payout.campaign.invoices[0];
+  const invoice = storedInvoice
+    ? { ...storedInvoice, ...storedInvoiceAdjustments(storedInvoice) }
+    : null;
   const creatorName =
     payout.lineItem?.creator?.organization.name ?? PLACEHOLDER_GLYPH;
   const creatorOrganizationId = payout.lineItem?.creator?.organizationId;
@@ -66,8 +70,8 @@ export default async function AdminPayoutDetailPage({
     invoiceStatus: invoice?.stripeInvoiceStatus,
     deliverableStatus: payout.lineItem?.deliverable?.status,
     invoiceAdjusted: isInvoiceRefundedOrCredited(invoice),
-    transferAmount: payout.stripeTransferAmount,
-    transferAmountReversed: payout.transferAmountReversed,
+    transferAmount: asCents(payout.stripeTransferAmount),
+    transferAmountReversed: asCents(payout.transferAmountReversed),
   });
 
   const creatorCurrency = payout.lineItem?.creator?.currency ?? null;

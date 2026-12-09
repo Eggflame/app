@@ -9,8 +9,8 @@ import { buildSettlementTotals } from "@/features/campaigns/components/admin/cam
 import {
   grossCents,
   invoiceIncludesVat,
-  invoiceLineFromLineItem,
   NL_VAT_INCLUSIVE_LABEL,
+  storedInvoiceLine,
   vatCents,
 } from "@/features/campaigns/invoice-totals";
 import { LinkTransferForm } from "@/features/payouts/components/admin/link-transfer-form";
@@ -39,9 +39,7 @@ export function PayoutDetailBody({
     amountRefunded: asCents(invoiceRow.amountRefunded),
     amountCredited: asCents(invoiceRow.amountCredited),
   };
-  const line = payout.lineItem
-    ? invoiceLineFromLineItem(payout.lineItem)
-    : null;
+  const line = payout.lineItem ? storedInvoiceLine(payout.lineItem) : null;
   const lineItemAmount = line?.amountCents ?? sumCents();
   const lineItemVatTreatment = line?.vatTreatment ?? "none";
   const lineItemVat = vatCents(lineItemAmount, lineItemVatTreatment);
@@ -53,7 +51,7 @@ export function PayoutDetailBody({
 
   const brandVatTreatment = deriveBrandVatTreatment(payout.campaign.brand);
   const { invoiceTotal: shownInvoiceTotal } = buildSettlementTotals(
-    payout.campaign.lineItems.map(invoiceLineFromLineItem),
+    payout.campaign.lineItems.map(storedInvoiceLine),
     asCents(payout.campaign.platformFeeAmount),
     invoice,
     brandVatTreatment,

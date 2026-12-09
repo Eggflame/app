@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { CampaignStatus } from "@/features/campaigns/status";
+import { asCents } from "@/lib/money";
 import { deriveWaitingOn } from "./waiting-on";
 
 const PAST = new Date("2026-09-01T00:00:00Z");
@@ -31,8 +32,16 @@ describe("deriveWaitingOn", () => {
         amountCredited: null,
       },
       lineItems: [
-        { amount: 1000, deliverable: { status: "pending" }, payout: null },
-        { amount: 2000, deliverable: { status: "approved" }, payout: null },
+        {
+          amount: asCents(1000),
+          deliverable: { status: "pending" },
+          payout: null,
+        },
+        {
+          amount: asCents(2000),
+          deliverable: { status: "approved" },
+          payout: null,
+        },
       ],
     });
     expect(result).toEqual({ kind: "review", count: 1 });
@@ -50,7 +59,7 @@ describe("deriveWaitingOn", () => {
       },
       lineItems: [
         {
-          amount: 5000,
+          amount: asCents(5000),
           deliverable: { status: "approved" },
           payout: { stripeTransferId: null, selfBillingStatus: "pending" },
         },
@@ -65,7 +74,11 @@ describe("deriveWaitingOn", () => {
       archived: false,
       invoice: null,
       lineItems: [
-        { amount: 1000, deliverable: { status: "pending" }, payout: null },
+        {
+          amount: asCents(1000),
+          deliverable: { status: "pending" },
+          payout: null,
+        },
       ],
     });
     expect(result).toEqual({ kind: "fix-invoice" });
@@ -84,7 +97,11 @@ describe("deriveWaitingOn", () => {
           amountCredited: null,
         },
         lineItems: [
-          { amount: 1000, deliverable: { status: "pending" }, payout: null },
+          {
+            amount: asCents(1000),
+            deliverable: { status: "pending" },
+            payout: null,
+          },
         ],
       });
       expect(result).toEqual({ kind: "fix-invoice" });
@@ -102,7 +119,11 @@ describe("deriveWaitingOn", () => {
         amountCredited: null,
       },
       lineItems: [
-        { amount: 1000, deliverable: { status: "approved" }, payout: null },
+        {
+          amount: asCents(1000),
+          deliverable: { status: "approved" },
+          payout: null,
+        },
       ],
     });
     expect(result).toEqual({ kind: "invoice" });
@@ -120,7 +141,7 @@ describe("deriveWaitingOn", () => {
       },
       lineItems: [
         {
-          amount: 5000,
+          amount: asCents(5000),
           deliverable: { status: "approved" },
           payout: { stripeTransferId: null, selfBillingStatus: "pending" },
         },
@@ -141,7 +162,7 @@ describe("deriveWaitingOn", () => {
       },
       lineItems: [
         {
-          amount: 0,
+          amount: asCents(0),
           deliverable: { status: "approved" },
           payout: { stripeTransferId: null, selfBillingStatus: "pending" },
         },
@@ -162,12 +183,12 @@ describe("deriveWaitingOn", () => {
         invoice: {
           stripeInvoiceStatus: "paid",
           fundsAvailableAt: PAST,
-          amountRefunded,
-          amountCredited,
+          amountRefunded: asCents(amountRefunded),
+          amountCredited: asCents(amountCredited),
         },
         lineItems: [
           {
-            amount: 5000,
+            amount: asCents(5000),
             deliverable: { status: "approved" },
             payout: { stripeTransferId: null, selfBillingStatus: "pending" },
           },
@@ -189,7 +210,7 @@ describe("deriveWaitingOn", () => {
       },
       lineItems: [
         {
-          amount: 1000,
+          amount: asCents(1000),
           deliverable: { status: "approved" },
           payout: { stripeTransferId: "tr_123", selfBillingStatus: "issued" },
         },
@@ -209,7 +230,11 @@ describe("deriveWaitingOn", () => {
         amountCredited: null,
       },
       lineItems: [
-        { amount: 1000, deliverable: { status: "approved" }, payout: null },
+        {
+          amount: asCents(1000),
+          deliverable: { status: "approved" },
+          payout: null,
+        },
       ],
     });
     expect(result).toEqual({ kind: "fix-invoice" });
@@ -226,7 +251,11 @@ describe("deriveWaitingOn", () => {
         amountCredited: null,
       },
       lineItems: [
-        { amount: 1000, deliverable: { status: "pending" }, payout: null },
+        {
+          amount: asCents(1000),
+          deliverable: { status: "pending" },
+          payout: null,
+        },
       ],
     });
     expect(result).toBeNull();
@@ -244,12 +273,12 @@ describe("deriveWaitingOn", () => {
       },
       lineItems: [
         {
-          amount: 5000,
+          amount: asCents(5000),
           deliverable: { status: "approved" },
           payout: { stripeTransferId: "tr_1", selfBillingStatus: "failed" },
         },
         {
-          amount: 5000,
+          amount: asCents(5000),
           deliverable: { status: "approved" },
           payout: { stripeTransferId: null, selfBillingStatus: "pending" },
         },

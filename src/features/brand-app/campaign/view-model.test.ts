@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { asCents } from "@/lib/money";
 import type { BrandCampaignDetailData, BrandCampaignListItem } from "./db";
 import {
   buildBrandCampaignListRows,
@@ -92,7 +93,7 @@ describe("invoice overdue and notice", () => {
       deriveCampaignInvoiceNotice(
         {
           stripeInvoiceStatus: "paid",
-          stripeInvoiceAmountDue: 1850000,
+          stripeInvoiceAmountDue: asCents(1850000),
           stripeInvoiceDueDate: new Date("2026-11-07T00:00:00.000Z"),
           stripeInvoiceHostedUrl: "https://invoice.stripe.com/i/1",
           stripeInvoiceCurrency: "eur",
@@ -109,7 +110,7 @@ describe("invoice overdue and notice", () => {
       deriveCampaignInvoiceNotice(
         {
           stripeInvoiceStatus: "open",
-          stripeInvoiceAmountDue: 1850000,
+          stripeInvoiceAmountDue: asCents(1850000),
           stripeInvoiceDueDate: new Date("2026-11-07T00:00:00.000Z"),
           stripeInvoiceHostedUrl: "https://invoice.stripe.com/i/1",
           stripeInvoiceCurrency: "eur",

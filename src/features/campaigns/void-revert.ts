@@ -8,7 +8,10 @@ import {
   isStripeDraftInvoiceError,
 } from "@/features/campaigns/draft-invoice";
 import { deletePayoutsByCampaignId } from "@/features/payouts/db";
-import { isPayoutReleased } from "@/features/payouts/transfer-state";
+import {
+  isPayoutReleased,
+  storedTransferFacts,
+} from "@/features/payouts/transfer-state";
 import { logger } from "@/lib/logger";
 
 export type VoidRevertResult =
@@ -57,7 +60,11 @@ export async function voidRevertCampaign(
     };
   }
 
-  if (campaign.payouts.some(isPayoutReleased)) {
+  if (
+    campaign.payouts.some((payout) =>
+      isPayoutReleased(storedTransferFacts(payout)),
+    )
+  ) {
     return {
       kind: "failed",
       reason:

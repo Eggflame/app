@@ -9,6 +9,7 @@ import {
 } from "@/features/brand-app/invoices";
 import { requireBrand } from "@/lib/auth-helpers";
 import { getLocale } from "@/lib/locale";
+import { asCents } from "@/lib/money";
 
 export default async function BrandInvoicesPage() {
   const { brand } = await requireBrand();
@@ -18,7 +19,13 @@ export default async function BrandInvoicesPage() {
     getLocale(),
   ]);
 
-  const rows = toBrandInvoiceRows(invoiceSources, new Date());
+  const rows = toBrandInvoiceRows(
+    invoiceSources.map((source) => ({
+      ...source,
+      stripeInvoiceAmountDue: asCents(source.stripeInvoiceAmountDue),
+    })),
+    new Date(),
+  );
   const unpaidTotals = summarizeUnpaidInvoices(rows);
 
   return (

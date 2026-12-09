@@ -10,6 +10,7 @@
     "./lint/stripe-write-needs-idempotency-key.grit",
     "./lint/no-hand-built-idempotency-key.grit",
     "./lint/no-cents-arithmetic.grit",
+    "./lint/cents-marker-reads-a-field.grit",
     {
       "path": "./lint/no-db-call-in-loop.grit",
       "includes": [

@@ -76,7 +76,7 @@ export type BrandInvoiceNotice = {
 export function deriveCampaignInvoiceNotice(
   invoice: {
     stripeInvoiceStatus: string | null;
-    stripeInvoiceAmountDue: number | null;
+    stripeInvoiceAmountDue: Cents | null;
     stripeInvoiceDueDate: Date | null;
     stripeInvoiceHostedUrl: string | null;
     stripeInvoiceCurrency: string | null;
@@ -94,7 +94,7 @@ export function deriveCampaignInvoiceNotice(
   return {
     status: overdue ? "overdue" : "open",
     dueDateIso: invoice.stripeInvoiceDueDate?.toISOString() ?? null,
-    amountDueCents: asCents(invoice.stripeInvoiceAmountDue),
+    amountDueCents: invoice.stripeInvoiceAmountDue,
     currency: (
       invoice.stripeInvoiceCurrency ??
       invoice.currency ??
@@ -480,13 +480,16 @@ export function buildBrandCampaignViewModel(
     targetDateIso: campaign.targetDate?.toISOString() ?? null,
     todayDay,
     invoiceNotice: deriveCampaignInvoiceNotice(
-      liveInvoice,
+      liveInvoice && {
+        ...liveInvoice,
+        stripeInvoiceAmountDue: asCents(liveInvoice.stripeInvoiceAmountDue),
+      },
       campaign.currency,
       today,
     ),
     invoice: deriveCampaignInvoice(liveInvoice, today),
     campaignTotal: {
-      amountDueCents: asCents(liveInvoice?.stripeInvoiceAmountDue ?? null),
+      amountDueCents: asCents(liveInvoice?.stripeInvoiceAmountDue) ?? null,
       currency: (
         liveInvoice?.stripeInvoiceCurrency ??
         liveInvoice?.currency ??

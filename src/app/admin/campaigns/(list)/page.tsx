@@ -11,6 +11,7 @@ import {
   uniqueCreators,
 } from "@/features/campaigns/table-creators";
 import { deriveWaitingOn } from "@/features/campaigns/waiting-on";
+import { storedInvoiceAdjustments } from "@/features/payouts/eligibility";
 import { requireAdmin } from "@/lib/auth-helpers";
 import { asCents, sumCents } from "@/lib/money";
 
@@ -22,9 +23,12 @@ export default async function CampaignsPage() {
   const campaigns = await getCampaignsForAdminTable();
 
   const rows = campaigns.map((campaign) => {
-    const invoice = campaign.invoices[0] ?? null;
+    const storedInvoice = campaign.invoices[0];
+    const invoice = storedInvoice
+      ? { ...storedInvoice, ...storedInvoiceAdjustments(storedInvoice) }
+      : null;
     const lineItems = campaign.lineItems.map((li) => ({
-      amount: li.amount,
+      amount: asCents(li.amount),
       deliverable: li.deliverable ? { status: li.deliverable.status } : null,
       payout:
         li.payouts.find((p) => p.stripeTransferId) ?? li.payouts[0] ?? null,

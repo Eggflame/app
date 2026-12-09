@@ -21,6 +21,7 @@ const LOOP = "one database call per item";
 const LIMIT = "This list has no limit";
 const ROUTE = "A route file only fetches and computes";
 const UNUSED = "error lint/correctness/noUnusedFunctionParameters";
+const MARKER = "asCents marks only a field read";
 
 const FIXTURES: Record<string, string> = {
   "src/features/demo/loop-bad.ts": `
@@ -81,6 +82,28 @@ export default function Layout({ children }: { children: React.ReactNode }) {
 export function Card() {
   return <div>Card</div>;
 }
+`,
+  "src/features/demo/marker-bad.ts": `
+import { asCents } from "@/lib/money";
+declare const row: { amount: number };
+declare const typed: number;
+declare function total(): number;
+export const literal = asCents(10_000);
+export const sum = asCents(row.amount + row.amount);
+export const call = asCents(total());
+export const value = asCents(typed);
+export const fallback = asCents(row.amount ?? 0);
+`,
+  "src/features/demo/marker-good.ts": `
+import { asCents, sumCents } from "@/lib/money";
+declare const row: { amount: number; lines: { amount: number }[] } | null;
+export const field = asCents(row?.amount);
+export const fallback = asCents(row?.amount) ?? sumCents();
+export const indexed = asCents(row?.lines[0]?.amount);
+`,
+  "src/features/demo/marker.test.ts": `
+import { asCents } from "@/lib/money";
+export const literal = asCents(10_000);
 `,
   "src/features/demo/unused-bad.ts": `
 export function label(name: string, locale: string) {
@@ -223,5 +246,16 @@ describe("noUnusedFunctionParameters", () => {
   it("fails lint on an unused parameter and passes one prefixed with _", () => {
     expect(count("src/features/demo/unused-bad.ts", UNUSED)).toBe(1);
     expect(count("src/features/demo/unused-good.ts", UNUSED)).toBe(0);
+  });
+});
+
+describe("cents-marker-reads-a-field", () => {
+  it("flags the marker on a literal, a sum, a call result, a typed value and a fallback", () => {
+    expect(count("src/features/demo/marker-bad.ts", MARKER)).toBe(5);
+  });
+
+  it("passes a field read, a fallback outside the marker, and a test file", () => {
+    expect(count("src/features/demo/marker-good.ts", MARKER)).toBe(0);
+    expect(count("src/features/demo/marker.test.ts", MARKER)).toBe(0);
   });
 });

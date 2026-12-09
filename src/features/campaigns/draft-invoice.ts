@@ -5,8 +5,8 @@ import {
 import type { DraftInvoiceCampaign } from "@/features/campaigns/db";
 import {
   campaignInvoiceTotals,
-  invoiceLineFromLineItem,
   invoiceTotalLimitMessage,
+  storedInvoiceLine,
 } from "@/features/campaigns/invoice-totals";
 import {
   BRAND_WITHOUT_STRIPE_CUSTOMER_MESSAGE,
@@ -58,7 +58,7 @@ export async function buildStripeInvoiceSpec(
   stripeCustomerId: string,
 ): Promise<StripeDraftInvoiceSpec> {
   const total = campaignInvoiceTotals({
-    lines: campaign.lineItems.map(invoiceLineFromLineItem),
+    lines: campaign.lineItems.map(storedInvoiceLine),
     platformFeeAmount: asCents(campaign.platformFeeAmount),
   }).total;
   const vatTreatment = deriveBrandVatTreatment(campaign.brand);
@@ -108,7 +108,11 @@ export async function ensureDraftInvoice(
     return { kind: "synced", invoice: live };
   }
 
-  const overLimit = invoiceTotalLimitMessage(campaign);
+  const overLimit = invoiceTotalLimitMessage({
+    brand: campaign.brand,
+    lines: campaign.lineItems.map(storedInvoiceLine),
+    platformFeeAmount: asCents(campaign.platformFeeAmount),
+  });
   if (overLimit) return { kind: "failed", reason: overLimit };
 
   let fresh: Awaited<ReturnType<typeof createStripeDraftInvoice>>;

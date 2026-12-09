@@ -4,6 +4,7 @@ import {
   isInvoiceRefundedOrCredited,
   releasablePayoutGate,
 } from "@/features/payouts/eligibility";
+import type { Cents } from "@/lib/money";
 
 export type WaitingOn =
   | { kind: "release"; count: number }
@@ -19,7 +20,7 @@ export function isUnresolvableInvoiceStatus(status: string | null): boolean {
 }
 
 type WaitingOnLineItem = {
-  amount: number;
+  amount: Cents;
   deliverable: { status: DeliverableStatus } | null;
   payout: {
     stripeTransferId: string | null;
@@ -33,8 +34,8 @@ export type DeriveWaitingOnInput = {
   invoice: {
     stripeInvoiceStatus: string | null;
     fundsAvailableAt: Date | null;
-    amountRefunded: number | null;
-    amountCredited: number | null;
+    amountRefunded: Cents | null;
+    amountCredited: Cents | null;
   } | null;
   lineItems: WaitingOnLineItem[];
 };

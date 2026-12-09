@@ -223,9 +223,8 @@ export async function finalizeSelfBilledInvoiceDraft(
   await updateSelfBilledInvoice(draft.id, {
     stripeInvoiceNumber: paid.number ?? finalized.number ?? null,
     stripeInvoiceStatus: paid.status ?? finalized.status ?? null,
-    stripeInvoiceAmount: asCents(
-      paid.amount_due ?? finalized.amount_due ?? null,
-    ),
+    stripeInvoiceAmount:
+      asCents(paid.amount_due) ?? asCents(finalized.amount_due) ?? null,
     stripeInvoiceCurrency: paid.currency ?? finalized.currency ?? null,
     stripeInvoiceHostedUrl:
       paid.hosted_invoice_url ?? finalized.hosted_invoice_url ?? null,

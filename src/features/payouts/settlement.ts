@@ -3,7 +3,7 @@ import type Stripe from "stripe";
 import { getCampaignLineItemsForInvoiceTotals } from "@/features/campaigns/db";
 import {
   campaignInvoiceTotals,
-  invoiceLineFromLineItem,
+  storedInvoiceLine,
 } from "@/features/campaigns/invoice-totals";
 import { getLatestInvoiceForCampaign } from "@/features/invoices/db";
 import { isStripeHeldSettlementCurrency } from "@/features/payouts/settlement-currency";
@@ -73,7 +73,7 @@ export async function resolveBrandSideSettlement({
   // portion of the received amount would be misattributed to creators.
   const campaignData = await getCampaignLineItemsForInvoiceTotals(campaignId);
   const brandInvoiceTotal = campaignInvoiceTotals({
-    lines: (campaignData?.lineItems ?? []).map(invoiceLineFromLineItem),
+    lines: (campaignData?.lineItems ?? []).map(storedInvoiceLine),
     platformFeeAmount: campaignData
       ? asCents(campaignData.platformFeeAmount)
       : sumCents(),
@@ -150,9 +150,8 @@ export async function resolveBrandSideSettlement({
       sourceTransactionId = charge.id;
       const chargeBalanceTransaction =
         await resolveChargeBalanceTransaction(charge);
-      sourceAmountCents = asCents(
-        chargeBalanceTransaction?.amount ?? charge.amount,
-      );
+      sourceAmountCents =
+        asCents(chargeBalanceTransaction?.amount) ?? asCents(charge.amount);
     }
   } catch (error) {
     logger.warn(
@@ -281,9 +280,8 @@ async function readBrandInvoiceSettlement(stripeInvoiceId: string): Promise<{
   return {
     receivedCents: asCents(balanceTransaction.amount),
     invoiceTotalCents: asCents(invoice.total),
-    invoiceTotalExcludingTaxCents: asCents(
-      invoice.total_excluding_tax ?? invoice.total,
-    ),
+    invoiceTotalExcludingTaxCents:
+      asCents(invoice.total_excluding_tax) ?? asCents(invoice.total),
     currency: balanceTransaction.currency.toUpperCase(),
   };
 }

@@ -1,4 +1,5 @@
 import { isTransferFullyReversed } from "@/features/payouts/transfer-state";
+import type { Cents } from "@/lib/money";
 
 export type PayoutDisplayStatus =
   | "released"
@@ -20,8 +21,8 @@ export function payoutDisplayStatus(facts: {
   invoiceStatus: string | null | undefined;
   deliverableStatus: string | null | undefined;
   invoiceAdjusted: boolean;
-  transferAmount: number | null;
-  transferAmountReversed: number | null;
+  transferAmount: Cents | null;
+  transferAmountReversed: Cents | null;
 }): PayoutDisplayStatus {
   if (facts.stripeTransferId) {
     if (

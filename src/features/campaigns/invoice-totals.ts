@@ -3,6 +3,7 @@ import {
   deriveVatTreatment,
   type VatTreatment,
 } from "@/features/self-billed-invoices/vat-treatment";
+import type { CampaignLineItem, Creator } from "@/generated/prisma/client";
 import {
   asCents,
   type Cents,
@@ -43,13 +44,24 @@ export type CampaignInvoiceTotals = {
 };
 
 export function invoiceLineFromLineItem(item: {
-  amount: number;
+  amount: Cents;
   creator: { taxIdTypes: string[]; taxCountry: string | null } | null;
 }): InvoiceLine {
   return {
-    amountCents: asCents(item.amount),
+    amountCents: item.amount,
     vatTreatment: deriveVatTreatment(item.creator ?? {}),
   };
+}
+
+export function storedInvoiceLine(
+  item: Pick<CampaignLineItem, "amount"> & {
+    creator: Pick<Creator, "taxIdTypes" | "taxCountry"> | null;
+  },
+): InvoiceLine {
+  return invoiceLineFromLineItem({
+    amount: asCents(item.amount),
+    creator: item.creator,
+  });
 }
 
 export function lineItemsSubtotalCents(lines: { amountCents: Cents }[]): Cents {
@@ -71,16 +83,17 @@ export function campaignInvoiceTotals({
   };
 }
 
-export function invoiceTotalLimitMessage(campaign: {
+export function invoiceTotalLimitMessage({
+  brand,
+  lines,
+  platformFeeAmount,
+}: {
   brand: Parameters<typeof deriveBrandVatTreatment>[0];
-  lineItems: Parameters<typeof invoiceLineFromLineItem>[0][];
-  platformFeeAmount: number;
+  lines: InvoiceLine[];
+  platformFeeAmount: Cents;
 }): string | null {
-  const { total } = campaignInvoiceTotals({
-    lines: campaign.lineItems.map(invoiceLineFromLineItem),
-    platformFeeAmount: asCents(campaign.platformFeeAmount),
-  });
-  return chargedLimitMessage(total, deriveBrandVatTreatment(campaign.brand));
+  const { total } = campaignInvoiceTotals({ lines, platformFeeAmount });
+  return chargedLimitMessage(total, deriveBrandVatTreatment(brand));
 }
 
 export function chargedLimitMessage(

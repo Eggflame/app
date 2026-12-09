@@ -9,7 +9,10 @@ import {
   logReleaseResult,
   releasePayout,
 } from "@/features/payouts/release-payout";
-import { isPayoutReleased } from "@/features/payouts/transfer-state";
+import {
+  isPayoutReleased,
+  storedTransferFacts,
+} from "@/features/payouts/transfer-state";
 import { logger } from "@/lib/logger";
 
 type ReconciliationContext = NonNullable<
@@ -55,7 +58,9 @@ export async function reconcileCampaign(campaignId: string): Promise<void> {
     (lineItem) => lineItem.deliverable?.status ?? "pending",
   );
   const lineItemPayoutsReleased = context.lineItems.map((lineItem) =>
-    lineItem.payouts.map(isPayoutReleased),
+    lineItem.payouts.map((payout) =>
+      isPayoutReleased(storedTransferFacts(payout)),
+    ),
   );
 
   if (

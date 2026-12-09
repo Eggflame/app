@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { asCents } from "@/lib/money";
 import { payoutDisplayStatus } from "./display-status";
 
 describe("payoutDisplayStatus", () => {
@@ -46,8 +47,8 @@ describe("payoutDisplayStatus", () => {
           payoutDisplayStatus({
             ...released,
             invoiceAdjusted: false,
-            transferAmount,
-            transferAmountReversed,
+            transferAmount: asCents(transferAmount),
+            transferAmountReversed: asCents(transferAmountReversed),
           }),
         ).toBe(expected);
       },

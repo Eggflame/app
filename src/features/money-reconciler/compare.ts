@@ -50,7 +50,7 @@ export function compareCampaign(
         },
       );
     }
-    const recordedRefunded = asCents(invoice.amountRefunded ?? 0);
+    const recordedRefunded = asCents(invoice.amountRefunded) ?? sumCents();
     const remoteRefunded = sumCents(
       ...remote.charges.map((charge) => charge.amountRefunded),
     );
@@ -62,7 +62,7 @@ export function compareCampaign(
         { amountRefunded: remoteRefunded },
       );
     }
-    const recordedCredited = asCents(invoice.amountCredited ?? 0);
+    const recordedCredited = asCents(invoice.amountCredited) ?? sumCents();
     const remoteCredited = sumCents(
       ...remote.creditNotes.map((note) => note.total),
     );
@@ -129,7 +129,8 @@ export function compareCampaign(
           { amount: transfer.amount, currency: transfer.currency },
         );
       }
-      const recordedReversed = asCents(payout.transferAmountReversed ?? 0);
+      const recordedReversed =
+        asCents(payout.transferAmountReversed) ?? sumCents();
       if (transfer.amountReversed !== recordedReversed) {
         add(
           "transfer_reversed",

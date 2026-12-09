@@ -118,7 +118,7 @@ export async function getStripeAvailableBalance(
     const entry = balance.available.find(
       (b) => b.currency === currency.toLowerCase(),
     );
-    return asCents(entry?.amount ?? 0);
+    return asCents(entry?.amount) ?? sumCents();
   } catch (error) {
     logger.warn({ error, currency }, "Failed to read Stripe balance");
     return sumCents();
@@ -147,7 +147,7 @@ export async function getStripeBalanceSummary(): Promise<StripeBalanceSummary | 
 }
 
 function toCurrencyRecord(
-  amounts: { amount: number; currency: string }[],
+  amounts: Pick<Stripe.Balance.Available, "amount" | "currency">[],
 ): Record<string, Cents> {
   const record: Record<string, Cents> = {};
   for (const entry of amounts) {

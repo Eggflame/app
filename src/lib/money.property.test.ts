@@ -77,15 +77,14 @@ it("the migration changes no runtime value", () => {
       cents,
       cents.filter((n) => n > 0),
       (a, b, whole) => {
-        expect(asCents(a)).toBe(a);
-        expect(sumCents(asCents(a), asCents(b))).toBe(a + b);
-        expect(subtractCents(asCents(a), asCents(b))).toBe(a - b);
-        expect(splitCents(asCents(a), asCents(b), asCents(whole))).toBe(
+        expect(sumCents(a, b)).toBe(a + b);
+        expect(subtractCents(a, b)).toBe(a - b);
+        expect(splitCents(a, b, whole)).toBe(
           Number((BigInt(a) * BigInt(b)) / BigInt(whole)),
         );
         expect(
           Object.is(
-            roundedShareCents(asCents(a), b, whole),
+            roundedShareCents(a, b, whole),
             Math.round((a * b) / whole),
           ),
         ).toBe(true);
@@ -100,13 +99,13 @@ it("the migration changes no runtime value", () => {
       (net, percent) => {
         expect(
           Object.is(
-            vatCents(asCents(net), "nl_vat"),
+            vatCents(net, "nl_vat"),
             Math.round((net * NL_VAT_RATE_PERCENT) / 100),
           ),
         ).toBe(true);
         expect(
           Object.is(
-            platformFeeFromPercent(asCents(net), percent),
+            platformFeeFromPercent(net, percent),
             Math.round((net * Math.round(percent * 100)) / 10_000),
           ),
         ).toBe(true);
@@ -232,6 +231,23 @@ it("the migration changes no runtime value", () => {
         })),
       ).toEqual(expected.map(({ total: _total, ...row }) => row));
     }),
+    RUNS,
+  );
+  fc.assert(
+    fc.property(
+      fc.option(fc.integer(), { nil: undefined }),
+      fc.option(fc.integer(), { nil: null }),
+      (missing, empty) => {
+        expect(asCents(missing)).toBe(missing);
+        expect(asCents(empty)).toBe(empty);
+        expect(Object.is(asCents(missing) ?? sumCents(), missing ?? 0)).toBe(
+          true,
+        );
+        expect(asCents(empty) ?? asCents(missing) ?? null).toBe(
+          empty ?? missing ?? null,
+        );
+      },
+    ),
     RUNS,
   );
   fc.assert(
@@ -382,7 +398,7 @@ describe("settlement split", () => {
       fc.property(settlement, ({ lineAmounts, net, gross, received }) => {
         const netReceived = netReceivedCents({
           receivedCents: asCents(received),
-          invoiceTotalCents: asCents(gross),
+          invoiceTotalCents: gross,
           invoiceTotalExcludingTaxCents: asCents(net),
         });
         const shares = lineAmounts.map((line) =>

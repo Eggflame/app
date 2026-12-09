@@ -4,7 +4,7 @@ import {
   toTableCreator,
 } from "@/features/campaigns/table-creators";
 import type { Prisma } from "@/generated/prisma/client";
-import { asCents, subtractCents, sumCents } from "@/lib/money";
+import { type Cents, subtractCents, sumCents } from "@/lib/money";
 import { db } from "@/lib/prisma";
 
 const BRAND_UNPAID_INVOICE_STATUSES = ["open", "uncollectible"];
@@ -38,8 +38,8 @@ export const getBrandsForAdminTable = async () => {
 
 type OpenInvoiceInput = {
   stripeInvoiceStatus: string | null;
-  stripeInvoiceAmountDue: number | null;
-  stripeInvoiceAmountPaid: number | null;
+  stripeInvoiceAmountDue: Cents | null;
+  stripeInvoiceAmountPaid: Cents | null;
 };
 
 /** Count and balance of a brand's still-open invoices (the "Outstanding" column). */
@@ -52,8 +52,8 @@ export function deriveOpenInvoicesSummary(invoices: OpenInvoiceInput[]) {
   const totalCents = sumCents(
     ...open.map((invoice) =>
       subtractCents(
-        asCents(invoice.stripeInvoiceAmountDue ?? 0),
-        asCents(invoice.stripeInvoiceAmountPaid ?? 0),
+        invoice.stripeInvoiceAmountDue ?? sumCents(),
+        invoice.stripeInvoiceAmountPaid ?? sumCents(),
       ),
     ),
   );

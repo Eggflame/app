@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { CreatorStripeAccount } from "@/features/creators/stripe-account";
+import { asCents } from "@/lib/money";
 import {
   canReleaseBeforeInvoicePaid,
   creatorPayoutEligibility,
@@ -18,7 +19,7 @@ describe("releasablePayoutGate", () => {
       amountCredited: null,
     },
     deliverable: { status: "approved" },
-    lineItem: { amount: 1000 },
+    lineItem: { amount: asCents(1000) },
   };
 
   it("allows when every gate passes", () => {
@@ -106,7 +107,11 @@ describe("releasablePayoutGate", () => {
         expect(
           releasablePayoutGate({
             ...happy,
-            invoice: { ...paid, amountRefunded, amountCredited },
+            invoice: {
+              ...paid,
+              amountRefunded: asCents(amountRefunded),
+              amountCredited: asCents(amountCredited),
+            },
           }),
         ).toEqual({ eligible: false, reason: REASON });
       },
@@ -121,7 +126,11 @@ describe("releasablePayoutGate", () => {
         expect(
           releasablePayoutGate({
             ...happy,
-            invoice: { ...paid, amountRefunded, amountCredited },
+            invoice: {
+              ...paid,
+              amountRefunded: asCents(amountRefunded),
+              amountCredited: asCents(amountCredited),
+            },
           }),
         ).toEqual({ eligible: true });
       },
@@ -132,7 +141,11 @@ describe("releasablePayoutGate", () => {
         releasablePayoutGate({
           ...happy,
           deliverable: { status: "pending" },
-          invoice: { ...paid, amountRefunded: 100, amountCredited: null },
+          invoice: {
+            ...paid,
+            amountRefunded: asCents(100),
+            amountCredited: null,
+          },
         }),
       ).toEqual({
         eligible: false,
@@ -143,10 +156,12 @@ describe("releasablePayoutGate", () => {
 
   it("blocks when amount is zero or negative", () => {
     expect(
-      releasablePayoutGate({ ...happy, lineItem: { amount: 0 } }).eligible,
+      releasablePayoutGate({ ...happy, lineItem: { amount: asCents(0) } })
+        .eligible,
     ).toBe(false);
     expect(
-      releasablePayoutGate({ ...happy, lineItem: { amount: -1 } }).eligible,
+      releasablePayoutGate({ ...happy, lineItem: { amount: asCents(-1) } })
+        .eligible,
     ).toBe(false);
   });
 
@@ -162,7 +177,7 @@ describe("releasablePayoutGate", () => {
         payout: { stripeTransferId: "tr_1" },
         invoice: null,
         deliverable: { status: "pending" },
-        lineItem: { amount: 0 },
+        lineItem: { amount: asCents(0) },
       }),
     ).toEqual({ eligible: false, reason: "Payout already released" });
   });
@@ -183,7 +198,7 @@ describe("releasablePayoutGate", () => {
         ...happy,
         deliverable: { status: "pending" },
         invoice: null,
-        lineItem: { amount: 0 },
+        lineItem: { amount: asCents(0) },
       },
       expected: {
         eligible: false,
@@ -218,7 +233,7 @@ describe("releasablePayoutGate", () => {
     },
     {
       name: "amount non-positive blocks once deliverable and invoice pass",
-      input: { ...happy, lineItem: { amount: 0 } },
+      input: { ...happy, lineItem: { amount: asCents(0) } },
       expected: {
         eligible: false,
         reason: "Payout amount must be greater than 0",
@@ -230,7 +245,7 @@ describe("releasablePayoutGate", () => {
         payout: { stripeTransferId: "tr_9" },
         invoice: null,
         deliverable: { status: "pending" },
-        lineItem: { amount: 0 },
+        lineItem: { amount: asCents(0) },
       },
       expected: { eligible: false, reason: "Payout already released" },
     },
@@ -250,7 +265,7 @@ describe("releaseBlockers", () => {
     payout: { stripeTransferId: null },
     invoice: paidInvoice,
     deliverable: { status: "approved" },
-    lineItem: { amount: 1000 },
+    lineItem: { amount: asCents(1000) },
   };
 
   it("returns no blockers when every gate passes", () => {
@@ -276,7 +291,7 @@ describe("releaseBlockers", () => {
         ...happy,
         deliverable: null,
         invoice: null,
-        lineItem: { amount: 0 },
+        lineItem: { amount: asCents(0) },
       }),
     ).toEqual([
       "Approve the deliverable before releasing this payout",
@@ -290,7 +305,7 @@ describe("releaseBlockers", () => {
       releaseBlockers({
         ...happy,
         deliverable: { status: "pending" },
-        invoice: { ...paidInvoice, amountRefunded: 100 },
+        invoice: { ...paidInvoice, amountRefunded: asCents(100) },
       }),
     ).toEqual([
       "Approve the deliverable before releasing this payout",
@@ -305,7 +320,7 @@ describe("releaseBlockers", () => {
         invoice: {
           ...paidInvoice,
           stripeInvoiceStatus: "open",
-          amountCredited: 100,
+          amountCredited: asCents(100),
         },
       }),
     ).toEqual([
@@ -336,7 +351,7 @@ describe("canReleaseBeforeInvoicePaid", () => {
       amountCredited: null,
     },
     deliverable: { status: "approved" },
-    lineItem: { amount: 1000 },
+    lineItem: { amount: asCents(1000) },
     currency: "EUR",
   };
 
@@ -394,8 +409,8 @@ describe("canReleaseBeforeInvoicePaid", () => {
           invoice: {
             stripeInvoiceStatus: "open",
             fundsAvailableAt: null,
-            amountRefunded,
-            amountCredited,
+            amountRefunded: asCents(amountRefunded),
+            amountCredited: asCents(amountCredited),
           },
         }),
       ).toBe(false);
@@ -413,7 +428,10 @@ describe("canReleaseBeforeInvoicePaid", () => {
 
   it("does not offer it for a zero amount", () => {
     expect(
-      canReleaseBeforeInvoicePaid({ ...offered, lineItem: { amount: 0 } }),
+      canReleaseBeforeInvoicePaid({
+        ...offered,
+        lineItem: { amount: asCents(0) },
+      }),
     ).toBe(false);
   });
 

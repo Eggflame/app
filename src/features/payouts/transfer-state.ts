@@ -1,6 +1,9 @@
+import type { Payout } from "@/generated/prisma/client";
+import { asCents, type Cents } from "@/lib/money";
+
 type TransferFacts = {
-  stripeTransferAmount: number | null;
-  transferAmountReversed: number | null;
+  stripeTransferAmount: Cents | null;
+  transferAmountReversed: Cents | null;
 };
 
 export function isTransferFullyReversed({
@@ -26,10 +29,23 @@ export function isPayoutReleased(
   return Boolean(payout.stripeTransferId) && !isTransferFullyReversed(payout);
 }
 
+export function storedTransferFacts(
+  payout: Pick<
+    Payout,
+    "stripeTransferId" | "stripeTransferAmount" | "transferAmountReversed"
+  >,
+): TransferFacts & { stripeTransferId: string | null } {
+  return {
+    stripeTransferId: payout.stripeTransferId,
+    stripeTransferAmount: asCents(payout.stripeTransferAmount),
+    transferAmountReversed: asCents(payout.transferAmountReversed),
+  };
+}
+
 export function countReleasedPayouts(
   payouts: {
     stripeTransferId: string | null;
-    transfer: { amount: number; amountReversed: number | null } | null;
+    transfer: { amount: Cents; amountReversed: Cents | null } | null;
   }[],
 ): number {
   return payouts.filter((payout) =>

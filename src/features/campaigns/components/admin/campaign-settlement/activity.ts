@@ -31,7 +31,6 @@ type ActivityCampaign = {
   completedAt: Date | null;
   cancelledAt: Date | null;
   lineItems: {
-    amount: number;
     deliverable: {
       status: DeliverableStatus;
       updatedAt: Date;

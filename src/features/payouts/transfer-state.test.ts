@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { asCents } from "@/lib/money";
 import {
   countReleasedPayouts,
   isPayoutReleased,
@@ -19,8 +20,8 @@ describe("isTransferFullyReversed", () => {
     (stripeTransferAmount, transferAmountReversed, expected) => {
       expect(
         isTransferFullyReversed({
-          stripeTransferAmount,
-          transferAmountReversed,
+          stripeTransferAmount: asCents(stripeTransferAmount),
+          transferAmountReversed: asCents(transferAmountReversed),
         }),
       ).toBe(expected);
     },
@@ -32,7 +33,7 @@ describe("isPayoutReleased", () => {
     expect(
       isPayoutReleased({
         stripeTransferId: "tr_1",
-        stripeTransferAmount: 50_000,
+        stripeTransferAmount: asCents(50_000),
         transferAmountReversed: null,
       }),
     ).toBe(true);
@@ -42,8 +43,8 @@ describe("isPayoutReleased", () => {
     expect(
       isPayoutReleased({
         stripeTransferId: "tr_1",
-        stripeTransferAmount: 50_000,
-        transferAmountReversed: 10_000,
+        stripeTransferAmount: asCents(50_000),
+        transferAmountReversed: asCents(10_000),
       }),
     ).toBe(true);
   });
@@ -52,8 +53,8 @@ describe("isPayoutReleased", () => {
     expect(
       isPayoutReleased({
         stripeTransferId: "tr_1",
-        stripeTransferAmount: 50_000,
-        transferAmountReversed: 50_000,
+        stripeTransferAmount: asCents(50_000),
+        transferAmountReversed: asCents(50_000),
       }),
     ).toBe(false);
   });
@@ -76,7 +77,9 @@ describe("countReleasedPayouts", () => {
     amountReversed: number | null,
   ) => ({
     stripeTransferId,
-    transfer: stripeTransferId ? { amount, amountReversed } : null,
+    transfer: stripeTransferId
+      ? { amount: asCents(amount), amountReversed: asCents(amountReversed) }
+      : null,
   });
 
   it("counts live and partly reversed transfers but not fully reversed or missing ones", () => {

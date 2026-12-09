@@ -27,6 +27,7 @@ import {
 import {
   invoiceTotalLimitMessage,
   lineItemsSubtotalCents,
+  storedInvoiceLine,
 } from "@/features/campaigns/invoice-totals";
 import { LOCKED_CAMPAIGN_MESSAGE } from "@/features/campaigns/lock";
 import { withPlatformFeeFromPercent } from "@/features/campaigns/platform-fee";
@@ -316,7 +317,11 @@ async function syncDraftInvoiceForUpdate(
     parsedInput.data,
     newBrand,
   );
-  const overLimit = invoiceTotalLimitMessage(snapshot);
+  const overLimit = invoiceTotalLimitMessage({
+    brand: snapshot.brand,
+    lines: snapshot.lineItems.map(storedInvoiceLine),
+    platformFeeAmount: asCents(snapshot.platformFeeAmount),
+  });
   if (overLimit) throw new ActionError(overLimit);
 
   try {

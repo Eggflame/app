@@ -22,6 +22,7 @@ import {
   creatorPayoutEligibility,
   INVOICE_ADJUSTED_REASON,
   isInvoiceRefundedOrCredited,
+  storedInvoiceAdjustments,
 } from "@/features/payouts/eligibility";
 import { recordTransferOnPayout } from "@/features/payouts/record-transfer";
 import { resolveBrandSideSettlement } from "@/features/payouts/settlement";
@@ -210,14 +211,16 @@ async function checkReleaseGates(
   }
   const paidInvoice = payout.campaign.invoices[0];
   if (paidInvoice?.stripeInvoiceStatus === "paid") {
-    return isInvoiceRefundedOrCredited(paidInvoice)
+    return isInvoiceRefundedOrCredited(storedInvoiceAdjustments(paidInvoice))
       ? invoiceAdjusted(payout.id)
       : loaded;
   }
   if (allowUnpaidInvoice) {
     const latestInvoice = await getLatestInvoiceForCampaign(payout.campaignId);
     if (latestInvoice?.stripeInvoiceStatus === "open") {
-      return isInvoiceRefundedOrCredited(latestInvoice)
+      return isInvoiceRefundedOrCredited(
+        storedInvoiceAdjustments(latestInvoice),
+      )
         ? invoiceAdjusted(payout.id)
         : loaded;
     }

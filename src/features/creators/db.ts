@@ -3,7 +3,7 @@ import {
   deriveVatTreatment,
 } from "@/features/self-billed-invoices/vat-treatment";
 import type { Prisma } from "@/generated/prisma/client";
-import { asCents, type Cents, sumCents } from "@/lib/money";
+import { type Cents, sumCents } from "@/lib/money";
 import { db } from "@/lib/prisma";
 
 /**
@@ -36,7 +36,7 @@ export async function setCreatorStripeBuyerCustomerId(
 
 type OwedPayoutInput = {
   currency: string;
-  lineItem: { amount: number; creatorId: string } | null;
+  lineItem: { amount: Cents; creatorId: string } | null;
 };
 
 /**
@@ -52,12 +52,12 @@ export function deriveOwedByCreator(
   const byCreator = new Map<string, Map<string, Cents>>();
   for (const payout of payouts) {
     if (!payout.lineItem) continue;
-    const { creatorId, amount } = payout.lineItem;
+    const { creatorId } = payout.lineItem;
     const currency = (payout.currency || "EUR").toUpperCase();
     const byCurrency = byCreator.get(creatorId) ?? new Map<string, Cents>();
     byCurrency.set(
       currency,
-      sumCents(byCurrency.get(currency) ?? sumCents(), asCents(amount)),
+      sumCents(byCurrency.get(currency) ?? sumCents(), payout.lineItem.amount),
     );
     byCreator.set(creatorId, byCurrency);
   }
