@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { adminBulkReleasePayoutsAction } from "@/features/payouts/actions/admin-bulk-release-payouts";
 import { adminReleaseSinglePayoutAction } from "@/features/payouts/actions/admin-release-single-payout";
+import { MAX_AMOUNT_CENTS } from "@/lib/money";
 import { STRIPE_ROUTES } from "../../fakes";
 import { prisma } from "../../helpers/db";
+import { seedPayoutScenario } from "../../helpers/seed";
 import { fake } from "../stripe";
 import {
   activeCampaign,
@@ -277,8 +279,13 @@ describe("invariant: a Stripe failure leaves the database unchanged", () => {
   it("moves the key one step when two releases are refused on the same key", async () => {
     const scenario = await releasablePayout();
     await fake.client.setBalance([{ amount: 20_000, currency: "eur" }]);
+    const held = fake.services.holdNext(STRIPE_ROUTES.createTransfer);
 
-    await Promise.all([release(scenario.payoutId), release(scenario.payoutId)]);
+    const first = release(scenario.payoutId);
+    await held.arrived;
+    await release(scenario.payoutId);
+    held.release();
+    await first;
 
     expect(transferRequests().map((r) => r.idempotencyKey)).toEqual([
       `payout-${scenario.payoutId}`,
@@ -490,6 +497,26 @@ describe("invariant: money is stored as integer cents", () => {
     ).toEqual({
       stripeTransferAmount: INTEGER_BSON_TYPE,
       creatorCurrencyAmount: INTEGER_BSON_TYPE,
+    });
+  });
+});
+
+describe("invariant: the amount limit is checked in cents", () => {
+  it("the amount limit is checked in cents", async () => {
+    const scenario = await seedPayoutScenario(fake.client, {
+      invoiceStatus: "paid",
+      deliverableApproved: true,
+      amountCents: MAX_AMOUNT_CENTS + 1,
+    });
+    fake.services.clearTraffic();
+
+    const result = await release(scenario.payoutId);
+
+    expect(result.serverError).toBe("Payout amount can be at most 999,999.99");
+    expect(transferRequests()).toEqual([]);
+    expect(await payout(scenario.payoutId)).toMatchObject({
+      stripeTransferId: null,
+      transferAttemptedAt: null,
     });
   });
 });

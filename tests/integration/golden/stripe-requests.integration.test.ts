@@ -1,9 +1,9 @@
-import { describe, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { adminTransitionCampaignStatusAction } from "@/features/campaigns/actions/admin-campaign";
 import { adminVoidInvoiceAction } from "@/features/invoices/actions/admin-void-invoice";
 import { adminReleaseSinglePayoutAction } from "@/features/payouts/actions/admin-release-single-payout";
 import { prisma } from "../../helpers/db";
-import { seedBillableCampaign } from "../../helpers/seed";
+import { seedBillableCampaign, seedPayoutScenario } from "../../helpers/seed";
 import { activeCampaign, releasablePayout } from "../payouts/scenario";
 import { fake } from "../stripe";
 import { expectGolden, stableJson, stripeRequestLog } from "./golden";
@@ -45,5 +45,56 @@ describe("the requests each money flow sends to Stripe", () => {
     await adminVoidInvoiceAction({ invoiceId: invoice.id });
 
     await expectGolden("stripe-void-invoice.json", requestsSoFar());
+  });
+});
+
+describe("invariant: every amount sent to Stripe equals the stored cents", () => {
+  it("every amount sent to Stripe equals the stored cents", async () => {
+    const released = await seedPayoutScenario(fake.client, {
+      invoiceStatus: "paid",
+      deliverableApproved: true,
+      amountCents: 12_345,
+    });
+    const issued = await seedBillableCampaign(fake.client, {
+      amounts: [67_891, 2_003],
+    });
+    await prisma.campaign.update({
+      where: { id: issued.campaign.campaignId },
+      data: { platformFeeAmount: 1_111 },
+    });
+    fake.services.clearTraffic();
+
+    await adminReleaseSinglePayoutAction({ payoutId: released.payoutId });
+    await adminTransitionCampaignStatusAction({
+      campaignId: issued.campaign.campaignId,
+      newStatus: "active",
+    });
+
+    const lineItem = await prisma.campaignLineItem.findUniqueOrThrow({
+      where: { id: released.lineItemId },
+    });
+    const payout = await prisma.payout.findUniqueOrThrow({
+      where: { id: released.payoutId },
+    });
+    const campaign = await prisma.campaign.findUniqueOrThrow({
+      where: { id: issued.campaign.campaignId },
+      include: { lineItems: true },
+    });
+    const storedInvoiceCents =
+      campaign.lineItems.reduce((sum, item) => sum + item.amount, 0) +
+      campaign.platformFeeAmount;
+    const sentAmounts = fake.services.requests().flatMap((request) =>
+      Object.entries(request.input ?? {})
+        .filter(([key]) => key.includes("amount"))
+        .map(([key, value]) => [request.route, key, Number(value)]),
+    );
+
+    expect(sentAmounts).toEqual([
+      ["POST /v1/transfers", "amount", lineItem.amount],
+      ["POST /v1/invoiceitems", "amount", lineItem.amount],
+      ["POST /v1/invoiceitems", "amount", storedInvoiceCents],
+    ]);
+    expect(payout.stripeTransferAmount).toBe(lineItem.amount);
+    expect(storedInvoiceCents).toBe(71_005);
   });
 });

@@ -11,12 +11,11 @@ import {
 } from "@/features/payouts/settlement-math";
 import type { VatTreatment } from "@/features/self-billed-invoices/vat-treatment";
 import { estimateInCreatorCurrency } from "@/lib/fx-estimate";
-import { toCents, toMajor } from "@/lib/money";
+import { MAX_AMOUNT_CENTS, toCents, toMajor } from "@/lib/money";
 
 const RUNS = { numRuns: 200 };
 
 const cents = fc.integer({ min: 0, max: 10_000_000_000 });
-const signedCents = fc.integer({ min: -10_000_000_000, max: 10_000_000_000 });
 const treatment = fc.constantFrom<VatTreatment>(
   "nl_vat",
   "nl_vat_inclusive",
@@ -24,35 +23,33 @@ const treatment = fc.constantFrom<VatTreatment>(
   "none",
 );
 
-describe("toCents and toMajor", () => {
-  it("round-trip every integer cent amount", () => {
-    fc.assert(
-      fc.property(signedCents, (value) => {
+it("toCents and toMajor round-trip every amount up to the amount limit", () => {
+  fc.assert(
+    fc.property(
+      fc.integer({ min: -MAX_AMOUNT_CENTS, max: MAX_AMOUNT_CENTS }),
+      (value) => {
         expect(toCents(toMajor(value))).toBe(value);
-      }),
-      RUNS,
-    );
-  });
+        const typed = Number(
+          `${value < 0 ? "-" : ""}${Math.trunc(Math.abs(value) / 100)}.${String(Math.abs(value) % 100).padStart(2, "0")}`,
+        );
+        expect(toMajor(toCents(typed))).toBe(typed);
+      },
+    ),
+    RUNS,
+  );
+});
 
-  it("round-trip every amount typed with at most two decimals", () => {
-    fc.assert(
-      fc.property(
-        fc
-          .tuple(
-            fc.integer({ min: 0, max: 10_000_000 }),
-            fc.integer({ min: 0, max: 99 }),
-          )
-          .map(([whole, fraction]) =>
-            Number(`${whole}.${String(fraction).padStart(2, "0")}`),
-          ),
-        (typed) => {
-          expect(toMajor(toCents(typed))).toBe(typed);
-        },
-      ),
-      RUNS,
-    );
-  });
+it("the migration changes no runtime value", () => {
+  fc.assert(
+    fc.property(fc.double(), (value) => {
+      expect(Object.is(toCents(value), Math.round(value * 100))).toBe(true);
+      expect(Object.is(toMajor(value), value / 100)).toBe(true);
+    }),
+    RUNS,
+  );
+});
 
+describe("toCents and toMajor", () => {
   it("always return an integer for a finite amount", () => {
     fc.assert(
       fc.property(fc.double({ min: -1e9, max: 1e9, noNaN: true }), (major) => {

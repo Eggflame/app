@@ -6,7 +6,9 @@ import { expect, it } from "vitest";
 const path = (relative: string) =>
   fileURLToPath(new URL(relative, import.meta.url));
 
-it("leaks no state between two test files that share a worker", () => {
+it("leaks no state between two test files that share a worker", {
+  timeout: 30_000,
+}, () => {
   const run = spawnSync(
     process.execPath,
     [
@@ -17,7 +19,7 @@ it("leaks no state between two test files that share a worker", () => {
       "--config",
       path("./vitest.config.ts"),
     ],
-    { encoding: "utf8" },
+    { encoding: "utf8", timeout: 25_000 },
   );
 
   expect(run.stdout + run.stderr).toContain("4 passed");

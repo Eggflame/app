@@ -171,9 +171,13 @@ function exceedsSource(
   const earlier = [...store.transfers.values()]
     .filter((transfer) => transfer.source_transaction === sourceTransaction)
     .reduce((sum, transfer) => sum + transfer.amount, 0);
-  return earlier + amount > cap.amount
-    ? formatAmount(cap.amount, cap.currency)
-    : null;
+  if (earlier + amount <= cap.amount) {
+    return null;
+  }
+  const refusal = `Transfers using this transaction as a source must not exceed the source amount of ${formatAmount(cap.amount, cap.currency)}.`;
+  return earlier > 0
+    ? `${refusal} (There is already a transfer using this source, amounting to ${formatAmount(earlier, cap.currency)}.)`
+    : refusal;
 }
 
 export interface TransferSeed {
@@ -273,15 +277,13 @@ export function transferRoutes(store: StripeStore): TransferRoutes {
       }
 
       return idempotently(store, request, () => {
-        const sourceCap = exceedsSource(
+        const refusal = exceedsSource(
           store,
           asString(request.input.source_transaction),
           amount,
         );
-        if (sourceCap) {
-          return invalidRequest(
-            `Transfers using this transaction as a source must not exceed the source amount of ${sourceCap}.`,
-          );
+        if (refusal) {
+          return invalidRequest(refusal);
         }
 
         const balanceEntry = store.balanceAvailable.find(

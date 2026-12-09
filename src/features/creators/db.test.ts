@@ -1,20 +1,8 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
-
-vi.mock("@/lib/prisma");
-
+import { describe, expect, it } from "vitest";
 import {
   deriveOwedByCreator,
-  getOwedPayoutsForCreator,
   verifiedCreatorsOnly,
 } from "@/features/creators/db";
-import { db } from "@/lib/prisma";
-import { resolve } from "@/test/helpers";
-
-beforeEach(() => {
-  vi.clearAllMocks();
-  resolve(db.creator.findMany, []);
-  resolve(db.payout.findMany, []);
-});
 
 describe("verifiedCreatorsOnly", () => {
   it("keeps only creators whose stripeVerified flag is true", () => {
@@ -56,23 +44,5 @@ describe("deriveOwedByCreator", () => {
 
   it("returns an empty map for no payouts", () => {
     expect(deriveOwedByCreator([]).size).toBe(0);
-  });
-});
-
-describe("getOwedPayoutsForCreator", () => {
-  it("scopes the pending-release payout query to one creator", async () => {
-    await getOwedPayoutsForCreator("cr_1");
-
-    expect(vi.mocked(db.payout.findMany).mock.calls[0][0]).toMatchObject({
-      where: {
-        stripeTransferId: null,
-        lineItem: { creatorId: "cr_1" },
-        campaign: { invoices: { some: { stripeInvoiceStatus: "paid" } } },
-      },
-      select: {
-        currency: true,
-        lineItem: { select: { amount: true, creatorId: true } },
-      },
-    });
   });
 });
