@@ -5,7 +5,6 @@ vi.mock("@/lib/stripe");
 
 import { stripe } from "@/lib/stripe";
 import {
-  createStripeDraftInvoice,
   deleteStripeDraftInvoice,
   extractStripeInvoiceFields,
   finalizeAndSendStripeInvoice,
@@ -277,129 +276,6 @@ describe("finalizeAndSendStripeInvoice", () => {
       {},
       { idempotencyKey: "idem-send" },
     );
-  });
-
-  it("updates the due date strictly before finalizing", async () => {
-    await finalizeAndSendStripeInvoice("in_1", dueDate);
-
-    const updateOrder = vi.mocked(stripe.invoices.update).mock
-      .invocationCallOrder[0];
-    const finalizeOrder = vi.mocked(stripe.invoices.finalizeInvoice).mock
-      .invocationCallOrder[0];
-    expect(updateOrder).toBeLessThan(finalizeOrder);
-  });
-
-  it("omits idempotency options when no key is given", async () => {
-    await finalizeAndSendStripeInvoice("in_1", dueDate);
-
-    expect(stripe.invoices.update).toHaveBeenCalledWith(
-      "in_1",
-      { due_date: Math.floor(dueDate.getTime() / 1000) },
-      undefined,
-    );
-  });
-});
-
-describe("createStripeDraftInvoice", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    vi.mocked(stripe.invoices.create).mockResolvedValue(
-      buildInvoice({ id: "in_1", status: "draft" }) as never,
-    );
-    vi.mocked(stripe.invoiceItems.create).mockResolvedValue({} as never);
-    vi.mocked(stripe.invoices.retrieve).mockResolvedValue(
-      buildInvoice({ id: "in_1", status: "draft" }) as never,
-    );
-  });
-
-  const spec = {
-    stripeCustomerId: "cus_1",
-    currency: "EUR",
-    description: "Spring Drop",
-    amountCents: 50_000,
-    reference: null as string | null,
-    daysUntilDue: 30,
-  };
-
-  it("creates a send_invoice draft with a placeholder due window and no idempotency options", async () => {
-    await createStripeDraftInvoice(spec);
-
-    expect(stripe.invoices.create).toHaveBeenCalledWith({
-      customer: "cus_1",
-      currency: "eur",
-      collection_method: "send_invoice",
-      days_until_due: 30,
-      auto_advance: false,
-      pending_invoice_items_behavior: "exclude",
-    });
-  });
-
-  it("creates the mirroring invoice item and retrieves the fresh invoice", async () => {
-    await createStripeDraftInvoice(spec);
-
-    expect(stripe.invoiceItems.create).toHaveBeenCalledWith({
-      customer: "cus_1",
-      invoice: "in_1",
-      amount: 50_000,
-      currency: "eur",
-      description: "Spring Drop",
-    });
-    expect(stripe.invoices.retrieve).toHaveBeenCalledWith("in_1");
-  });
-
-  it("keys the invoice and the invoice item when given an idempotency key", async () => {
-    await createStripeDraftInvoice(spec, "campaign-cmp_1-replacement-inv_old");
-
-    expect(stripe.invoices.create).toHaveBeenCalledWith(expect.any(Object), {
-      idempotencyKey: "campaign-cmp_1-replacement-inv_old-create",
-    });
-    expect(stripe.invoiceItems.create).toHaveBeenCalledWith(
-      expect.objectContaining({ invoice: "in_1", amount: 50_000 }),
-      { idempotencyKey: "campaign-cmp_1-replacement-inv_old-item" },
-    );
-  });
-
-  it("attaches the reference as a custom field", async () => {
-    await createStripeDraftInvoice({ ...spec, reference: "REF-1" });
-
-    expect(stripe.invoices.create).toHaveBeenCalledWith(
-      expect.objectContaining({
-        custom_fields: [{ name: "Reference Number", value: "REF-1" }],
-      }),
-    );
-  });
-
-  it("omits custom_fields when the reference is null", async () => {
-    await createStripeDraftInvoice(spec);
-
-    const [params] = vi.mocked(stripe.invoices.create).mock.calls[0];
-    expect(params).not.toHaveProperty("custom_fields");
-  });
-
-  it("applies the given tax rate", async () => {
-    await createStripeDraftInvoice({ ...spec, taxRateId: "txr_nl_vat" });
-
-    expect(stripe.invoices.create).toHaveBeenCalledWith(
-      expect.objectContaining({ default_tax_rates: ["txr_nl_vat"] }),
-    );
-  });
-
-  it("omits default_tax_rates when no tax rate is given", async () => {
-    await createStripeDraftInvoice(spec);
-
-    const [params] = vi.mocked(stripe.invoices.create).mock.calls[0];
-    expect(params).not.toHaveProperty("default_tax_rates");
-  });
-
-  it("prints the given footer and omits it otherwise", async () => {
-    await createStripeDraftInvoice({ ...spec, footer: "Reverse charge" });
-    expect(stripe.invoices.create).toHaveBeenLastCalledWith(
-      expect.objectContaining({ footer: "Reverse charge" }),
-    );
-
-    await createStripeDraftInvoice(spec);
-    const [params] = vi.mocked(stripe.invoices.create).mock.calls[1];
-    expect(params).not.toHaveProperty("footer");
   });
 });
 

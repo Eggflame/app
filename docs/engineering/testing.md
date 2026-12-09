@@ -45,7 +45,7 @@ House rules visible across the suite:
 
 ### Server action tests
 
-Every action test starts with `vi.mock("@/lib/safe-action")`, which swaps the three next-safe-action clients for the stubs in [`src/lib/__mocks__/safe-action.ts`](../../src/lib/__mocks__/safe-action.ts) (see [`src/features/invoices/actions/admin-void-invoice.test.ts`](../../src/features/invoices/actions/admin-void-invoice.test.ts)). The clients stay **distinguishable**, and each one:
+Every action test starts with `vi.mock("@/lib/safe-action")`, which swaps the three next-safe-action clients for the stubs in [`src/lib/__mocks__/safe-action.ts`](../../src/lib/__mocks__/safe-action.ts) (see [`src/features/auth/actions/login.test.ts`](../../src/features/auth/actions/login.test.ts)). The clients stay **distinguishable**, and each one:
 
 - applies its real guard first: `sessionActionClient` returns `{ serverError: "Unauthorized" }` for a signed-out actor, `adminActionClient` also for a non-admin one, `actionClient` guards nothing
 - runs the **real Zod schema** via `schema.parse`, returning `{ validationErrors }` on failure, so the validation boundary is tested for free
