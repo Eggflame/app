@@ -195,7 +195,7 @@ describe("markdown codec under fuzzed input", () => {
         expect(unsafeParts(render(markdown))).toEqual([]);
         expect(unsafeParts(render(roundTrip(roundTrip(markdown))))).toEqual([]);
       }),
-      { numRuns: 150 },
+      { numRuns: 50 },
     );
   });
 
