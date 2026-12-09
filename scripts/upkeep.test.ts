@@ -2,7 +2,14 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { parse } from "yaml";
-import { type Findings, parseOutput, publish, report, TITLE } from "./upkeep";
+import {
+  type Findings,
+  heldAdvisories,
+  parseOutput,
+  publish,
+  report,
+  TITLE,
+} from "./upkeep";
 
 const outdated = JSON.stringify({
   "@playwright/test": {
@@ -40,6 +47,7 @@ const audit = JSON.stringify({
       title: "minimatch: cache poisoning by @someone",
       patched_versions: ">=11.0.10",
       url: "https://github.com/advisories/GHSA-3924-r96c-gp9w",
+      findings: [{ paths: [".>shadcn>ts-morph>@ts-morph/common>minimatch"] }],
     },
     "1250823": {
       module_name: "cross-spawn",
@@ -47,6 +55,7 @@ const audit = JSON.stringify({
       title: "cross-spawn: Command injection on Windows",
       patched_versions: ">=7.1.0",
       url: "https://github.com/advisories/GHSA-ghv9-86vm-4v8m",
+      findings: [{ paths: [".>shadcn>execa>cross-spawn"] }],
     },
   },
 });
@@ -174,5 +183,36 @@ describe("upkeep issue", () => {
 
   it("opens nothing for a clean week", () => {
     expect(run([], nothing)).toEqual([]);
+  });
+});
+
+describe("held audit", () => {
+  const advisory = (module_name: string, paths: string[]) => ({
+    module_name,
+    severity: "high",
+    title: `${module_name}: a flaw`,
+    patched_versions: ">=9.9.9",
+    url: "https://github.com/advisories/GHSA-0000-0000-0000",
+    findings: [{ paths: [".>shadcn>execa"] }, { paths }],
+  });
+  const held = (advisories: Record<string, ReturnType<typeof advisory>>) =>
+    heldAdvisories({ dir: ".", outdated: {}, audit: { advisories } });
+
+  it("fails on an advisory whose path runs through a held package", () => {
+    expect(
+      held({
+        "1": advisory("effect", [".>prisma>@prisma/config>effect"]),
+        "2": advisory("prisma", [".>prisma"]),
+      }),
+    ).toEqual([
+      "high: effect in ., fixed in >=9.9.9. effect: a flaw https://github.com/advisories/GHSA-0000-0000-0000",
+      "high: prisma in ., fixed in >=9.9.9. prisma: a flaw https://github.com/advisories/GHSA-0000-0000-0000",
+    ]);
+  });
+
+  it("leaves other advisories to the upkeep issue", () => {
+    expect(
+      held({ "1": advisory("cross-spawn", [".>shadcn>execa>cross-spawn"]) }),
+    ).toEqual([]);
   });
 });
