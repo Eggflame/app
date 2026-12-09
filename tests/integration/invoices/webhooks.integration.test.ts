@@ -103,19 +103,23 @@ describe("brand invoice webhooks", () => {
     expect(await campaignState(scenario.campaign.campaignId)).toEqual(before);
   });
 
-  it("answers 500 so Stripe retries when it cannot read the invoice, and changes nothing", async () => {
-    const scenario = await openCampaign();
-    const before = await campaignState(scenario.campaign.campaignId);
-    await fake.client.failNext(STRIPE_ROUTES.getInvoice, { status: 400 });
+  it.each(["invoice.paid", "invoice.voided"])(
+    "answers 500 to %s so Stripe retries when it cannot read the invoice, and changes nothing",
+    async (type) => {
+      const scenario = await openCampaign();
+      if (type === "invoice.voided") voidInStripe(scenario.stripeInvoiceId);
+      const before = await campaignState(scenario.campaign.campaignId);
+      await fake.client.failNext(STRIPE_ROUTES.getInvoice, { status: 400 });
 
-    const { status } = await deliverWebhook(
-      "invoice.paid",
-      invoiceEvent(scenario.stripeInvoiceId),
-    );
+      const { status } = await deliverWebhook(
+        type,
+        invoiceEvent(scenario.stripeInvoiceId),
+      );
 
-    expect(status).toBe(500);
-    expect(await campaignState(scenario.campaign.campaignId)).toEqual(before);
-  });
+      expect(status).toBe(500);
+      expect(await campaignState(scenario.campaign.campaignId)).toEqual(before);
+    },
+  );
 
   it("stores the paid invoice and when its funds land on the balance", async () => {
     const scenario = await openCampaign();
