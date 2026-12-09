@@ -19,7 +19,8 @@ runs=$(api "$workflow&head_sha=$commit" --jq '.workflow_runs[] | [.id, .status, 
 rolled_back=
 while IFS=$'\t' read -r id status created; do
 	[[ $status == completed ]] || fail "The devserver run $id of $commit is still running. Wait for it, then release."
-	if [[ -n $(job_results "$id" '.jobs[] | select(.name == "app-rollback" and .conclusion == "success") | .name') ]]; then
+	hit=$(job_results "$id" '.jobs[] | select(.name == "app-rollback" and .conclusion == "success") | .name')
+	if [[ -n $hit ]]; then
 		rolled_back=$id
 		since=$created
 	fi
@@ -31,7 +32,8 @@ done <<< "$runs"
 
 later=$(api "$workflow&status=success&created=>$since" --jq '.workflow_runs[] | select(.head_sha != "'"$commit"'") | .id')
 for id in $later; do
-	if [[ -n $(job_results "$id" '.jobs[] | select(.name == "app-deploy / deploy" and .conclusion == "success") | .name') ]]; then
+	hit=$(job_results "$id" '.jobs[] | select(.name == "app-deploy / deploy" and .conclusion == "success") | .name')
+	if [[ -n $hit ]]; then
 		echo "The devserver rolled back $commit (run $rolled_back), and a later run $id on main deployed and passed."
 		exit 0
 	fi

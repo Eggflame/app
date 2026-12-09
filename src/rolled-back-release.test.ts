@@ -45,15 +45,16 @@ const run = (
   jobs,
 });
 
-const refuse = (runs: Run[], commit: string, broken = false) => {
+const refuse = (runs: Run[], commit: string, broken = "") => {
   const dir = mkdtempSync(path.join(tmpdir(), "refuse-rolled-back-"));
   const data = path.join(dir, "runs.json");
   writeFileSync(data, JSON.stringify(runs));
   writeFileSync(
     path.join(dir, "gh"),
     `#!/usr/bin/env bash
-[[ -n "$BROKEN" ]] && exit 1
 url=$2
+[[ $BROKEN == all ]] && exit 1
+[[ $BROKEN == jobs && $url == */jobs\\?* ]] && exit 1
 expr=$4
 case $url in
 */jobs\\?*) id=$(sed -E 's|.*/runs/([0-9]+)/jobs.*|\\1|' <<< "$url")
@@ -72,7 +73,7 @@ esac
       PATH: `${dir}:${process.env.PATH}`,
       GITHUB_REPOSITORY: "o/r",
       DATA: data,
-      BROKEN: broken ? "1" : "",
+      BROKEN: broken,
     },
     encoding: "utf8",
   });
@@ -117,7 +118,13 @@ describe("refuse-rolled-back.sh", () => {
   });
 
   it("refuses when it cannot read the runs", () => {
-    expect(refuse([], "any", true).status).toBe(1);
+    expect(refuse([], "any", "all").status).toBe(1);
+  });
+
+  it("refuses when only the jobs lookup of a later run fails", () => {
+    const runs = [run(1, "bad", rolledBackJobs), run(2, "fix", deployedJobs)];
+    expect(refuse(runs, "bad", "jobs").status).toBe(1);
+    expect(refuse([run(1, "bad", deployedJobs)], "bad", "jobs").status).toBe(1);
   });
 
   it("counts only push runs on main, so a drill never blocks a release", () => {
