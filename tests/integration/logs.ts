@@ -3,7 +3,7 @@ import { logger } from "@/lib/logger";
 
 const DEV_EMAIL_PROVIDER_LINE = "📧 Sending Email to:";
 
-/** Records what the app logs during this test, without the dev email provider's recipient line. */
+/** Records what the app logs during this test, without the dev email provider's recipient line and the `email` fields pino redacts. */
 export function captureLogs(): () => string {
   const spies = (["debug", "info", "warn", "error"] as const).map((level) =>
     vi.spyOn(logger, level),
@@ -21,6 +21,10 @@ export function captureLogs(): () => string {
             first.startsWith(DEV_EMAIL_PROVIDER_LINE)
           ),
       )
-      .map((args) => JSON.stringify(args))
+      .map((args) =>
+        JSON.stringify(args, (key, value: unknown) =>
+          key === "email" ? undefined : value,
+        ),
+      )
       .join("\n");
 }
