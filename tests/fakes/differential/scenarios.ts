@@ -542,32 +542,57 @@ export const SCENARIOS: Scenario[] = [
       });
       const settled = read.balance_transaction as Stripe.BalanceTransaction;
       const firstAmount = Math.floor(settled.amount * 0.6);
+      const rest = settled.amount - firstAmount;
       const tied = (amount: number) => () =>
         transfer(
           backend,
           { amount, destination: account, source_transaction: charge },
           backend.key("transfer"),
         );
+      const euros = new Intl.NumberFormat("en", {
+        style: "currency",
+        currency: settled.currency.toUpperCase(),
+      });
+      const symbolic = (message: unknown) =>
+        String(message)
+          .replaceAll(euros.format(settled.amount / 100), "<settled>")
+          .replaceAll(euros.format(firstAmount / 100), "<first>");
+      const sized = (outcome: Observation, expected: number): Observation => {
+        if (!outcome.ok) return outcome;
+        const { amount, ...kept } = outcome;
+        return { ...kept, amount_is_expected: amount === expected };
+      };
+      const firstStep = sized(
+        await attempt(tied(firstAmount), transferView),
+        firstAmount,
+      );
+      const refused = refusal(await attempt(tied(rest + 1), transferView), [
+        "type",
+        "statusCode",
+        "code",
+        "message",
+      ]);
       return {
         "the charge and its settlement": {
           charge_currency: read.currency,
           charge_amount: read.amount,
           settled_currency: settled.currency,
-          settled_amount: settled.amount,
-          exchange_rate: settled.exchange_rate,
+          converted: settled.currency !== read.currency,
+          settled_amount_differs: settled.amount !== read.amount,
         },
-        "60 percent of the settled amount": await attempt(
-          tied(firstAmount),
-          transferView,
-        ),
-        "one cent over the rest": refusal(
-          await attempt(tied(settled.amount - firstAmount + 1), transferView),
-          ["type", "statusCode", "code", "message"],
-        ),
-        "the rest": await attempt(
-          tied(settled.amount - firstAmount),
-          transferView,
-        ),
+        "60 percent of the settled amount": firstStep,
+        "one cent over the rest": refused.ok
+          ? refused
+          : {
+              ok: false,
+              error: {
+                ...(refused.error as Record<string, unknown>),
+                message: symbolic(
+                  (refused.error as Record<string, unknown>).message,
+                ),
+              },
+            },
+        "the rest": sized(await attempt(tied(rest), transferView), rest),
       };
     },
   },
