@@ -325,7 +325,11 @@ Add a scenario only when a verification needs a starting state that `default` do
 
 ## Stripe contract tests
 
-The fake Stripe server and the unit mocks encode what we believe Stripe does. These tests check that belief against a real Stripe sandbox. They are slow, they need a key, and they are **not** part of `pnpm test`, `pnpm verify` or CI.
+The fake Stripe server and the unit mocks encode what we believe Stripe does. These tests check that belief against a real Stripe sandbox. They are slow, they need a key, and they are **not** part of `pnpm test`, `pnpm verify` or the pull request checks.
+
+[`stripe-contract.yaml`](../../.github/workflows/stripe-contract.yaml) runs them every Tuesday on `main`, and by hand with `gh workflow run stripe-contract.yaml --ref main`. Its job uses the `stripe-contract` environment, which only `main` can use, so a pull request never gets the key. The key in that environment, `STRIPE_CONTRACT_SECRET_KEY`, belongs to a throwaway sandbox that neither the devserver nor production uses. A failed run opens the issue "Stripe contract tests failed", or comments on it while it is open. `-f force_failure=true` fails the run before the tests, to prove that path.
+
+Run them yourself when you change the fake or the Stripe calls:
 
 ```bash
 STRIPE_CONTRACT_SECRET_KEY=sk_test_... pnpm test:contract

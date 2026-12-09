@@ -1,0 +1,68 @@
+name: Eggflame - Stripe contract tests
+
+on:
+    schedule:
+        - cron: "23 4 * * 2"
+    workflow_dispatch:
+        inputs:
+            force_failure:
+                description: Fail before the tests start, to prove that a failure opens or updates the issue.
+                type: boolean
+                default: false
+
+concurrency:
+    group: stripe-contract
+    cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+    contract:
+        if: github.ref == 'refs/heads/main'
+        runs-on: ubuntu-latest
+        timeout-minutes: 30
+        environment: stripe-contract
+        permissions:
+            contents: read
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+            - uses: ./.github/actions/setup-pnpm
+            - run: pnpm install --frozen-lockfile
+            - run: pnpm db:generate
+            - name: Fail on purpose
+              if: inputs.force_failure
+              run: |
+                  echo "::error::Forced failure from the workflow_dispatch input force_failure."
+                  exit 1
+            - name: Run the contract tests against the Stripe contract sandbox
+              env:
+                  STRIPE_CONTRACT_SECRET_KEY: ${{ secrets.STRIPE_CONTRACT_SECRET_KEY }}
+              run: pnpm test:contract
+
+    report:
+        needs: contract
+        if: always() && (needs.contract.result == 'failure' || needs.contract.result == 'cancelled')
+        runs-on: ubuntu-latest
+        timeout-minutes: 5
+        permissions:
+            issues: write
+        steps:
+            - name: Open the failure issue, or comment on the open one
+              env:
+                  GH_TOKEN: ${{ github.token }}
+                  GH_REPO: ${{ github.repository }}
+                  RESULT: ${{ needs.contract.result }}
+                  RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+              run: |
+                  title="Stripe contract tests failed"
+                  body="The weekly Stripe contract run ended with \`$RESULT\`: $RUN_URL
+
+                  Read the log. If Stripe changed or our belief was wrong, fix the fake, the unit mocks and the domain doc, as \`docs/engineering/testing.md\` § Stripe contract tests says. Close this issue when a run on \`main\` passes."
+                  number=$(gh issue list --state open --author "app/github-actions" --search "in:title \"$title\"" --json number,title --jq "map(select(.title == \"$title\")) | .[0].number // empty")
+                  if [[ -n $number ]]; then
+                      gh issue comment "$number" --body "$body"
+                  else
+                      gh issue create --title "$title" --body "$body"
+                  fi

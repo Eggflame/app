@@ -51,7 +51,7 @@ This file holds what is true for everyone who works here, human or agent. Your o
 - Mount every server action on a client from `src/lib/safe-action.ts`. `src/features/action-clients.test.ts` pins each action file to its client and lists the clients, so add a new action to its table.
 - Money is `Cents` (integer cents) everywhere except a form, which holds `Major`. Cross only with `toCents` and `toMajor` in `src/lib/money.ts`, mark a field read from the database or Stripe with `asCents`, and compute with the cents helpers there.
 - Stripe is the source of truth for invoices and transfers. Call Stripe first, then mirror to the database. Build idempotency keys with `stripeIdempotencyKey` in `src/lib/stripe-idempotency.ts`. Tests assert the exact key, because it makes a retry safe.
-- The Stripe API version is pinned in `src/config/stripe-api-version.ts`. Fakes and fixtures must match it, so a `stripe` update comes with the fake updated. When the fake or the Stripe calls change, run `pnpm test:contract` (CI does not; see `docs/engineering/testing.md`), and say so if you could not.
+- The Stripe API version is pinned in `src/config/stripe-api-version.ts`. Fakes and fixtures must match it, so a `stripe` update comes with the fake updated. When the fake or the Stripe calls change, run `pnpm test:contract` (CI runs it only weekly on `main`; see `docs/engineering/testing.md`), and say so if you could not.
 - Use a dependency already in `package.json`, or the platform, before you add one. A dependency of `services/redirect/` goes in its own `package.json`.
 - Check a UI or flow change in the running app with the `sandbox` skill.
 - Repo skills live in `.agents/skills/`; `.claude/skills` is a symlink to it.
