@@ -1,0 +1,1176 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "version": "0",
+    "title": "Eggflame API",
+    "description": "Read-only API for brand and creator organizations. This is `v0`: the shape can change without notice until a stable `v1` ships. Any member of a brand or creator organization creates and revokes API keys under Settings, in the API keys section of the Eggflame app. Send the key as `Authorization: Bearer <key>`."
+  },
+  "servers": [
+    {
+      "url": "http://127.0.0.1:3000"
+    }
+  ],
+  "security": [
+    {
+      "bearer": []
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "bearer": {
+        "type": "http",
+        "scheme": "bearer"
+      }
+    },
+    "schemas": {
+      "CampaignList": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Campaign"
+            }
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true,
+            "description": "Pass as `cursor` to get the next page. It is null on the last page."
+          }
+        },
+        "required": [
+          "data",
+          "nextCursor"
+        ],
+        "example": {
+          "data": [
+            {
+              "id": "<id-1>",
+              "name": "Spring launch",
+              "status": "active",
+              "brand": {
+                "id": "<id-2>",
+                "name": "Acme"
+              },
+              "currency": "EUR",
+              "brief": "## Goal\n\nShow the new release to a technical audience.",
+              "createdAt": "<time>",
+              "activatedAt": "<time>",
+              "completedAt": null
+            }
+          ],
+          "nextCursor": null
+        }
+      },
+      "Campaign": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "completed",
+              "cancelled"
+            ]
+          },
+          "brand": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ]
+          },
+          "currency": {
+            "type": "string",
+            "description": "ISO 4217 currency code."
+          },
+          "brief": {
+            "type": "string",
+            "nullable": true,
+            "description": "The campaign brief as Markdown."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "activatedAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          },
+          "completedAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "status",
+          "brand",
+          "currency",
+          "brief",
+          "createdAt",
+          "activatedAt",
+          "completedAt"
+        ],
+        "example": {
+          "id": "<id-1>",
+          "name": "Spring launch",
+          "status": "active",
+          "brand": {
+            "id": "<id-2>",
+            "name": "Acme"
+          },
+          "currency": "EUR",
+          "brief": "## Goal\n\nShow the new release to a technical audience.",
+          "createdAt": "<time>",
+          "activatedAt": "<time>",
+          "completedAt": null
+        }
+      },
+      "Error": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "enum": [
+              false
+            ]
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "ok",
+          "message"
+        ],
+        "example": {
+          "ok": false,
+          "message": "Invalid API key"
+        }
+      },
+      "ValidationError": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Error"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "details": {
+                "type": "object",
+                "properties": {
+                  "formErrors": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "fieldErrors": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                },
+                "required": [
+                  "formErrors",
+                  "fieldErrors"
+                ]
+              }
+            },
+            "required": [
+              "details"
+            ]
+          }
+        ],
+        "example": {
+          "ok": false,
+          "message": "Validation failed",
+          "details": {
+            "formErrors": [],
+            "fieldErrors": {
+              "pageSize": [
+                "Too big: expected number to be <=100"
+              ]
+            }
+          }
+        }
+      },
+      "CampaignDetail": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Campaign"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "deliverables": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/Deliverable"
+                }
+              }
+            },
+            "required": [
+              "deliverables"
+            ]
+          }
+        ],
+        "example": {
+          "id": "<id-1>",
+          "name": "Spring launch",
+          "status": "active",
+          "brand": {
+            "id": "<id-2>",
+            "name": "Acme"
+          },
+          "currency": "EUR",
+          "brief": "## Goal\n\nShow the new release to a technical audience.",
+          "createdAt": "<time>",
+          "activatedAt": "<time>",
+          "completedAt": null,
+          "deliverables": [
+            {
+              "id": "<id-3>",
+              "campaign": {
+                "id": "<id-1>",
+                "name": "Spring launch"
+              },
+              "creator": {
+                "id": "<id-4>",
+                "name": "Jane Codes"
+              },
+              "channel": {
+                "id": "<id-5>",
+                "name": "@janecodes",
+                "platform": "youtube"
+              },
+              "brief": "Show the release in a 60 second segment.",
+              "status": "approved",
+              "publishedUrl": "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+              "trackedLinkUrl": "https://go.eggflame.com/b7k2m9xq",
+              "clicks": 1240
+            }
+          ]
+        }
+      },
+      "Deliverable": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "campaign": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ]
+          },
+          "creator": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ]
+          },
+          "channel": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "platform": {
+                "type": "string",
+                "enum": [
+                  "linkedin",
+                  "youtube",
+                  "substack",
+                  "instagram",
+                  "tiktok",
+                  "twitter",
+                  "other"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "platform"
+            ]
+          },
+          "brief": {
+            "type": "string",
+            "description": "The deliverable brief as Markdown."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "approved"
+            ]
+          },
+          "publishedUrl": {
+            "type": "string",
+            "nullable": true,
+            "format": "uri"
+          },
+          "trackedLinkUrl": {
+            "type": "string",
+            "nullable": true,
+            "format": "uri",
+            "description": "The tracked short link. It is null when the deliverable has no tracked link."
+          },
+          "clicks": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Clicks on the tracked link after bot filtering. It is null when the deliverable has no tracked link."
+          }
+        },
+        "required": [
+          "id",
+          "campaign",
+          "creator",
+          "channel",
+          "brief",
+          "status",
+          "publishedUrl",
+          "trackedLinkUrl",
+          "clicks"
+        ],
+        "example": {
+          "id": "<id-3>",
+          "campaign": {
+            "id": "<id-1>",
+            "name": "Spring launch"
+          },
+          "creator": {
+            "id": "<id-4>",
+            "name": "Jane Codes"
+          },
+          "channel": {
+            "id": "<id-5>",
+            "name": "@janecodes",
+            "platform": "youtube"
+          },
+          "brief": "Show the release in a 60 second segment.",
+          "status": "approved",
+          "publishedUrl": "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+          "trackedLinkUrl": "https://go.eggflame.com/b7k2m9xq",
+          "clicks": 1240
+        }
+      },
+      "NotFoundError": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Error"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "message": {
+                "type": "string",
+                "enum": [
+                  "Not found"
+                ]
+              }
+            }
+          }
+        ],
+        "example": {
+          "ok": false,
+          "message": "Not found"
+        }
+      },
+      "InvoiceList": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Invoice"
+            }
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true,
+            "description": "Pass as `cursor` to get the next page. It is null on the last page."
+          }
+        },
+        "required": [
+          "data",
+          "nextCursor"
+        ],
+        "example": {
+          "data": [
+            {
+              "id": "<id-3>",
+              "campaign": {
+                "id": "<id-1>",
+                "name": "Spring launch"
+              },
+              "status": "paid",
+              "number": "EGG-0042",
+              "currency": "EUR",
+              "amountDue": 121000,
+              "amountPaid": 121000,
+              "tax": 21000,
+              "hostedUrl": "https://invoice.stripe.com/i/acct_123/test_abc",
+              "pdfUrl": "https://pay.stripe.com/invoice/acct_123/test_abc/pdf",
+              "dueDate": "<time>",
+              "paidAt": "<time>",
+              "voidedAt": null,
+              "createdAt": "<time>"
+            }
+          ],
+          "nextCursor": null
+        }
+      },
+      "Invoice": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "campaign": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "description": "The Stripe invoice status: `open`, `paid`, `void` or `uncollectible`."
+          },
+          "number": {
+            "type": "string",
+            "nullable": true,
+            "description": "The invoice number on the Stripe invoice."
+          },
+          "currency": {
+            "type": "string",
+            "description": "ISO 4217 currency code."
+          },
+          "amountDue": {
+            "type": "integer",
+            "nullable": true,
+            "description": "The total amount due, tax included. In cents. Null until Stripe provides it."
+          },
+          "amountPaid": {
+            "type": "integer",
+            "nullable": true,
+            "description": "The amount paid so far. In cents. Null until Stripe provides it."
+          },
+          "tax": {
+            "type": "integer",
+            "nullable": true,
+            "description": "The tax on the invoice. In cents. Null until Stripe provides it."
+          },
+          "hostedUrl": {
+            "type": "string",
+            "nullable": true,
+            "description": "The Stripe page where the brand pays."
+          },
+          "pdfUrl": {
+            "type": "string",
+            "nullable": true,
+            "description": "The invoice as a PDF file."
+          },
+          "dueDate": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          },
+          "paidAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          },
+          "voidedAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "campaign",
+          "status",
+          "number",
+          "currency",
+          "amountDue",
+          "amountPaid",
+          "tax",
+          "hostedUrl",
+          "pdfUrl",
+          "dueDate",
+          "paidAt",
+          "voidedAt",
+          "createdAt"
+        ],
+        "example": {
+          "id": "<id-3>",
+          "campaign": {
+            "id": "<id-1>",
+            "name": "Spring launch"
+          },
+          "status": "paid",
+          "number": "EGG-0042",
+          "currency": "EUR",
+          "amountDue": 121000,
+          "amountPaid": 121000,
+          "tax": 21000,
+          "hostedUrl": "https://invoice.stripe.com/i/acct_123/test_abc",
+          "pdfUrl": "https://pay.stripe.com/invoice/acct_123/test_abc/pdf",
+          "dueDate": "<time>",
+          "paidAt": "<time>",
+          "voidedAt": null,
+          "createdAt": "<time>"
+        }
+      },
+      "PayoutList": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Payout"
+            }
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true,
+            "description": "Pass as `cursor` to get the next page. It is null on the last page."
+          }
+        },
+        "required": [
+          "data",
+          "nextCursor"
+        ],
+        "example": {
+          "data": [
+            {
+              "id": "<id-6>",
+              "campaign": {
+                "id": "<id-1>",
+                "name": "Spring launch"
+              },
+              "status": "released",
+              "transferAmount": 50000,
+              "transferCurrency": "eur",
+              "landedAmount": 54120,
+              "landedCurrency": "usd",
+              "selfBilledInvoice": {
+                "number": "SB-0007",
+                "pdfUrl": "https://pay.stripe.com/invoice/acct_123/test_def/pdf"
+              },
+              "createdAt": "<time>"
+            }
+          ],
+          "nextCursor": null
+        }
+      },
+      "Payout": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "campaign": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "released"
+            ],
+            "description": "`released` when Eggflame has sent the transfer. Otherwise `pending`."
+          },
+          "transferAmount": {
+            "type": "integer",
+            "nullable": true,
+            "description": "The amount Eggflame sent to your Stripe account. In cents. Null until the transfer is made."
+          },
+          "transferCurrency": {
+            "type": "string",
+            "nullable": true,
+            "description": "The currency of the transfer. ISO 4217 code. Null until the transfer is made."
+          },
+          "landedAmount": {
+            "type": "integer",
+            "nullable": true,
+            "description": "The amount that landed in your Stripe account, after any currency conversion. In cents. Null until the transfer is made."
+          },
+          "landedCurrency": {
+            "type": "string",
+            "nullable": true,
+            "description": "The currency of the landed amount. ISO 4217 code. Null until the transfer is made."
+          },
+          "selfBilledInvoice": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+              "number": {
+                "type": "string",
+                "nullable": true
+              },
+              "pdfUrl": {
+                "type": "string",
+                "nullable": true,
+                "description": "The invoice as a PDF file."
+              }
+            },
+            "required": [
+              "number",
+              "pdfUrl"
+            ],
+            "description": "The self-billed invoice Eggflame issued on your behalf. Null until it exists."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "campaign",
+          "status",
+          "transferAmount",
+          "transferCurrency",
+          "landedAmount",
+          "landedCurrency",
+          "selfBilledInvoice",
+          "createdAt"
+        ],
+        "example": {
+          "id": "<id-6>",
+          "campaign": {
+            "id": "<id-1>",
+            "name": "Spring launch"
+          },
+          "status": "released",
+          "transferAmount": 50000,
+          "transferCurrency": "eur",
+          "landedAmount": 54120,
+          "landedCurrency": "usd",
+          "selfBilledInvoice": {
+            "number": "SB-0007",
+            "pdfUrl": "https://pay.stripe.com/invoice/acct_123/test_def/pdf"
+          },
+          "createdAt": "<time>"
+        }
+      }
+    },
+    "parameters": {}
+  },
+  "paths": {
+    "/api/v0/health": {
+      "get": {
+        "summary": "Check API health",
+        "operationId": "getHealth",
+        "description": "Returns ok when the API is up and reaches its database. Needs no API key.",
+        "tags": [
+          "Health"
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "The API is up and reaches its database.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "ok"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "status"
+                  ]
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The API cannot reach its database.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "unavailable"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "status"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v0/campaigns": {
+      "get": {
+        "summary": "List campaigns",
+        "operationId": "listCampaigns",
+        "description": "Returns the campaigns visible to the organization that owns the API key, newest first. A brand sees its own campaigns. A creator sees the campaigns where it has a deliverable. Draft campaigns are never included.",
+        "tags": [
+          "Campaigns"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{24}$",
+              "description": "The `nextCursor` value from the previous page.",
+              "example": "<id-1>"
+            },
+            "required": false,
+            "description": "The `nextCursor` value from the previous page.",
+            "name": "cursor",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "description": "Records per page, 1 to 100.",
+              "example": 25
+            },
+            "required": false,
+            "description": "Records per page, 1 to 100.",
+            "name": "pageSize",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of campaigns.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampaignList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The API key is missing, invalid or revoked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A query parameter is invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The API key made too many requests. Each key may make 1,000 requests per hour.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v0/campaigns/{id}": {
+      "get": {
+        "summary": "Get a campaign",
+        "operationId": "getCampaign",
+        "description": "Returns one campaign visible to the organization that owns the API key, with its deliverables. A brand sees every deliverable on the campaign. A creator sees only its own deliverables. Draft campaigns are not found.",
+        "tags": [
+          "Campaigns"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "example": "<id-1>"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The campaign with its deliverables.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampaignDetail"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The API key is missing, invalid or revoked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The record does not exist, is a draft, or belongs to another organization.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFoundError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The API key made too many requests. Each key may make 1,000 requests per hour.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v0/deliverables/{id}": {
+      "get": {
+        "summary": "Get a deliverable",
+        "operationId": "getDeliverable",
+        "description": "Returns one deliverable visible to the organization that owns the API key. A brand sees the deliverables on its campaigns. A creator sees only its own deliverables. Deliverables on draft campaigns are not found.",
+        "tags": [
+          "Deliverables"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "example": "<id-1>"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The deliverable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Deliverable"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The API key is missing, invalid or revoked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The record does not exist, is a draft, or belongs to another organization.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFoundError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The API key made too many requests. Each key may make 1,000 requests per hour.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v0/invoices": {
+      "get": {
+        "summary": "List invoices",
+        "operationId": "listInvoices",
+        "description": "Returns the invoices of the brand that owns the API key, newest first. Amounts are the values on the Stripe invoice. Draft invoices are never included. A voided invoice stays in the list with status `void`. Creator keys get 404.",
+        "tags": [
+          "Invoices"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{24}$",
+              "description": "The `nextCursor` value from the previous page.",
+              "example": "<id-1>"
+            },
+            "required": false,
+            "description": "The `nextCursor` value from the previous page.",
+            "name": "cursor",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "description": "Records per page, 1 to 100.",
+              "example": 25
+            },
+            "required": false,
+            "description": "Records per page, 1 to 100.",
+            "name": "pageSize",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of invoices.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvoiceList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The API key is missing, invalid or revoked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The record does not exist, is a draft, or belongs to another organization.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFoundError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A query parameter is invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The API key made too many requests. Each key may make 1,000 requests per hour.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v0/payouts": {
+      "get": {
+        "summary": "List payouts",
+        "operationId": "listPayouts",
+        "description": "Returns the payouts of the creator that owns the API key, newest first. Amounts are the values Stripe reports for the transfer. Brand keys get 404.",
+        "tags": [
+          "Payouts"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{24}$",
+              "description": "The `nextCursor` value from the previous page.",
+              "example": "<id-1>"
+            },
+            "required": false,
+            "description": "The `nextCursor` value from the previous page.",
+            "name": "cursor",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "description": "Records per page, 1 to 100.",
+              "example": 25
+            },
+            "required": false,
+            "description": "Records per page, 1 to 100.",
+            "name": "pageSize",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of payouts.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayoutList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The API key is missing, invalid or revoked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The record does not exist, is a draft, or belongs to another organization.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFoundError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A query parameter is invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The API key made too many requests. Each key may make 1,000 requests per hour.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

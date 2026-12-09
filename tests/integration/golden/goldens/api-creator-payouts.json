@@ -1,0 +1,25 @@
+{
+  "status": 200,
+  "body": {
+    "data": [
+      {
+        "id": "<id-1>",
+        "campaign": {
+          "id": "<id-2>",
+          "name": "Golden Campaign"
+        },
+        "status": "released",
+        "transferAmount": 50000,
+        "transferCurrency": "eur",
+        "landedAmount": 50000,
+        "landedCurrency": "eur",
+        "selfBilledInvoice": {
+          "number": "<invoice-number>",
+          "pdfUrl": "https://fake.stripe.local/invoices/<in-1>.pdf"
+        },
+        "createdAt": "<time>"
+      }
+    ],
+    "nextCursor": null
+  }
+}
