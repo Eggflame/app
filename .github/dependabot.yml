@@ -10,6 +10,7 @@ updates:
       cooldown:
           default-days: 7
       open-pull-requests-limit: 3
+      # The weekly upkeep issue lists majors. Prisma stays on 6 until Prisma 8 GA (#861).
       ignore:
           - dependency-name: "*"
             update-types:
@@ -24,6 +25,8 @@ updates:
       directory: /
       schedule:
           interval: monthly
+      cooldown:
+          default-days: 7
       groups:
           actions:
               patterns:
@@ -35,6 +38,8 @@ updates:
           - /services/redirect
       schedule:
           interval: weekly
+      cooldown:
+          default-days: 7
       groups:
           node-image:
               patterns:

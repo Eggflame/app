@@ -1,31 +1,6 @@
 services:
-  # app:
-  #   build:
-  #     context: .
-  #     dockerfile: Dockerfile
-  #   container_name: eggflame-app
-  #   restart: unless-stopped
-  #   ports:
-  #     - "3000:3000"
-  #   environment:
-  #     - NODE_ENV=development
-  #     - DATABASE_URL=mongodb://mongo:27017/eggflame?replicaSet=rs0&directConnection=true
-  #     - BETTER_AUTH_SECRET=${BETTER_AUTH_SECRET}
-  #     - BETTER_AUTH_URL=${BETTER_AUTH_URL}
-  #   networks:
-  #     - eggflame-network
-  #   depends_on:
-  #     mongo:
-  #       condition: service_healthy
-  #   volumes:
-  #     - .:/app
-  #     - /app/node_modules
-  #     - /app/.next
-  #   command:
-  #     ["sh", "-c", "corepack enable pnpm && pnpm install && pnpm run dev"]
-
   mongo:
-    image: mongo:8.2.4
+    image: mongo:8.2.6
     container_name: eggflame-mongo
     restart: unless-stopped
     ports:
@@ -47,7 +22,7 @@ services:
 
   # MongoDB Replica Set initialization
   mongo-init:
-    image: mongo:8.2.4
+    image: mongo:8.2.6
     container_name: eggflame-mongo-init
     restart: no
     depends_on:

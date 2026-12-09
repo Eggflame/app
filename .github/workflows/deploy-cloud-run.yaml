@@ -75,6 +75,8 @@ jobs:
         steps:
             - name: Checkout code
               uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
 
             - name: Require a deploy account for this environment
               env:
@@ -114,12 +116,14 @@ jobs:
             - name: Push the tested image without a rebuild
               id: tested
               if: inputs.image_run_id != ''
+              env:
+                  RUN_ID: ${{ inputs.image_run_id }}
               run: |
                   digest=$(skopeo inspect --format '{{.Digest}}' oci-archive:app-image.tar)
-                  skopeo copy --quiet --preserve-digests oci-archive:app-image.tar "docker://$IMAGE:${{ github.sha }}"
+                  skopeo copy --quiet --preserve-digests oci-archive:app-image.tar "docker://$IMAGE:$GITHUB_SHA"
                   skopeo copy --quiet --preserve-digests oci-archive:app-image.tar "docker://$IMAGE:latest"
-                  test "$(skopeo inspect --format '{{.Digest}}' "docker://$IMAGE:${{ github.sha }}")" = "$digest"
-                  echo "Promoted the image of run ${{ inputs.image_run_id }}: $IMAGE@$digest" | tee -a "$GITHUB_STEP_SUMMARY"
+                  test "$(skopeo inspect --format '{{.Digest}}' "docker://$IMAGE:$GITHUB_SHA")" = "$digest"
+                  echo "Promoted the image of run $RUN_ID: $IMAGE@$digest" | tee -a "$GITHUB_STEP_SUMMARY"
                   echo "image=$IMAGE@$digest" >> "$GITHUB_OUTPUT"
 
             - name: Promote the image built for this commit

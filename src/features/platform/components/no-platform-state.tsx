@@ -8,7 +8,7 @@ export function NoPlatformState() {
       <CardContent className="py-8">
         <EmptyState
           icon={SettingsIcon}
-          message="No Platform row found. Run `pnpm script:migrate-admin-org-to-platform` to create one."
+          message="No Platform row found. Run `pnpm script:seed-workspace` to create one."
         />
       </CardContent>
     </Card>

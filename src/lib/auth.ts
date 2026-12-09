@@ -1,10 +1,10 @@
 import { apiKey } from "@better-auth/api-key";
-import { pretty, render } from "@react-email/render";
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { nextCookies } from "better-auth/next-js";
 import { admin, magicLink, organization } from "better-auth/plugins";
 import { ObjectId } from "bson";
+import { pretty, render } from "react-email";
 import { APP_NAME } from "@/config/app";
 import { AUTH_COOKIE_PREFIX } from "@/config/auth";
 import { InvitationEmail } from "@/emails/invitation-email";
@@ -117,7 +117,7 @@ const authSetup = () =>
       customRules: {
         "/sign-in/email": { window: 60, max: 5 },
         "/sign-in/magic-link": { window: 60, max: 3 },
-        "/forget-password": { window: 300, max: 3 },
+        "/request-password-reset": { window: 300, max: 3 },
       },
     },
     user: {

@@ -1,7 +1,7 @@
-import { render } from "@react-email/render";
 import { createClient } from "@scaleway/sdk-client";
 import { API as TemApi } from "@scaleway/sdk-tem/v1alpha1";
 import type { ReactElement } from "react";
+import { render } from "react-email";
 import { APP_NAME } from "@/config/app";
 import { logger } from "./logger";
 

@@ -146,7 +146,7 @@ const build = async () => {
 
 const startApp = async () => {
   if (MODE === "build") await build();
-  const command = MODE === "dev" ? ["dev", "--turbo"] : ["start"];
+  const command = MODE === "dev" ? ["dev"] : ["start"];
   log(`starting next ${command[0]} on ${SANDBOX_BASE_URL}`);
   app = spawn(NEXT_BIN, [...command, "-p", String(sandboxAppEnv.PORT)], {
     cwd: ROOT_DIR,

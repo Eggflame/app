@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-all=false app_checks=false integration=false app_image=false app_deploy=false redirect=false cache=false codeql=false
+all=false workflows=false app_checks=false integration=false app_image=false app_deploy=false redirect=false cache=false codeql=false
 
 while IFS= read -r file || [[ -n $file ]]; do
 	[[ -z $file ]] && continue
@@ -10,6 +10,10 @@ while IFS= read -r file || [[ -n $file ]]; do
 	.github/workflows/* | .github/actions/* | .github/scripts/changed-paths.sh)
 		all=true
 		;;
+	esac
+
+	case $file in
+	.github/workflows/* | .github/actions/* | .github/dependabot.yml | .github/zizmor.yml | .github/actionlint.yaml | .github/scripts/install-tool.sh) workflows=true ;;
 	esac
 
 	case $file in
@@ -26,7 +30,7 @@ while IFS= read -r file || [[ -n $file ]]; do
 	esac
 
 	case $file in
-	*.md | docs/* | .vscode/* | .github/dependabot.yml | \
+	*.md | docs/* | .vscode/* | .github/dependabot.yml | .github/zizmor.yml | .github/actionlint.yaml | \
 		tests/* | src/test/* | *.test.ts | *.test.tsx | */__mocks__/* | \
 		.gitignore | .dockerignore | env.example | Dockerfile | docker-compose.yml) ;;
 	*) codeql=true ;;
@@ -57,9 +61,10 @@ if [[ $app_deploy == true ]]; then
 fi
 
 if [[ $all == true ]]; then
-	app_checks=true integration=true app_image=true app_deploy=true redirect=true cache=true codeql=true
+	workflows=true app_checks=true integration=true app_image=true app_deploy=true redirect=true cache=true codeql=true
 fi
 
+echo "workflows=$workflows"
 echo "app_checks=$app_checks"
 echo "integration=$integration"
 echo "app_image=$app_image"

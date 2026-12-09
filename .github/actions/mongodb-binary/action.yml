@@ -14,7 +14,7 @@ runs:
     steps:
         - id: key
           shell: bash
-          run: |
+          run: | # zizmor: ignore[github-env]
               version=$(node -p "const c = require(require.resolve('mongodb-memory-server-core/lib/util/resolveConfig', { paths: [require.resolve('mongodb-memory-server')] })); c.resolveConfig(c.ResolveConfigVariables.VERSION)")
               path="$HOME/.cache/mongodb-binaries"
               echo "MONGOMS_DOWNLOAD_DIR=$path" >> "$GITHUB_ENV"
