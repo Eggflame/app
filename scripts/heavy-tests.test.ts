@@ -70,7 +70,9 @@ describe("refusal", () => {
   });
 });
 
-describe("pnpm test:integration and test:e2e in an agent shell", () => {
+describe("pnpm test:integration and test:e2e in an agent shell", {
+  timeout: 30_000,
+}, () => {
   it.each(["integration", "e2e", "e2e:ui"])(
     "%s exits 1 before it starts anything",
     (suite) => {

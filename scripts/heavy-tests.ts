@@ -1,4 +1,5 @@
 import { spawnSync } from "node:child_process";
+import { realpathSync } from "node:fs";
 
 const COMMANDS = {
   integration: {
@@ -43,4 +44,8 @@ const main = () => {
   process.exit(result.status ?? 1);
 };
 
-if (process.argv[1] === import.meta.filename) main();
+if (
+  process.argv[1] &&
+  realpathSync(process.argv[1]) === realpathSync(import.meta.filename)
+)
+  main();
