@@ -117,7 +117,7 @@ const authSetup = () =>
       customRules: {
         "/sign-in/email": { window: 60, max: 5 },
         "/sign-in/magic-link": { window: 60, max: 3 },
-        "/forget-password": { window: 300, max: 3 },
+        "/request-password-reset": { window: 300, max: 3 },
       },
     },
     user: {
