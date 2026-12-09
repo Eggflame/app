@@ -247,7 +247,7 @@ describe("workflows", () => {
 
     it("gate every pull request", () => {
       expect(jobs.e2e.if).toMatch(
-        /^\$\{\{ !cancelled\(\) && github\.event_name == 'pull_request' && /,
+        /^\$\{\{ !cancelled\(\) && needs\.changes\.result == 'success' && github\.event_name == 'pull_request' && /,
       );
       expect(runsE2e("e2e")).toBe(true);
     });
@@ -264,7 +264,7 @@ describe("workflows", () => {
       );
       expect(e2e.if).toBe(
         expression(
-          `!cancelled() && ${pullRequest} && (needs.e2e-plan.result == 'success' || needs.e2e-plan.result == 'skipped')`,
+          `!cancelled() && needs.changes.result == 'success' && ${pullRequest} && (needs.e2e-plan.result == 'success' || needs.e2e-plan.result == 'skipped')`,
         ),
       );
       expect(e2e.needs).toContain("e2e-plan");

@@ -256,7 +256,7 @@ jobs:
 
     e2e:
         needs: [changes, e2e-plan]
-        if: ${{ !cancelled() && github.event_name == 'pull_request' && (needs.changes.outputs.app_checks == 'true' || needs.changes.outputs.app_image == 'true') && (needs.e2e-plan.result == 'success' || needs.e2e-plan.result == 'skipped') }}
+        if: ${{ !cancelled() && needs.changes.result == 'success' && github.event_name == 'pull_request' && (needs.changes.outputs.app_checks == 'true' || needs.changes.outputs.app_image == 'true') && (needs.e2e-plan.result == 'success' || needs.e2e-plan.result == 'skipped') }}
         runs-on: ubuntu-latest
         timeout-minutes: 20
         permissions:

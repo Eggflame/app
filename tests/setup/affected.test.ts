@@ -174,10 +174,14 @@ describe("can-narrow.sh, the quick check that lets a full run skip the plan", ()
       (file) => !scopeOf([file], () => PLAIN).full,
     );
     expect(narrowed.length).toBeGreaterThan(shapes.length);
+    const missing =
+      canNarrow(narrowed) === "narrow=true"
+        ? []
+        : narrowed.filter((file) => canNarrow([file]) !== "narrow=true");
     expect(
-      canNarrow(narrowed),
-      "affected.ts narrows a path that .github/scripts/can-narrow.sh does not list. Add its pattern there.",
-    ).toBe("narrow=true");
+      missing,
+      "affected.ts narrows these paths, but .github/scripts/can-narrow.sh does not list them. Add their pattern there.",
+    ).toEqual([]);
   });
 
   it.each([
