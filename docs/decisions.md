@@ -7,6 +7,18 @@ work and the choices behind it.
 
 Add an entry when the plan changes: what was decided, why, and what moved.
 
+## 2026-12-09: The merge queue runs no end-to-end tests
+
+The merge queue no longer runs the Playwright suite. Every merge that
+deploys the app runs it in full against the devserver image, as the hotfix
+lane did, and a failure rolls the devserver back and blocks that commit
+from production. In 40 merge-queue runs the suite never failed on code its
+pull request run had passed, while its 4 shards made most of the queue's
+time and held 4 of GitHub Free's 20 parallel jobs. The integration tests
+and the image smoke check stay in the queue, in 2 jobs. A merge that does
+not deploy the app, such as one that changes only tests or docs, gets no
+full e2e run after it. This replaces the hotfix-only plan of #844.
+
 ## 2026-12-09: Integration tests run inside the e2e shards
 
 The integration tier no longer has its own CI job, which #850 gave it. Each

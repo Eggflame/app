@@ -78,14 +78,14 @@ const drillRollback = jobs(`changes\tsuccess
 tested-image\tsuccess
 app-deploy / deploy\tsuccess
 app-deploy-check\tsuccess
-hotfix-e2e (3)\tsuccess
-hotfix-e2e (1)\tfailure
+e2e-after-deploy (3)\tsuccess
+e2e-after-deploy (1)\tfailure
 e2e-report\tsuccess
 app-rollback\tsuccess`);
 
 const deployed = jobs(`app-deploy / deploy\tsuccess
 app-deploy-check\tsuccess
-hotfix-e2e (1)\tsuccess
+e2e-after-deploy (1)\tsuccess
 app-rollback\tskipped`);
 
 const docsOnly = jobs(`changes\tsuccess

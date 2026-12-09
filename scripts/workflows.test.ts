@@ -190,6 +190,59 @@ describe("workflows", () => {
     expect(jobs["redirect-deploy"].needs).toBe("changes");
   });
 
+  describe("end-to-end tests", () => {
+    type Step = { uses?: string; with?: Record<string, unknown> };
+    const jobs = workflows.find(({ name }) => name === "devserver.yaml")
+      ?.workflow.jobs as Record<
+      string,
+      Job & { needs?: string | string[]; steps?: Step[] }
+    >;
+    const shardSteps = (id: string) =>
+      (jobs[id].steps ?? []).filter(
+        (step) => step.uses === "./.github/actions/e2e-shard",
+      );
+    const runsE2e = (id: string) =>
+      shardSteps(id).some((step) => step.with?.e2e !== "false");
+
+    it("never run in the merge queue", () => {
+      const inQueue = Object.keys(jobs).filter((id) =>
+        jobs[id].if?.includes("merge_group"),
+      );
+      expect(inQueue).toContain("integration");
+      expect(inQueue.filter(runsE2e)).toEqual([]);
+    });
+
+    it("keep the integration tests and the image smoke check in the merge queue", () => {
+      const [step] = shardSteps("integration");
+      const expression = (body: string) => `\${{ ${body} }}`;
+      expect(step.with?.integration).toBe(
+        expression("needs.changes.outputs.integration"),
+      );
+      expect(step.with?.smoke).toBe(expression("matrix.shard == 1"));
+    });
+
+    it("gate every pull request", () => {
+      expect(jobs.e2e.if).toMatch(/^github\.event_name == 'pull_request' && /);
+      expect(runsE2e("e2e")).toBe(true);
+    });
+
+    it("run in full on every deploy to the devserver and roll it back when they fail", () => {
+      const after = jobs["e2e-after-deploy"];
+      expect(after.if).toBe(
+        "github.event_name == 'push' || github.event_name == 'workflow_dispatch'",
+      );
+      expect(after.needs).toContain("app-deploy-check");
+      const [step] = shardSteps("e2e-after-deploy");
+      expect(runsE2e("e2e-after-deploy")).toBe(true);
+      expect(step.with).not.toHaveProperty("critical");
+      expect(step.with).not.toHaveProperty("specs");
+      expect(jobs["app-rollback"].needs).toContain("e2e-after-deploy");
+      expect(jobs["app-rollback"].if).toContain(
+        "needs.e2e-after-deploy.result != 'success'",
+      );
+    });
+  });
+
   it("runs mutation testing only weekly or by hand", () => {
     const running = workflows.filter(({ name }) =>
       readFileSync(join(dir, name), "utf8").includes("test:mutation"),

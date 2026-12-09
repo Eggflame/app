@@ -2,7 +2,8 @@
  * Picks the tests a pull request runs from the files it changes. A change
  * that stays inside one UI area runs that area's tests and the money and
  * auth core; any other change prints nothing, which means the full suite.
- * The merge queue always runs the full suite.
+ * The merge queue runs all unit and integration tests, and the full e2e
+ * suite runs after the devserver deploy.
  *
  *   git diff --name-only BASE HEAD | tsx tests/setup/affected.ts e2e
  *   git diff --name-only BASE HEAD | tsx tests/setup/affected.ts unit

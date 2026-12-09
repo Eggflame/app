@@ -52,9 +52,13 @@ deploy (log query, page, Stripe dashboard), and if a rollback to the
 previous revision is safe. A rollback is not safe once the new code has
 written data the old code cannot read, or has moved money.
 
+## End-to-end tests after the deploy
+
+The merge queue runs no Playwright tests. Every merge that deploys the app to the devserver then runs the full e2e suite (`e2e-after-deploy`) against the same image. If that suite fails, or the devserver health check fails, the workflow sends all devserver traffic back to the revision that served before and the run fails. The image of a rolled back commit still exists, so `production.yaml` refuses that commit (`.github/scripts/refuse-rolled-back.sh`) when any attempt of its devserver run rolled back. No later run lifts the block: release a later commit. A drill runs through `workflow_dispatch` and rolls back on purpose, so it never counts. The next merge to `main` routes the devserver back to its newest revision. While the full suite runs, later merges wait to deploy. To retry a failed run, re-run all jobs: re-running only the failed jobs can turn the run green and leave the old revision serving.
+
 ## Hotfixes
 
-A fix for `main` that cannot wait goes on a branch named `hotfix/<topic>`. Its pull request runs only the critical e2e specs, so it can merge in a few minutes. The merge deploys to the devserver as usual, then runs the full e2e suite against the same image. If that suite fails, or the devserver health check fails, the workflow sends all devserver traffic back to the revision that served before and the run fails. The image of a rolled back commit still exists, so `production.yaml` refuses that commit (`.github/scripts/refuse-rolled-back.sh`) when any attempt of its devserver run rolled back. No later run lifts the block: release a later commit. A drill runs through `workflow_dispatch` and rolls back on purpose, so it never counts. The next merge to `main` routes the devserver back to its newest revision, and runs the full suite again because a hotfix merged since the last passing run. A lookup that fails also runs the full suite. While the full suite runs, later merges wait to deploy. To retry a failed run, re-run all jobs: re-running only the failed jobs can turn the run green and leave the old revision serving.
+A fix for `main` that cannot wait goes on a branch named `hotfix/<topic>`. Its pull request runs only the critical e2e specs, so it can merge in a few minutes. Then it goes through the merge queue and the full suite after the deploy like any other merge.
 
 Any branch named `hotfix/` takes the lane. That is a trust choice: the full suite after the merge still catches what the critical specs miss.
 

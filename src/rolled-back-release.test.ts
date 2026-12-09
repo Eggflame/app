@@ -19,7 +19,7 @@ type Run = {
 const rolledBackJobs: Job[] = [
   ["app-deploy / deploy", "success"],
   ["app-deploy-check", "success"],
-  ["hotfix-e2e (1)", "failure"],
+  ["e2e-after-deploy (1)", "failure"],
   ["app-rollback", "success"],
 ];
 const deployedJobs: Job[] = [

@@ -1,5 +1,5 @@
 name: Run an E2E shard
-description: Run one of the duration-balanced shards of the Playwright suite against the app image and upload its blob report. While the image loads, it can run its share of the integration tests, and after it loads, the image smoke check. Run after a checkout with fetch-depth 2.
+description: Run one of the duration-balanced shards of the Playwright suite against the app image and upload its blob report. While the image loads, it can run its share of the integration tests, and after it loads, the image smoke check. Without the Playwright suite it runs only those two. Run after a checkout with fetch-depth 2.
 
 inputs:
     shard:
@@ -9,6 +9,10 @@ inputs:
         description: The number of shards.
         required: false
         default: "4"
+    e2e:
+        description: false skips the Playwright suite.
+        required: false
+        default: "true"
     specs:
         description: Spec files to run, separated by spaces. Empty runs all of them, or on a pull request the ones it affects.
         required: false
@@ -59,6 +63,7 @@ runs:
               } < /dev/null > "$RUNNER_TEMP/app-image.log" 2>&1 &
         - name: Plan the critical specs, the specs this change affects, or all of them
           id: plan
+          if: inputs.e2e == 'true'
           shell: bash
           env:
               SHARD: ${{ inputs.shard }}
@@ -134,7 +139,7 @@ runs:
               TOTAL: ${{ inputs.total }}
               E2E_APP_IMAGE: ${{ inputs.image }}
         - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-          if: ${{ !cancelled() }}
+          if: ${{ !cancelled() && inputs.e2e == 'true' }}
           with:
               name: blob-report-${{ inputs.shard }}
               path: blob-report/
