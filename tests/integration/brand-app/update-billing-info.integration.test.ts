@@ -201,11 +201,12 @@ describe("brandUpdateBillingInfoAction", () => {
     );
   });
 
-  it("changes nothing when the Stripe sync fails", async () => {
+  it("changes nothing and logs the brand and customer when the Stripe sync fails", async () => {
     const brand = await germanBrand();
     const before = await brandOf(brand.organizationId);
     await signInAsMember(brand.organizationId);
     fake.services.failNext(UPDATE_CUSTOMER);
+    const logged = captureLogs();
 
     const result = await brandUpdateBillingInfoAction(INPUT);
 
@@ -213,6 +214,8 @@ describe("brandUpdateBillingInfoAction", () => {
       /^Stripe billing sync failed\. Contact support with reference \S+\.$/,
     );
     expect(await brandOf(brand.organizationId)).toEqual(before);
+    expect(logged()).toContain(brand.organizationId);
+    expect(logged()).toContain(brand.customerId ?? "missing");
   });
 
   it("rejects a blank Tax ID for an EU country and changes nothing", async () => {
