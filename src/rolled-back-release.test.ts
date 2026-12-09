@@ -27,11 +27,6 @@ const deployedJobs: Job[] = [
   ["app-deploy-check", "success"],
   ["app-rollback", "skipped"],
 ];
-const docsOnlyJobs: Job[] = [
-  ["app-deploy / deploy", "skipped"],
-  ["app-rollback", "skipped"],
-];
-
 const run = (
   id: number,
   head_sha: string,
@@ -95,20 +90,13 @@ describe("refuse-rolled-back.sh", () => {
     expect(refuse([run(1, "other", deployedJobs)], "good").status).toBe(0);
   });
 
-  it("refuses a rolled back commit when a later run did not deploy", () => {
-    const result = refuse(
-      [run(1, "bad", rolledBackJobs), run(2, "docs", docsOnlyJobs)],
-      "bad",
-    );
-    expect(result.status).toBe(1);
-  });
-
-  it("allows a rolled back commit once a later run deployed and passed", () => {
+  it("refuses a rolled back commit even when a later run deployed and passed", () => {
     const result = refuse(
       [run(1, "bad", rolledBackJobs), run(2, "fix", deployedJobs)],
       "bad",
     );
-    expect(result.status).toBe(0);
+    expect(result.status).toBe(1);
+    expect(result.out).toContain("rolled back bad");
   });
 
   it("refuses when a run of the commit is still running", () => {
@@ -121,9 +109,7 @@ describe("refuse-rolled-back.sh", () => {
     expect(refuse([], "any", "all").status).toBe(1);
   });
 
-  it("refuses when only the jobs lookup of a later run fails", () => {
-    const runs = [run(1, "bad", rolledBackJobs), run(2, "fix", deployedJobs)];
-    expect(refuse(runs, "bad", "jobs").status).toBe(1);
+  it("refuses when the jobs lookup fails", () => {
     expect(refuse([run(1, "bad", deployedJobs)], "bad", "jobs").status).toBe(1);
   });
 
