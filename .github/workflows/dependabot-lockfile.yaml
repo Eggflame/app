@@ -55,16 +55,9 @@ jobs:
                   path: ${{ runner.temp }}/patch
             - name: Apply the patch
               run: .github/scripts/apply-lockfile-patch.sh "$RUNNER_TEMP/patch/lockfile.patch"
-            - id: token
-              uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
-              with:
-                  client-id: ${{ secrets.DEPENDABOT_LOCKFILE_APP_CLIENT_ID }}
-                  private-key: ${{ secrets.DEPENDABOT_LOCKFILE_APP_PRIVATE_KEY }}
-                  repositories: ${{ github.event.repository.name }}
-                  permission-contents: write
             - name: Push the repaired lockfile
               env:
-                  TOKEN: ${{ steps.token.outputs.token }}
+                  TOKEN: ${{ secrets.DEPENDABOT_LOCKFILE_TOKEN }}
                   BRANCH: ${{ github.head_ref }}
                   REPO: ${{ github.repository }}
               run: |
