@@ -33,3 +33,11 @@ export function captureLogs(): () => string {
     return lines.join("");
   };
 }
+
+/** Each logged record as pino writes it, for matching severity, message and fields together. */
+export function logEntries(logged: () => string): Record<string, unknown>[] {
+  return logged()
+    .split("\n")
+    .filter(Boolean)
+    .map((line) => JSON.parse(line) as Record<string, unknown>);
+}

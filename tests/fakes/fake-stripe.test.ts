@@ -700,6 +700,42 @@ describe("transfers and balance", () => {
       expect(services.stripe.store.transfers.size).toBe(2);
     });
 
+    it("nets reversals in the tied sum, counts the transfers, and refuses a currency other than the source's", async () => {
+      const account = await client.seedConnectAccount({
+        verified: true,
+        country: "de",
+      });
+      await client.setBalance([{ amount: 100_000, currency: "eur" }]);
+      const customer = await client.seedCustomer();
+      const invoice = await client.seedInvoice({
+        customer,
+        amountCents: 1000,
+        currency: "eur",
+      });
+      const { chargeId } = await client.payInvoice(invoice);
+
+      const first = await tiedTransfer(account, chargeId, 600);
+      await client.reverseTransfer(first.id, 300);
+      await expect(tiedTransfer(account, chargeId, 500)).resolves.toMatchObject(
+        { amount: 500 },
+      );
+      await expect(tiedTransfer(account, chargeId, 201)).rejects.toMatchObject({
+        message:
+          "Transfers using this transaction as a source must not exceed the source amount of €10.00. (There are already 2 transfers using this source, amounting to €8.00.)",
+      });
+      await expect(
+        stripe.transfers.create({
+          amount: 100,
+          currency: "usd",
+          destination: account,
+          source_transaction: chargeId,
+        }),
+      ).rejects.toMatchObject({
+        message:
+          "The currency of source_transaction's balance transaction (eur) must be the same as the transfer currency (usd)",
+      });
+    });
+
     it("caps tied transfers at what a converted charge settled", async () => {
       const account = await client.seedConnectAccount({
         verified: true,

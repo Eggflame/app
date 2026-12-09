@@ -1,10 +1,18 @@
 name: Run an E2E shard
-description: Run one of four duration-balanced shards of the Playwright suite against the app image and upload its blob report. Run after a checkout with fetch-depth 2.
+description: Run one of the duration-balanced shards of the Playwright suite against the app image and upload its blob report. Run after a checkout with fetch-depth 2.
 
 inputs:
     shard:
-        description: The shard number, 1 to 4.
+        description: The shard number, 1 to total.
         required: true
+    total:
+        description: The number of shards.
+        required: false
+        default: "4"
+    specs:
+        description: Spec files to run, separated by spaces. Empty runs all of them, or on a pull request the ones it affects.
+        required: false
+        default: ""
     critical:
         description: true runs only the critical specs of the hotfix lane.
         required: false
@@ -32,18 +40,25 @@ runs:
           shell: bash
           env:
               SHARD: ${{ inputs.shard }}
+              TOTAL: ${{ inputs.total }}
+              SPECS: ${{ inputs.specs }}
               CRITICAL: ${{ inputs.critical }}
               EVENT: ${{ github.event_name }}
           run: |
               set -o pipefail
               if [[ $CRITICAL == true ]]; then
-                  pnpm exec tsx tests/setup/shards.ts plan "$SHARD/4" shard.txt --critical
+                  pnpm exec tsx tests/setup/shards.ts plan "$SHARD/$TOTAL" shard.txt --critical
               else
                   : > specs.txt
-                  if [[ $EVENT == pull_request ]]; then
+                  if [[ -n $SPECS ]]; then
+                      tr ' ' '\n' <<< "$SPECS" | { grep . || true; } > specs.txt
+                      while read -r spec; do
+                          [[ -f $spec ]] || { echo "::error::No such spec file: $spec"; exit 1; }
+                      done < specs.txt
+                  elif [[ $EVENT == pull_request ]]; then
                       git diff --no-renames --name-only HEAD^1 HEAD | pnpm exec tsx tests/setup/affected.ts e2e | tee specs.txt
                   fi
-                  pnpm exec tsx tests/setup/shards.ts plan "$SHARD/4" shard.txt specs.txt
+                  pnpm exec tsx tests/setup/shards.ts plan "$SHARD/$TOTAL" shard.txt specs.txt
               fi
               echo "tests=$(grep -c . shard.txt || true)" >> "$GITHUB_OUTPUT"
         - shell: bash

@@ -1,8 +1,6 @@
 import { mkdir, writeFile } from "node:fs/promises";
-import { z } from "zod";
 import { FakeStripeClient } from "../fakes";
 import { signInAsAdmin, signInWithEmail } from "../helpers/auth";
-import { prisma } from "../helpers/db";
 import {
   ADMIN_EMAIL,
   ADMIN_PASSWORD,
@@ -13,30 +11,10 @@ import {
 } from "../setup/sandbox";
 import { BRAND_DEMO_EMAIL, BRAND_DEMO_PASSWORD } from "./brand-demo";
 import { CREATOR_DEMO_EMAIL, CREATOR_DEMO_PASSWORD } from "./creator-demo";
+import { emptyDatabase } from "./empty-database";
 import { DEMO_FILE, SANDBOX_DIR } from "./paths";
 import { waitUntilAnswers } from "./process";
 import { isScenarioName, scenarios } from "./scenarios";
-
-const collectionList = z.object({
-  cursor: z.object({
-    firstBatch: z.array(z.object({ name: z.string(), type: z.string() })),
-  }),
-});
-
-const emptyDatabase = async () => {
-  const listing = collectionList.parse(
-    await prisma.$runCommandRaw({ listCollections: 1, nameOnly: true }),
-  );
-  const collections = listing.cursor.firstBatch.filter(
-    ({ name, type }) => type === "collection" && !name.startsWith("system."),
-  );
-  for (const { name } of collections) {
-    await prisma.$runCommandRaw({
-      delete: name,
-      deletes: [{ q: {}, limit: 0 }],
-    });
-  }
-};
 
 const main = async () => {
   const scenario = process.argv[2] ?? "default";
@@ -47,7 +25,7 @@ const main = async () => {
   }
 
   const stripe = new FakeStripeClient();
-  await emptyDatabase();
+  await emptyDatabase(DATABASE_URL);
   await stripe.reset();
   const seeded = await scenarios[scenario](stripe);
 

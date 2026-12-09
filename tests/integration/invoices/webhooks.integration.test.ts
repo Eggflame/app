@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { adminReleaseSinglePayoutAction } from "@/features/payouts/actions/admin-release-single-payout";
+import { stripe } from "@/lib/stripe";
 import { STRIPE_ROUTES } from "../../fakes";
 import { prisma } from "../../helpers/db";
 import {
@@ -103,19 +104,23 @@ describe("brand invoice webhooks", () => {
     expect(await campaignState(scenario.campaign.campaignId)).toEqual(before);
   });
 
-  it("answers 500 so Stripe retries when it cannot read the invoice, and changes nothing", async () => {
-    const scenario = await openCampaign();
-    const before = await campaignState(scenario.campaign.campaignId);
-    await fake.client.failNext(STRIPE_ROUTES.getInvoice, { status: 400 });
+  it.each(["invoice.paid", "invoice.voided"])(
+    "answers 500 to %s so Stripe retries when it cannot read the invoice, and changes nothing",
+    async (type) => {
+      const scenario = await openCampaign();
+      if (type === "invoice.voided") voidInStripe(scenario.stripeInvoiceId);
+      const before = await campaignState(scenario.campaign.campaignId);
+      await fake.client.failNext(STRIPE_ROUTES.getInvoice, { status: 400 });
 
-    const { status } = await deliverWebhook(
-      "invoice.paid",
-      invoiceEvent(scenario.stripeInvoiceId),
-    );
+      const { status } = await deliverWebhook(
+        type,
+        invoiceEvent(scenario.stripeInvoiceId),
+      );
 
-    expect(status).toBe(500);
-    expect(await campaignState(scenario.campaign.campaignId)).toEqual(before);
-  });
+      expect(status).toBe(500);
+      expect(await campaignState(scenario.campaign.campaignId)).toEqual(before);
+    },
+  );
 
   it("stores the paid invoice and when its funds land on the balance", async () => {
     const scenario = await openCampaign();
@@ -146,6 +151,30 @@ describe("brand invoice webhooks", () => {
     expect(await invoiceRow(scenario.stripeInvoiceId)).toMatchObject({
       stripeInvoiceStatus: "paid",
       fundsAvailableAt: null,
+    });
+  });
+
+  it("keeps the stored funds date when Stripe later shows the invoice paid with no charge", async () => {
+    const scenario = await openCampaign();
+    const fundsAvailableAt = new Date("2026-09-09T00:00:00.000Z");
+    await prisma.invoice.update({
+      where: { stripeInvoiceId: scenario.stripeInvoiceId },
+      data: { fundsAvailableAt },
+    });
+    await stripe.invoices.pay(scenario.stripeInvoiceId, {
+      paid_out_of_band: true,
+    });
+
+    const { status } = await deliverWebhook(
+      "invoice.paid",
+      invoiceEvent(scenario.stripeInvoiceId),
+    );
+
+    expect(status).toBe(200);
+    expect(await invoiceRow(scenario.stripeInvoiceId)).toMatchObject({
+      stripeInvoiceStatus: "paid",
+      stripeInvoicePaidAt: expect.any(Date),
+      fundsAvailableAt,
     });
   });
 

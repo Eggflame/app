@@ -1,9 +1,15 @@
-import { spawnSync } from "node:child_process";
-import { sandboxEnv } from "./sandbox";
+import path from "node:path";
+import { ensureBuild } from "./build-cache";
+import { BASE_URL } from "./sandbox";
 
-const { status } = spawnSync("pnpm", ["exec", "next", "build"], {
-  env: { ...process.env, ...sandboxEnv },
-  stdio: "inherit",
-});
-
-process.exit(status ?? 1);
+ensureBuild({
+  root: path.resolve(__dirname, "../.."),
+  distDir: ".next",
+  origin: BASE_URL,
+}).then(
+  () => process.exit(0),
+  (error) => {
+    console.error(error);
+    process.exit(1);
+  },
+);

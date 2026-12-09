@@ -1,5 +1,12 @@
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+  statSync,
+  utimesSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -43,6 +50,20 @@ describe("sourceFingerprint", () => {
     expect(first).not.toBe(clean);
     expect(second).not.toBe(first);
     expect(sourceFingerprint(root)).toBe(clean);
+  });
+
+  it("changes for a same-size edit that keeps the file's timestamps", () => {
+    git("config", "core.trustctime", "false");
+    const file = path.join(root, "src/page.tsx");
+    const { atime, mtime } = statSync(file);
+    const index = path.join(root, ".git/index");
+    const later = new Date(mtime.getTime() + 60_000);
+    utimesSync(index, later, later);
+    const clean = sourceFingerprint(root);
+    write("src/page.tsx", "two");
+    utimesSync(file, atime, mtime);
+
+    expect(sourceFingerprint(root)).not.toBe(clean);
   });
 
   it("changes for a new untracked source file", () => {
