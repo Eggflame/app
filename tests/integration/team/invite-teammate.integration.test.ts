@@ -94,8 +94,9 @@ describe("inviteTeammateAction", () => {
 
     const result = await inviteTeammateAction({ email: EMAIL });
 
-    expect(result?.serverError).toEqual(expect.any(String));
-    expect(result?.serverError).not.toBe("Failed to invite teammate");
+    expect(result).toEqual({
+      serverError: "Organization membership limit reached",
+    });
     expect(await prisma.user.count({ where: { email: EMAIL } })).toBe(0);
     expect(await invitationLinks(EMAIL)).toBe(0);
   });

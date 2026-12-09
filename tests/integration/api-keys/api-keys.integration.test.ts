@@ -84,8 +84,10 @@ describe("createApiKeyAction", () => {
 
     const result = await createApiKeyAction({ name: "Reporting job" });
 
-    expect(result?.serverError).toEqual(expect.any(String));
-    expect(result?.serverError).not.toBe("Failed to create API key");
+    expect(result).toEqual({
+      serverError:
+        "You do not have permission to perform this action on organization API keys.",
+    });
     expect(await prisma.apiKey.count()).toBe(0);
   });
 });
@@ -96,6 +98,15 @@ describe("getOrganizationApiKeys", () => {
     await signInAsMember(brand.organizationId);
     const first = await createApiKeyAction({ name: "First" });
     const second = await createApiKeyAction({ name: "Second" });
+    for (const [created, at] of [
+      [first, 1_000],
+      [second, 2_000],
+    ] as const) {
+      await prisma.apiKey.update({
+        where: { id: created?.data?.id },
+        data: { createdAt: new Date(at) },
+      });
+    }
     await brandWithKey("Other brand");
 
     const keys = await getOrganizationApiKeys(brand.organizationId);
