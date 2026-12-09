@@ -145,3 +145,4 @@ Ideas we want, in roughly this order, once the steps above are done.
   and accept them in the portal.
 - **The full price up front.** With pricing and selection in place, the
   brand sees the full price, including our margin, when it picks creators.
+
