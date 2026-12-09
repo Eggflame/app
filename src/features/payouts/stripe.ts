@@ -1,6 +1,6 @@
 import type Stripe from "stripe";
 import { logger } from "@/lib/logger";
-import { asCents, type Cents, sumCents, toCents } from "@/lib/money";
+import { asCents, type Cents, sumCents } from "@/lib/money";
 import { stripe } from "@/lib/stripe";
 
 export async function createStripeTransfer({
@@ -121,7 +121,7 @@ export async function getStripeAvailableBalance(
     return asCents(entry?.amount ?? 0);
   } catch (error) {
     logger.warn({ error, currency }, "Failed to read Stripe balance");
-    return toCents(0);
+    return sumCents();
   }
 }
 
@@ -153,7 +153,7 @@ function toCurrencyRecord(
   for (const entry of amounts) {
     const currency = entry.currency.toUpperCase();
     record[currency] = sumCents(
-      record[currency] ?? toCents(0),
+      record[currency] ?? sumCents(),
       asCents(entry.amount),
     );
   }

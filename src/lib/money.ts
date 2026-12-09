@@ -36,6 +36,14 @@ export const sumCents = (...amounts: Cents[]): Cents =>
 export const subtractCents = (from: Cents, amount: Cents): Cents =>
   (from - amount) as Cents;
 
-/** `amount * part / whole`, rounded down, without float error. */
-export const splitCents = (amount: Cents, part: Cents, whole: Cents): Cents =>
-  Number((BigInt(amount) * BigInt(part)) / BigInt(whole)) as Cents;
+/**
+ * `amount * part / whole`, rounded down, without float error. Refuses a
+ * negative amount or part and a whole of 0 or less, where BigInt division
+ * would round toward zero instead.
+ */
+export const splitCents = (amount: Cents, part: Cents, whole: Cents): Cents => {
+  if (amount < 0 || part < 0 || whole <= 0) {
+    throw new RangeError("splitCents: amounts must not be negative");
+  }
+  return Number((BigInt(amount) * BigInt(part)) / BigInt(whole)) as Cents;
+};

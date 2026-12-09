@@ -104,7 +104,7 @@ export async function handleTransferReversed(transferId: string) {
   }
 
   const transfer = await stripe.transfers.retrieve(transferId);
-  const previous = payout.transferAmountReversed ?? 0;
+  const previous = asCents(payout.transferAmountReversed ?? 0);
   const current = asCents(transfer.amount_reversed);
   if (payout.transferAmountReversed === current) return;
 

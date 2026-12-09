@@ -167,9 +167,19 @@ describe("splitCents", () => {
     ).toBe(9_007_199_254_740_991);
   });
 
-  it("throws on a zero whole", () => {
-    expect(() => splitCents(asCents(1), asCents(1), asCents(0))).toThrow(
-      RangeError,
-    );
+  it("accepts 0 for the amount and the part", () => {
+    expect(splitCents(asCents(0), asCents(5), asCents(7))).toBe(0);
+    expect(splitCents(asCents(5), asCents(0), asCents(7))).toBe(0);
+  });
+
+  it.each([
+    [-1, 1, 3],
+    [1, -1, 3],
+    [1, 1, 0],
+    [1, 1, -3],
+  ])("refuses splitCents(%i, %i, %i)", (amount, part, whole) => {
+    expect(() =>
+      splitCents(asCents(amount), asCents(part), asCents(whole)),
+    ).toThrow(new RangeError("splitCents: amounts must not be negative"));
   });
 });
