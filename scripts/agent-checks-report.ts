@@ -175,15 +175,19 @@ export const playwrightFailures = (report: PlaywrightReport) => {
       for (const test of spec.tests) {
         total += 1;
         if (test.status !== "unexpected" && test.status !== "flaky") continue;
-        const last = test.results.at(-1);
+        const failed =
+          test.results.find(
+            (result) => result.error || result.errors?.length,
+          ) ?? test.results.at(-1);
         const message =
-          last?.error?.message ??
-          last?.errors?.map((error) => error.message).join("\n") ??
+          failed?.error?.message ??
+          failed?.errors?.map((error) => error.message).join("\n") ??
           "";
         failures.push({
           test: [`[${test.projectName}]`, ...titles, spec.title].join(" › "),
           message: `${test.status === "flaky" ? "(flaky: passed on retry) " : ""}${firstLines(message)}`,
-          files: (last?.attachments ?? [])
+          files: test.results
+            .flatMap((result) => result.attachments ?? [])
             .map((attachment) => attachment.path)
             .filter((path): path is string => Boolean(path)),
         });

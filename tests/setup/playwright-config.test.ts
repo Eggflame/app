@@ -3,7 +3,7 @@ import config from "../../playwright.config";
 
 describe("playwright config", () => {
   it("fails the run when a test passes only on its retry", () => {
-    expect(config.retries).toBeGreaterThan(0);
+    expect(config.retries).toBe(1);
     expect(config.failOnFlakyTests).toBe(true);
   });
 

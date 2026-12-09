@@ -236,6 +236,45 @@ describe("vitestFailures", () => {
 });
 
 describe("playwrightFailures", () => {
+  it("shows a flaky test's first error and the trace of its retry", () => {
+    const result = playwrightFailures({
+      suites: [
+        {
+          title: "tests/e2e/payouts.spec.ts",
+          specs: [
+            {
+              title: "releases a payout",
+              tests: [
+                {
+                  projectName: "browser",
+                  status: "flaky",
+                  results: [
+                    {
+                      status: "failed",
+                      error: { message: "timed out waiting for Released" },
+                      attachments: [{ name: "screenshot", path: "/r/1.png" }],
+                    },
+                    {
+                      status: "passed",
+                      attachments: [{ name: "trace", path: "/r/trace.zip" }],
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    });
+    expect(result.failures).toEqual([
+      {
+        test: "[browser] › tests/e2e/payouts.spec.ts › releases a payout",
+        message: "(flaky: passed on retry) timed out waiting for Released",
+        files: ["/r/1.png", "/r/trace.zip"],
+      },
+    ]);
+  });
+
   it("names failed and flaky tests with their trace", () => {
     const result = playwrightFailures({
       suites: [

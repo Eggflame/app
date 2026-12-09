@@ -23,6 +23,7 @@ export default defineConfig({
   // quarter of a CI shard's CPU (#817).
   retries: 1,
   failOnFlakyTests: true,
+  maxFailures: process.env.CI ? 10 : 0,
   workers: WORKERS,
   reporter: process.env.CI
     ? [["list"], ["blob"]]
@@ -36,6 +37,7 @@ export default defineConfig({
 
   use: {
     ...CONTEXT_OPTIONS,
+    reducedMotion: "reduce",
     trace: "on-first-retry",
   },
 
