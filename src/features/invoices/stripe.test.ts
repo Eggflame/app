@@ -131,6 +131,13 @@ describe("extractStripeInvoiceFields", () => {
       ).toBe("first");
     });
 
+    it("is null when the invoice carries no lines", () => {
+      expect(
+        extractStripeInvoiceFields(buildInvoice({ lines: undefined }))
+          .stripeInvoiceDescription,
+      ).toBeNull();
+    });
+
     it("is null when lines.data is empty", () => {
       expect(
         extractStripeInvoiceFields(buildInvoice({ lines: { data: [] } }))
