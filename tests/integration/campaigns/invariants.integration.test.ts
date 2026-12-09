@@ -9,7 +9,8 @@ import { adminIssueReplacementInvoiceAction } from "@/features/invoices/actions/
 import { adminVoidInvoiceAction } from "@/features/invoices/actions/admin-void-invoice";
 import { adminReleaseSinglePayoutAction } from "@/features/payouts/actions/admin-release-single-payout";
 import { stripe } from "@/lib/stripe";
-import { type RouteKey, STRIPE_ROUTES } from "../../fakes";
+import { STRIPE_ROUTES } from "../../fakes";
+import type { RouteKey } from "../../fakes/routes";
 import { prisma } from "../../helpers/db";
 import { seedBrand, seedCreatorWithVerifiedConnect } from "../../helpers/seed";
 import { fake } from "../stripe";

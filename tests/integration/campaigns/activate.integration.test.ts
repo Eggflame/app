@@ -19,7 +19,9 @@ import {
 const DAY_MS = 24 * 60 * 60 * 1000;
 const BERLIN = {
   line1: "Hauptstr. 1",
+  line2: null,
   city: "Berlin",
+  state: null,
   postalCode: "10115",
   country: "DE",
 };
