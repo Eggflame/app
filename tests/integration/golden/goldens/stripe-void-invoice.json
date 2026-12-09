@@ -1,0 +1,55 @@
+[
+  {
+    "request": "GET /v1/invoices/:id",
+    "path": "/v1/invoices/<in-1>",
+    "stripeAccount": null,
+    "idempotencyKey": null,
+    "params": {},
+    "status": 200
+  },
+  {
+    "request": "POST /v1/invoices/:id/void",
+    "path": "/v1/invoices/<in-1>/void",
+    "stripeAccount": null,
+    "idempotencyKey": "invoice-<id-1>-admin-void",
+    "params": {},
+    "status": 200
+  },
+  {
+    "request": "POST /v1/invoices",
+    "path": "/v1/invoices",
+    "stripeAccount": null,
+    "idempotencyKey": "stripe-node-retry-<uuid>",
+    "params": {
+      "customer": "<cus-1>",
+      "currency": "eur",
+      "collection_method": "send_invoice",
+      "days_until_due": "30",
+      "auto_advance": "false",
+      "pending_invoice_items_behavior": "exclude"
+    },
+    "status": 200
+  },
+  {
+    "request": "POST /v1/invoiceitems",
+    "path": "/v1/invoiceitems",
+    "stripeAccount": null,
+    "idempotencyKey": "stripe-node-retry-<uuid>",
+    "params": {
+      "customer": "<cus-1>",
+      "invoice": "<in-2>",
+      "amount": "40000",
+      "currency": "eur",
+      "description": "Seed Campaign <seed>"
+    },
+    "status": 200
+  },
+  {
+    "request": "GET /v1/invoices/:id",
+    "path": "/v1/invoices/<in-2>",
+    "stripeAccount": null,
+    "idempotencyKey": null,
+    "params": {},
+    "status": 200
+  }
+]

@@ -1,0 +1,125 @@
+{
+  "sentToTheConnectedAccount": [
+    {
+      "request": "GET /v1/balance_transactions/:id",
+      "path": "/v1/balance_transactions/<txn-1>",
+      "stripeAccount": "<acct-1>",
+      "idempotencyKey": null,
+      "params": {},
+      "status": 200
+    },
+    {
+      "request": "POST /v1/customers",
+      "path": "/v1/customers",
+      "stripeAccount": "<acct-1>",
+      "idempotencyKey": "creator-<id-1>-buyer-customer",
+      "params": {
+        "name": "Eggflame",
+        "email": "billing@eggflame.test",
+        "metadata": {
+          "role": "platform_buyer"
+        }
+      },
+      "status": 200
+    },
+    {
+      "request": "POST /v1/invoices",
+      "path": "/v1/invoices",
+      "stripeAccount": "<acct-1>",
+      "idempotencyKey": "payout-<id-2>-invoice",
+      "params": {
+        "customer": "<cus-1>",
+        "currency": "eur",
+        "collection_method": "send_invoice",
+        "days_until_due": "30",
+        "auto_advance": "false",
+        "pending_invoice_items_behavior": "exclude",
+        "footer": "Self-billing. Invoice issued by the customer on behalf of the supplier.",
+        "issuer": {
+          "type": "self"
+        },
+        "metadata": {
+          "payout_id": "<id-2>",
+          "campaign_id": "<id-3>",
+          "creator_id": "<id-1>",
+          "vat_treatment": "none"
+        }
+      },
+      "status": 200
+    },
+    {
+      "request": "POST /v1/invoiceitems",
+      "path": "/v1/invoiceitems",
+      "stripeAccount": "<acct-1>",
+      "idempotencyKey": "payout-<id-2>-invoice-item",
+      "params": {
+        "customer": "<cus-1>",
+        "invoice": "<in-1>",
+        "currency": "eur",
+        "amount": "50000",
+        "description": "[Seed Campaign <seed>] Line item 1"
+      },
+      "status": 200
+    },
+    {
+      "request": "POST /v1/invoices/:id/finalize",
+      "path": "/v1/invoices/<in-1>/finalize",
+      "stripeAccount": "<acct-1>",
+      "idempotencyKey": "payout-<id-2>-invoice-finalize",
+      "params": {},
+      "status": 200
+    },
+    {
+      "request": "POST /v1/invoices/:id/pay",
+      "path": "/v1/invoices/<in-1>/pay",
+      "stripeAccount": "<acct-1>",
+      "idempotencyKey": "payout-<id-2>-invoice-pay",
+      "params": {
+        "paid_out_of_band": "true"
+      },
+      "status": 200
+    }
+  ],
+  "storedInvoice": {
+    "id": "<in-1>",
+    "customer": "<cus-1>",
+    "currency": "eur",
+    "status": "paid",
+    "number": "<invoice-number>",
+    "metadata": {
+      "payout_id": "<id-2>",
+      "campaign_id": "<id-3>",
+      "creator_id": "<id-1>",
+      "vat_treatment": "none"
+    },
+    "collection_method": "send_invoice",
+    "due_date": "<time>",
+    "auto_advance": false,
+    "custom_fields": [],
+    "description": null,
+    "footer": "Self-billing. Invoice issued by the customer on behalf of the supplier.",
+    "amount_tax_display": null,
+    "default_tax_rates": [],
+    "amount_paid": 0,
+    "paid_out_of_band": true,
+    "payments": [],
+    "created": "<time>",
+    "finalized_at": "<time>",
+    "sent_at": null,
+    "paid_at": "<time>",
+    "voided_at": null,
+    "lines": [
+      {
+        "id": "<ii-1>",
+        "customer": "<cus-1>",
+        "invoice": "<in-1>",
+        "amount": 50000,
+        "currency": "eur",
+        "description": "[Seed Campaign <seed>] Line item 1",
+        "tax_rates": [],
+        "created": "<time>"
+      }
+    ],
+    "taxRates": []
+  }
+}

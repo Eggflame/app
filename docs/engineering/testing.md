@@ -67,6 +67,8 @@ The service takes its Mongo lookup as an argument, so the suite exercises the re
 
 fast-check is a dev dependency of the root package and of `services/redirect/`. Property suites are named `*.property.test.ts` and sit next to the code they cover. `src/features/campaigns/lifecycle.model.test.ts` is the one stateful model test. It runs random command sequences (activate, approve, unapprove, pay, void, archive, unarchive, cancel, release with a Stripe outcome, invoice voided or marked uncollectible in Stripe, issue replacement invoice, complete check) against a small in-memory app built on the real pure functions, and compares each step with a plain spec of the rules in [`docs/domain/campaigns.md`](../domain/campaigns.md) and [`docs/domain/billing.md`](../domain/billing.md). Rules with no pure function (the void and cancel guards, the transfer key step, adopting a transfer from an earlier attempt) are modelled from those docs, so a change to them needs a change to the model too.
 
+[`tests/integration/models/payouts-and-invoices.model.integration.test.ts`](../../tests/integration/models/payouts-and-invoices.model.integration.test.ts) is the model test on the integration tier. Its commands call the real admin actions and webhook routes against the database and the fake Stripe: release (with and without the unpaid override), bulk release, pay, a replayed `invoice.paid`, void in the app, void in Stripe, reactivate, issue replacement invoice, a 500 on the next transfer, and a short or topped-up balance. After each step it compares a plain model written from `billing.md` and `campaigns.md` with the rows and the Stripe records: campaign and invoice status, at most one live invoice, one transfer per released payout at the line amount, tied to the paid charge or not, the refusal count and the idempotency key. It imports no rule from `src/`. Each run wipes the database and the fake itself, because `beforeEach` does not run between fast-check runs. It keeps `numRuns` at 30 so the integration job stays short. Raise it locally when you change a payout or invoice rule.
+
 Rules for these suites:
 
 - They run offline inside `pnpm test`, with `numRuns` between 100 and 300 per property, so the whole set stays at a few seconds.
@@ -89,11 +91,36 @@ Each test calls the real server actions, database code and webhook route handler
 
 - [`global-setup.ts`](../../tests/integration/global-setup.ts) starts one in-memory MongoDB replica set on a free port, runs `prisma db push` into a template database and creates the two partial payout indexes, as the e2e sandbox does.
 - [`setup.ts`](../../tests/integration/setup.ts) gives each test file its own clone of the template and its own fake Stripe ([`tests/fakes/`](../../tests/fakes)) on a free port, reached through `STRIPE_API_BASE_URL`. Before each test it empties the database, resets the fake and seeds the admin and the platform organization. It mocks only `next/headers` and `next/cache`, which need a Next.js request.
-- `headers()` carries a real Better Auth session for the role of the actor in [`src/test/actor.ts`](../../src/test/actor.ts), so the real guards in `src/lib/safe-action.ts` decide. `setActor({ role: "user" })` signs in a non-admin, `setActor({ signedIn: false })` sends no session.
+- `headers()` carries a real Better Auth session for the role of the actor in [`src/test/actor.ts`](../../src/test/actor.ts), so the real guards in `src/lib/safe-action.ts` decide. `setActor({ role: "user" })` signs in a non-admin, `setActor({ signedIn: false })` sends no session. `signInAsMember(organizationId)` from [`members.ts`](../../tests/integration/members.ts) seeds a member with a password and signs them in, for brand and creator actions, until the next `setActor`. `captureLogs()` from [`logs.ts`](../../tests/integration/logs.ts) records what the app logs, to assert no personal data lands there.
 - Seed with [`tests/helpers/seed.ts`](../../tests/helpers/seed.ts), the same seeds the e2e suite uses. Pass them `fake.client` from [`tests/integration/stripe.ts`](../../tests/integration/stripe.ts). Read the recorded Stripe traffic and records in process through `fake.services`.
 - Deliver a webhook by calling the route's `POST` with a signed `Request` (`deliverWebhook` in [`tests/integration/payouts/scenario.ts`](../../tests/integration/payouts/scenario.ts)).
 
 A money invariant gets a `describe` named `invariant: <the rule>`, so a reader finds each rule's proof by name. Assert outcomes: the rows in the database, the requests Stripe received and the records it holds, never which functions were called.
+
+## Golden tests
+
+A golden is a committed file that holds an output other people or systems depend on. The test renders the output, makes ids, keys and times stable, and compares it with the file. A change to the output fails the run, and the diff shows what changed. Goldens live in [`tests/integration/golden/goldens/`](../../tests/integration/golden/goldens), one file per output, and the tests in [`tests/integration/golden/`](../../tests/integration/golden) run on the integration tier.
+
+Goldens exist only for outputs that are contracts:
+
+| Golden | Test |
+| --- | --- |
+| `api-*.json`: the OpenAPI document and the response of each public API endpoint for a seeded released payout | `public-api.integration.test.ts` |
+| `email-*.html`, `.json`: each email as Better Auth sends it: its HTML, and its recipient, subject, reply-to and plain text (`null` when the app sends none) | `emails.integration.test.ts` |
+| `self-billed-invoice-*.json`: the self-billed invoice document per VAT treatment (`none`, `nl_vat`, `reverse_charge`), as the requests and the invoice Stripe holds | `self-billed-invoices.integration.test.ts` |
+| `stripe-*.json`: every request that releasing a payout, issuing the campaign invoice and voiding it send to the fake Stripe, with the idempotency key and the `Stripe-Account` header | `stripe-requests.integration.test.ts` |
+
+Never snapshot a component tree or page markup. Never put real data in a golden: seed with the helpers in `tests/helpers/seed.ts` and name seeded records plainly.
+
+[`golden.ts`](../../tests/integration/golden/golden.ts) makes an output stable. Stripe ids, Mongo ids, invoice numbers and the random suffix of seeded names become placeholders such as `<cus-1>` and `<id-2>`, numbered by first appearance, so a golden still shows which request used which id. Times become `<time>`, and random SDK idempotency keys become `stripe-node-retry-<uuid>`. Fix any other value that changes between runs in the test, not by loosening the check: pin the clock with `vi.useFakeTimers({ toFake: ["Date"] })`, or add the pattern to `golden.ts`.
+
+CI never writes a golden. With `CI=true`, Vitest fails on a missing golden and on a changed one, and does not write either. Locally a missing golden is written on the first run and a changed one fails.
+
+To change a golden on purpose:
+
+1. Change the code and run `pnpm test:integration tests/integration/golden`. The failure shows the diff.
+2. Read the diff. When every line is intended, run `pnpm test:integration tests/integration/golden -u`.
+3. Commit the golden files with the change. The PR diff of a golden is the review of the new contract. For a change to how money moves, also update the file in `docs/domain/`.
 
 ## Mutation testing
 
@@ -296,6 +323,16 @@ The Stripe account needs Connect enabled with Custom connected accounts in test 
 | `void-after-transfer.contract.test.ts` | Stripe voids an open invoice after a transfer from balance. The transfer stays and is not reversed, so the app must guard before it calls void (#572). |
 | `test-clock.contract.test.ts` | Advancing a test clock two hours finalizes a one-off draft with `auto_advance: true` to `open`. |
 | `activation.contract.test.ts` | A finalized invoice reads `open`, not `draft`, so the activation guard sees live status (#573). Voiding a just-finalized invoice leaves it `void`. |
+| `differential.contract.test.ts` | Runs every scenario in `tests/fakes/differential/scenarios.ts` against the sandbox and the fake, and compares them. See [Differential tests](#differential-tests). |
+
+### Differential tests
+
+[`tests/fakes/differential/scenarios.ts`](../../tests/fakes/differential/scenarios.ts) holds Stripe scenarios that run unchanged against both the fake and the sandbox: tied transfers and the charge cap, a refusal and its key, a missing destination, an invoice from draft to void, `auto_advance`, a void after a transfer, and pending items. Fixtures that only one side can build (a connected account, a card charge, balance) go through a backend. Every compared step is the same SDK call. Each scenario picks the fields Stripe pins. `normalize` renames ids by order of first appearance, so no real id reaches a file.
+
+- **Fake half, in `pnpm test`:** `tests/fakes/differential/differential.test.ts` runs the scenarios against the fake and compares them with [`stripe-results.json`](../../tests/fakes/differential/stripe-results.json). A difference names the scenario, the step and the field.
+- **Real half, in `pnpm test:contract`:** `differential.contract.test.ts` compares the sandbox with the fake and with the file. `CONTRACT_RECORD=1 pnpm test:contract differential` writes the sandbox results to the file instead.
+- The file's `source` says where its values come from. Until a recorded run replaces it, the values are derived from the contract tests above and `billing.md`, never from the fake's output. Each scenario's `source` names its origin.
+- When the fake half fails, fix the fake, not the file. Change the file only from a recorded sandbox run.
 
 ### Verified Stripe behavior
 

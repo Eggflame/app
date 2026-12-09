@@ -1,0 +1,7 @@
+{
+  "status": 401,
+  "body": {
+    "ok": false,
+    "message": "Missing API key"
+  }
+}
