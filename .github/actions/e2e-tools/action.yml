@@ -7,13 +7,13 @@ outputs:
     playwright-key:
         value: ${{ steps.keys.outputs.playwright-key }}
     mongodb-path:
-        value: ${{ steps.keys.outputs.mongodb-path }}
+        value: ${{ steps.mongodb.outputs.path }}
     mongodb-key:
-        value: ${{ steps.keys.outputs.mongodb-key }}
+        value: ${{ steps.mongodb.outputs.key }}
     playwright-hit:
         value: ${{ steps.playwright.outputs.cache-hit }}
     mongodb-hit:
-        value: ${{ steps.mongodb.outputs.cache-hit }}
+        value: ${{ steps.mongodb.outputs.hit }}
 
 runs:
     using: composite
@@ -22,27 +22,16 @@ runs:
           shell: bash
           run: |
               playwright=$(pnpm exec playwright --version | cut -d' ' -f2)
-              mongodb=$(node -p "const c = require(require.resolve('mongodb-memory-server-core/lib/util/resolveConfig', { paths: [require.resolve('mongodb-memory-server')] })); c.resolveConfig(c.ResolveConfigVariables.VERSION)")
-              platform="$RUNNER_OS-$RUNNER_ARCH-$ImageOS"
-              mongodb_path="$HOME/.cache/mongodb-binaries"
-              echo "MONGOMS_DOWNLOAD_DIR=$mongodb_path" >> "$GITHUB_ENV"
               {
                   echo "playwright-path=$HOME/.cache/ms-playwright"
-                  echo "playwright-key=playwright-chromium-$platform-$playwright"
-                  echo "mongodb-path=$mongodb_path"
-                  echo "mongodb-key=mongodb-$platform-$mongodb"
+                  echo "playwright-key=playwright-chromium-$RUNNER_OS-$RUNNER_ARCH-$ImageOS-$playwright"
               } | tee -a "$GITHUB_OUTPUT"
         - id: playwright
           uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
           with:
               path: ${{ steps.keys.outputs.playwright-path }}
               key: ${{ steps.keys.outputs.playwright-key }}
-        - id: mongodb
-          uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-          with:
-              path: ${{ steps.keys.outputs.mongodb-path }}
-              key: ${{ steps.keys.outputs.mongodb-key }}
         - shell: bash
           run: pnpm exec playwright install --only-shell chromium
-        - shell: bash
-          run: node -e "require('mongodb-memory-server').MongoBinary.getPath().then(console.log)"
+        - id: mongodb
+          uses: ./.github/actions/mongodb-binary

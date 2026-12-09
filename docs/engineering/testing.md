@@ -1,15 +1,18 @@
 # Testing
 
-Two layers: fast Vitest unit tests colocated with source, and a fully sandboxed Playwright end-to-end suite that boots the real production build against an in-memory database.
+Three layers: Vitest unit tests colocated with source, a Vitest integration tier that runs the real server code against an in-memory MongoDB and the fake Stripe, and a fully sandboxed Playwright end-to-end suite that boots the real production build.
+
+**Integration and end-to-end first. Unit tests only for pure logic.** A behavior that crosses the database, Stripe or an action guard is tested in the integration tier or end to end. A unit test that mocks the database, Stripe or the action clients is deleted once an integration test guards the same behavior and the mutation score of its module holds (see [Mutation testing](#mutation-testing)).
 
 ```bash
-pnpm test          # Vitest, single run
-pnpm test:watch    # Vitest in watch mode
-pnpm test:e2e      # Playwright (boots the whole sandbox)
-pnpm test:e2e:ui   # Playwright UI mode
+pnpm test              # Vitest unit tests, single run
+pnpm test:watch        # Vitest in watch mode
+pnpm test:integration  # Vitest integration tier (in-memory MongoDB, fake Stripe)
+pnpm test:e2e          # Playwright (boots the whole sandbox)
+pnpm test:e2e:ui       # Playwright UI mode
 ```
 
-CI ([`.github/workflows/devserver.yaml`](../../.github/workflows/devserver.yaml)) runs in parallel on every pull request that changes app files: `quality` (lint, typecheck, unit tests) and `e2e`, the Playwright suite split into 4 shards of 4 workers. [`tests/setup/shards.ts`](../../tests/setup/shards.ts) splits the tests by the durations in [`tests/setup/e2e-durations.json`](../../tests/setup/e2e-durations.json), because Playwright's `--shard` splits by test count and `campaigns.spec.ts` alone holds a quarter of the run. Refresh that file from a CI run after large changes to the suite: merge the shards' blob reports with `--reporter json`, then run `tsx tests/setup/shards.ts update <report.json>`. A test with no recorded duration counts as the median one. MongoDB keeps its data in `/dev/shm` (`E2E_MONGO_DB_PATH`). When a shard fails, `e2e-report` merges the shards' blob reports into one `playwright-report` artifact. `app-image` builds the app's Docker image once and uploads it as an artifact named after the commit's tree. The `e2e` shards and `app-image-smoke` load that image and test it, so no shard runs `next build`. A merge to `main` deploys the same image when the merge queue run that built the landed commit has it, or else when a successful pull request run from this repository built it for the same tree at the merged pull request's final head commit; otherwise the deploy builds from source (see [releasing.md](releasing.md)).
+CI ([`.github/workflows/devserver.yaml`](../../.github/workflows/devserver.yaml)) runs in parallel on every pull request that changes app files: `quality` (lint, typecheck, unit tests), `integration` (`pnpm test:integration`) and `e2e`, the Playwright suite split into 4 shards of 4 workers. [`tests/setup/shards.ts`](../../tests/setup/shards.ts) splits the tests by the durations in [`tests/setup/e2e-durations.json`](../../tests/setup/e2e-durations.json), because Playwright's `--shard` splits by test count and `campaigns.spec.ts` alone holds a quarter of the run. Refresh that file from a CI run after large changes to the suite: merge the shards' blob reports with `--reporter json`, then run `tsx tests/setup/shards.ts update <report.json>`. A test with no recorded duration counts as the median one. MongoDB keeps its data in `/dev/shm` (`E2E_MONGO_DB_PATH`). When a shard fails, `e2e-report` merges the shards' blob reports into one `playwright-report` artifact. `app-image` builds the app's Docker image once and uploads it as an artifact named after the commit's tree. The `e2e` shards and `app-image-smoke` load that image and test it, so no shard runs `next build`. A merge to `main` deploys the same image when the merge queue run that built the landed commit has it, or else when a successful pull request run from this repository built it for the same tree at the merged pull request's final head commit; otherwise the deploy builds from source (see [releasing.md](releasing.md)).
 
 On a pull request, [`tests/setup/affected.ts`](../../tests/setup/affected.ts) narrows the tests when every changed file is a component in one of its feature areas that names no money or auth term, or is a test: `quality` runs the unit tests related to the changed files plus the guard tests, and `e2e` runs the specs that mention the area, the changed specs and the money and auth core. Any other change runs everything. The merge queue (`merge_group`) always runs the full suite, so `main` only gets fully tested commits. The `gate` job is the one required check: it fails when any job it needs failed or was cancelled, and a skipped job counts as passed. The standalone redirect service has its own `redirect-quality` job in the same workflow, since the root install and root config do not reach it.
 
@@ -78,9 +81,23 @@ fc.assert(property, { seed: 1809259779, path: "41:0:1", endOnFailure: true });
 
 `path` jumps straight to the shrunk counterexample. Drop both once the bug is fixed. To pin one input for ever, add it as `examples: [[...]]` in the same options.
 
+## Integration tests
+
+**Config:** [`vitest.integration.config.ts`](../../vitest.integration.config.ts). Tests live in `tests/integration/` and end in `.integration.test.ts`, so the unit run never sees them. The `integration` CI job runs them on pull requests and in the merge queue, under `gate`.
+
+Each test calls the real server actions, database code and webhook route handlers. Nothing in `src/` is mocked:
+
+- [`global-setup.ts`](../../tests/integration/global-setup.ts) starts one in-memory MongoDB replica set on a free port, runs `prisma db push` into a template database and creates the two partial payout indexes, as the e2e sandbox does.
+- [`setup.ts`](../../tests/integration/setup.ts) gives each test file its own clone of the template and its own fake Stripe ([`tests/fakes/`](../../tests/fakes)) on a free port, reached through `STRIPE_API_BASE_URL`. Before each test it empties the database, resets the fake and seeds the admin and the platform organization. It mocks only `next/headers` and `next/cache`, which need a Next.js request.
+- `headers()` carries a real Better Auth session for the role of the actor in [`src/test/actor.ts`](../../src/test/actor.ts), so the real guards in `src/lib/safe-action.ts` decide. `setActor({ role: "user" })` signs in a non-admin, `setActor({ signedIn: false })` sends no session.
+- Seed with [`tests/helpers/seed.ts`](../../tests/helpers/seed.ts), the same seeds the e2e suite uses. Pass them `fake.client` from [`tests/integration/stripe.ts`](../../tests/integration/stripe.ts). Read the recorded Stripe traffic and records in process through `fake.services`.
+- Deliver a webhook by calling the route's `POST` with a signed `Request` (`deliverWebhook` in [`tests/integration/payouts/scenario.ts`](../../tests/integration/payouts/scenario.ts)).
+
+A money invariant gets a `describe` named `invariant: <the rule>`, so a reader finds each rule's proof by name. Assert outcomes: the rows in the database, the requests Stripe received and the records it holds, never which functions were called.
+
 ## Mutation testing
 
-Stryker changes the source in small ways, one mutant at a time, and runs the Vitest tests that cover it. A mutant that no test fails on is a bug the suite would miss. It does not run the Playwright suite.
+Stryker changes the source in small ways, one mutant at a time, and runs the Vitest tests that cover it. A mutant that no test fails on is a bug the suite would miss. It runs the unit and the integration tests ([`vitest.mutation.config.ts`](../../vitest.mutation.config.ts)), not the Playwright suite.
 
 ```bash
 pnpm test:mutation                              # the default set in stryker.config.json

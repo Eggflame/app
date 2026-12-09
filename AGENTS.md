@@ -25,7 +25,8 @@ This file holds what is true for everyone who works here, human or agent. Your o
 - `pnpm dev`: needs a `.env` from `env.example` and a MongoDB.
 - `pnpm typecheck`: runs `next typegen`, then `tsc`.
 - `pnpm lint`: Biome, then knip for unused files, exports and dependencies (config in `knip.json`). `pnpm format` writes Biome fixes.
-- `pnpm test`: Vitest. No database, Stripe or network needed.
+- `pnpm test`: Vitest unit tests. No database, Stripe or network needed.
+- `pnpm test:integration`: real server actions, database code and webhooks against an in-memory MongoDB and the fake Stripe. Not part of `pnpm verify`; CI runs it. See `docs/engineering/testing.md` § Integration tests.
 - `pnpm test:mutation [path]`: Stryker, in a linked worktree only. See `docs/engineering/testing.md` § Mutation testing.
 - `pnpm verify`: runs db:generate, then lint, typecheck and unit tests in parallel.
 - `pnpm sandbox start`: this checkout's own copy of the app as a production build, with seeded data and fake Stripe (`--dev` for hot reload). `pnpm sandbox:shots` takes screenshots of any routes at desktop and phone size, in light and dark. Use the `sandbox` skill to look at a UI or flow change.
@@ -54,6 +55,7 @@ This file holds what is true for everyone who works here, human or agent. Your o
 - Use a dependency already in `package.json`, or the platform, before you add one. A dependency of `services/redirect/` goes in its own `package.json`.
 - Check a UI or flow change in the running app with the `sandbox` skill.
 - Repo skills live in `.agents/skills/`; `.claude/skills` is a symlink to it.
+- Test integration and end to end first. A unit test is for pure logic. A behavior that crosses the database, Stripe or an action guard gets an integration test in `tests/integration/`.
 - Unit tests mock `@/lib/prisma`, `@/lib/stripe`, `@/lib/logger` and `@/lib/safe-action` with `vi.mock` and no factory. The shared mocks live in `src/lib/__mocks__/`. Build fixtures with `resolve()` from `src/test/helpers.ts`.
 - `src/lib/component-canon.test.ts` enforces shared UI components such as `StatusBadge` and `EntityHeader`. See `src/lib/component-canon-checklist.md`.
 - Data tables navigate with one `onRowClick` on the table. Cells never hold links.

@@ -1,0 +1,31 @@
+name: Set up the MongoDB binary
+description: Restore the MongoDB binary of mongodb-memory-server that the main branch saves, then download it when the restore missed. Never saves a cache. Run after pnpm install.
+
+outputs:
+    path:
+        value: ${{ steps.key.outputs.path }}
+    key:
+        value: ${{ steps.key.outputs.key }}
+    hit:
+        value: ${{ steps.restore.outputs.cache-hit }}
+
+runs:
+    using: composite
+    steps:
+        - id: key
+          shell: bash
+          run: |
+              version=$(node -p "const c = require(require.resolve('mongodb-memory-server-core/lib/util/resolveConfig', { paths: [require.resolve('mongodb-memory-server')] })); c.resolveConfig(c.ResolveConfigVariables.VERSION)")
+              path="$HOME/.cache/mongodb-binaries"
+              echo "MONGOMS_DOWNLOAD_DIR=$path" >> "$GITHUB_ENV"
+              {
+                  echo "path=$path"
+                  echo "key=mongodb-$RUNNER_OS-$RUNNER_ARCH-$ImageOS-$version"
+              } | tee -a "$GITHUB_OUTPUT"
+        - id: restore
+          uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+          with:
+              path: ${{ steps.key.outputs.path }}
+              key: ${{ steps.key.outputs.key }}
+        - shell: bash
+          run: node -e "require('mongodb-memory-server').MongoBinary.getPath().then(console.log)"

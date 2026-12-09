@@ -34,6 +34,7 @@ jobs:
             actions: read
         outputs:
             app_checks: ${{ steps.paths.outputs.app_checks }}
+            integration: ${{ steps.paths.outputs.integration }}
             app_image: ${{ steps.paths.outputs.app_image }}
             app_deploy: ${{ steps.paths.outputs.app_deploy }}
             redirect: ${{ steps.paths.outputs.redirect }}
@@ -115,6 +116,19 @@ jobs:
                   else
                       pnpm test
                   fi
+
+    integration:
+        needs: changes
+        if: (github.event_name == 'pull_request' || github.event_name == 'merge_group') && needs.changes.outputs.integration == 'true'
+        runs-on: ubuntu-latest
+        timeout-minutes: 10
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+            - uses: ./.github/actions/setup-pnpm
+            - run: pnpm install --frozen-lockfile
+            - run: pnpm db:generate
+            - uses: ./.github/actions/mongodb-binary
+            - run: pnpm test:integration
 
     app-image:
         needs: changes
@@ -232,7 +246,7 @@ jobs:
                   if-no-files-found: ignore
 
     gate:
-        needs: [changes, quality, app-image, app-image-smoke, e2e, redirect-quality, codeql]
+        needs: [changes, quality, integration, app-image, app-image-smoke, e2e, redirect-quality, codeql]
         if: ${{ always() && (github.event_name == 'pull_request' || github.event_name == 'merge_group') }}
         runs-on: ubuntu-latest
         timeout-minutes: 2

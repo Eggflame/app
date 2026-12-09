@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-all=false app_checks=false app_image=false app_deploy=false redirect=false cache=false codeql=false
+all=false app_checks=false integration=false app_image=false app_deploy=false redirect=false cache=false codeql=false
 
 while IFS= read -r file || [[ -n $file ]]; do
 	[[ -z $file ]] && continue
@@ -39,6 +39,12 @@ while IFS= read -r file || [[ -n $file ]]; do
 	esac
 
 	case $file in
+	*.md | *.css | docs/* | public/* | .vscode/* | .github/* | services/redirect/* | tests/e2e/* | tests/api/* | \
+		.gitignore | .dockerignore | env.example | Dockerfile | docker-compose.yml | playwright.config.ts) ;;
+	*) integration=true ;;
+	esac
+
+	case $file in
 	scripts/build-standalone.sh) app_deploy=true ;;
 	*.md | *.test.ts | *.test.tsx | docs/* | tests/* | scripts/* | .vscode/* | .github/* | services/redirect/* | \
 		.gitignore | env.example | docker-compose.yml | biome.json | playwright.config.ts | vitest.config.ts) ;;
@@ -51,10 +57,11 @@ if [[ $app_deploy == true ]]; then
 fi
 
 if [[ $all == true ]]; then
-	app_checks=true app_image=true app_deploy=true redirect=true cache=true codeql=true
+	app_checks=true integration=true app_image=true app_deploy=true redirect=true cache=true codeql=true
 fi
 
 echo "app_checks=$app_checks"
+echo "integration=$integration"
 echo "app_image=$app_image"
 echo "app_deploy=$app_deploy"
 echo "redirect=$redirect"
