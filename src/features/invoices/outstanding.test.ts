@@ -15,7 +15,7 @@ const invoice = (
   status,
   amountDue: asCents(amountDue),
   currency,
-  campaign: { totalCents: campaignTotalCents },
+  campaign: { totalCents: asCents(campaignTotalCents) },
 });
 
 describe("summarizeOutstandingInvoices", () => {

@@ -5,6 +5,7 @@ import {
   columns,
   rowReleasableGate,
 } from "@/features/payouts/components/admin/columns";
+import { asCents } from "@/lib/money";
 import { selectCellLabel } from "@/test/helpers";
 
 function makeRow(
@@ -20,20 +21,20 @@ function makeRow(
       status: "active",
       archivedAt: null,
       currency: "EUR",
-      totalCents: 10000,
+      totalCents: asCents(10000),
       ...campaign,
     },
-    lineItemAmountCents: 10000,
+    lineItemAmountCents: asCents(10000),
     deliverable: { status: "approved" },
-    feeShareCents: 0,
-    amountCents: 10000,
-    creatorAmountCents: 10000,
+    feeShareCents: asCents(0),
+    amountCents: asCents(10000),
+    creatorAmountCents: asCents(10000),
     currency: "EUR",
     creatorCurrencyAmount: null,
     invoice: {
       statusKey: "paid",
-      amountDueCents: 10000,
-      amountPaidCents: 10000,
+      amountDueCents: asCents(10000),
+      amountPaidCents: asCents(10000),
       paidAt: new Date("2026-01-01T00:00:00.000Z"),
       fundsAvailableAt: null,
       amountRefunded: null,
@@ -76,7 +77,7 @@ describe("rowReleasableGate", () => {
     const row = makeRow({});
     row.invoice = {
       ...(row.invoice as NonNullable<AdminPayoutRow["invoice"]>),
-      amountRefunded: 5_000,
+      amountRefunded: asCents(5_000),
     };
 
     expect(rowReleasableGate(row)).toEqual({
@@ -103,7 +104,7 @@ describe("status column", () => {
     const row = makeRow({});
     row.invoice = {
       ...(row.invoice as NonNullable<AdminPayoutRow["invoice"]>),
-      amountCredited: 1_000,
+      amountCredited: asCents(1_000),
     };
 
     expect(statusLabel("payout", column.accessorFn(row))).toBe("Blocked");

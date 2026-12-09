@@ -68,7 +68,10 @@ export default async function AdminPage() {
     await Promise.all(
       unheldReadyTotals(pendingSummary.totalsByCurrency).map(
         async ({ currency, cents, settlesIn }) =>
-          [currency, await convertBetweenCurrencies(cents, currency, settlesIn)] as const,
+          [
+            currency,
+            await convertBetweenCurrencies(cents, currency, settlesIn),
+          ] as const,
       ),
     ),
   );

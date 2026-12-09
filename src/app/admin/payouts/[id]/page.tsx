@@ -21,9 +21,9 @@ import {
 } from "@/features/payouts/eligibility";
 import { requireAdmin } from "@/lib/auth-helpers";
 import { formatCurrency, formatDate } from "@/lib/format";
-import { asCents, sumCents } from "@/lib/money";
 import { convertBetweenCurrencies } from "@/lib/fx";
 import { getLocale } from "@/lib/locale";
+import { asCents, sumCents } from "@/lib/money";
 import { whenObjectId } from "@/lib/object-id";
 
 const loadPayout = cache(whenObjectId(getPayoutById));
@@ -75,7 +75,11 @@ export default async function AdminPayoutDetailPage({
     !released &&
     creatorCurrency &&
     creatorCurrency.toUpperCase() !== currency.toUpperCase()
-      ? await convertBetweenCurrencies(lineItemAmount, currency, creatorCurrency)
+      ? await convertBetweenCurrencies(
+          lineItemAmount,
+          currency,
+          creatorCurrency,
+        )
       : null;
   const creatorCurrencyEstimate =
     creatorCurrencyEstimateCents != null && creatorCurrency

@@ -57,7 +57,7 @@ function card(invoice: InvoiceSummary, rows: SettlementRow[]) {
         status: "active",
         currency: "eur",
         brandId: "brand_1",
-        platformFeeAmount: 0,
+        platformFeeAmount: asCents(0),
       }}
       locked={false}
       brandName="Acme"
@@ -73,22 +73,23 @@ function card(invoice: InvoiceSummary, rows: SettlementRow[]) {
 
 describe("NextActionCard", () => {
   it("the payouts-blocked card names the refunded or credited amount and links to the blocked payout", () => {
-    const html = card(paid({ amountRefunded: 500, amountCredited: 1_000 }), [
-      approved(),
-    ]);
+    const html = card(
+      paid({ amountRefunded: asCents(500), amountCredited: asCents(1_000) }),
+      [approved()],
+    );
     expect(html).toContain("€5.00 refunded");
     expect(html).toContain("€10.00 credited");
     expect(html).toContain('href="/admin/payouts/po_1"');
   });
 
   it("the payouts-blocked card offers no Release button", () => {
-    const html = card(paid({ amountCredited: 1_000 }), [approved()]);
+    const html = card(paid({ amountCredited: asCents(1_000) }), [approved()]);
     expect(html).toContain("Payout blocked");
     expect(html).not.toContain("<button");
   });
 
   it("approve-deliverables on an adjusted invoice does not say approving releases the transfer", () => {
-    const html = card(paid({ amountCredited: 1_000 }), [
+    const html = card(paid({ amountCredited: asCents(1_000) }), [
       approved({
         payoutMode: "auto",
         deliverable: { id: "del_1", status: "pending" },
@@ -100,9 +101,10 @@ describe("NextActionCard", () => {
   });
 
   it("waiting-on-payment with a credit note on the open invoice does not say payouts release on payment", () => {
-    const html = card(makeInvoice({ currency: "eur", amountCredited: 1_000 }), [
-      makeSettlementRow({ invoiceAdjusted: true }),
-    ]);
+    const html = card(
+      makeInvoice({ currency: "eur", amountCredited: asCents(1_000) }),
+      [makeSettlementRow({ invoiceAdjusted: true })],
+    );
     expect(html).toContain("Waiting on Acme");
     expect(html).not.toContain("release as soon as");
     expect(html).toContain("€10.00 credited");
@@ -136,7 +138,7 @@ describe("NextActionCard", () => {
   });
 
   it('mixed rows: one released and one blocked payout is payouts-blocked, and "paid to" counts only the released one', () => {
-    const html = card(paid({ amountCredited: 1_000 }), [
+    const html = card(paid({ amountCredited: asCents(1_000) }), [
       released(asCents(10_000), null, "a"),
       approved({ amountCents: asCents(20_000) }),
     ]);
@@ -145,7 +147,7 @@ describe("NextActionCard", () => {
   });
 
   it("all payouts released, then a refund: the settled card shows the refunded amount", () => {
-    const html = card(paid({ amountRefunded: 500 }), [
+    const html = card(paid({ amountRefunded: asCents(500) }), [
       released(asCents(10_000), null, "a"),
     ]);
     expect(html).toContain("Fully settled");

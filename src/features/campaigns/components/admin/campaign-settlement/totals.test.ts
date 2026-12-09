@@ -20,7 +20,7 @@ describe("buildSettlementTotals", () => {
       buildSettlementTotals(
         [{ amountCents: asCents(10_000), vatTreatment: "none" }],
         asCents(1_500),
-        makeInvoice({ stripeInvoiceAmountDue: 99_999 }),
+        makeInvoice({ stripeInvoiceAmountDue: asCents(99_999) }),
         "none",
       ),
     ).toEqual({ subtotal: 10_000, invoiceTotal: 99_999 });
@@ -31,7 +31,7 @@ describe("buildSettlementTotals", () => {
       buildSettlementTotals(
         [{ amountCents: asCents(10_000), vatTreatment: "none" }],
         asCents(1_500),
-        makeInvoice({ stripeInvoiceAmountDue: 0 }),
+        makeInvoice({ stripeInvoiceAmountDue: asCents(0) }),
         "none",
       ),
     ).toEqual({ subtotal: 10_000, invoiceTotal: 11_500 });
@@ -53,7 +53,7 @@ describe("buildSettlementTotals", () => {
       buildSettlementTotals(
         [{ amountCents: asCents(10_000), vatTreatment: "none" }],
         asCents(0),
-        makeInvoice({ stripeInvoiceAmountDue: -500 }),
+        makeInvoice({ stripeInvoiceAmountDue: asCents(-500) }),
         "none",
       ),
     ).toEqual({ subtotal: 10_000, invoiceTotal: 10_000 });
@@ -67,7 +67,7 @@ describe("buildSettlementTotals", () => {
         { amountCents: asCents(3), vatTreatment: "none" },
       ],
       asCents(0),
-      makeInvoice({ stripeInvoiceAmountDue: 50_000 }),
+      makeInvoice({ stripeInvoiceAmountDue: asCents(50_000) }),
       "none",
     );
     expect(totals.subtotal).toBe(6);

@@ -4,11 +4,11 @@ import { buildQueue, getGreeting, type QueueRow } from "./queue";
 
 const baseQueueInput = {
   unpaidCount: 0,
-  unpaidTotal: 0,
+  unpaidTotal: asCents(0),
   invoiceCurrency: "EUR",
   invoiceOtherCurrencies: 0,
   pendingPayoutCount: 0,
-  pendingPayoutTotal: 0,
+  pendingPayoutTotal: asCents(0),
   payoutCurrency: "EUR",
   payoutOtherCurrencies: 0,
   payoutAvailableBalanceCents: null,
@@ -70,7 +70,10 @@ describe("buildQueue", () => {
   });
 
   it("warns with the outstanding total when invoices are unpaid", () => {
-    const invoices = row("invoices", { unpaidCount: 3, unpaidTotal: 120_000 });
+    const invoices = row("invoices", {
+      unpaidCount: 3,
+      unpaidTotal: asCents(120_000),
+    });
     expect(invoices.title).toMatch(/1,200\.00 outstanding$/);
     expect(invoices.meta).toBe("Across 3 unpaid invoices");
     expect(invoices.href).toBe("/admin/invoices?status=draft,open");
@@ -80,7 +83,7 @@ describe("buildQueue", () => {
   it("names the other currencies instead of adding them into the total", () => {
     const invoices = row("invoices", {
       unpaidCount: 3,
-      unpaidTotal: 120_000,
+      unpaidTotal: asCents(120_000),
       invoiceCurrency: "USD",
       invoiceOtherCurrencies: 1,
     });
@@ -99,7 +102,7 @@ describe("buildQueue", () => {
   it("the dashboard link opens only Pending payouts, so the count matches the list", () => {
     const payouts = row("payouts", {
       pendingPayoutCount: 4,
-      pendingPayoutTotal: 90_000,
+      pendingPayoutTotal: asCents(90_000),
       payoutCurrency: "USD",
     });
     expect(payouts.title).toMatch(/900\.00 ready to release$/);
@@ -111,7 +114,7 @@ describe("buildQueue", () => {
   it("shows no shortfall line when the balance covers the total", () => {
     const payouts = row("payouts", {
       pendingPayoutCount: 2,
-      pendingPayoutTotal: 10_000,
+      pendingPayoutTotal: asCents(10_000),
       payoutAvailableBalanceCents: asCents(10_000),
     });
     expect(payouts.meta).toBe("Across 2 pending payouts");
@@ -122,7 +125,7 @@ describe("buildQueue", () => {
   it("warns with the shortfall but still links to the payouts list when short", () => {
     const payouts = row("payouts", {
       pendingPayoutCount: 2,
-      pendingPayoutTotal: 10_000,
+      pendingPayoutTotal: asCents(10_000),
       payoutCurrency: "USD",
       payoutAvailableBalanceCents: asCents(4_000),
     });

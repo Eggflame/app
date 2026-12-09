@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { asCents } from "@/lib/money";
 import {
   invoiceActionAvailability,
   invoiceDatesLine,
@@ -8,10 +9,10 @@ import {
 
 const base = {
   currency: "EUR",
-  amountDueCents: 120000,
-  amountPaidCents: 0,
+  amountDueCents: asCents(120000),
+  amountPaidCents: asCents(0),
   paidAt: null,
-  campaignTotalCents: 120000,
+  campaignTotalCents: asCents(120000),
   taxCents: null,
 };
 
@@ -20,8 +21,8 @@ describe("projectInvoiceForDisplay", () => {
     const out = projectInvoiceForDisplay({
       ...base,
       status: "draft",
-      amountDueCents: 0, // Stripe leaves draft amount_due at 0 until finalisation
-      amountPaidCents: 0,
+      amountDueCents: asCents(0), // Stripe leaves draft amount_due at 0 until finalisation
+      amountPaidCents: asCents(0),
     });
     expect(out.statusKey).toBe("draft");
     expect(out.primary).toBe("Pending finalization");
@@ -63,8 +64,8 @@ describe("projectInvoiceForDisplay", () => {
     const out = projectInvoiceForDisplay({
       ...base,
       status: "paid",
-      amountDueCents: 0,
-      amountPaidCents: 120000,
+      amountDueCents: asCents(0),
+      amountPaidCents: asCents(120000),
       paidAt: new Date("2026-03-14T10:00:00Z"),
     });
     expect(out.statusKey).toBe("paid");
@@ -77,7 +78,7 @@ describe("projectInvoiceForDisplay", () => {
     const out = projectInvoiceForDisplay({
       ...base,
       status: "paid",
-      amountPaidCents: 100,
+      amountPaidCents: asCents(100),
       paidAt: null,
     });
     expect(out.secondary).toBe("Paid");
@@ -116,7 +117,7 @@ describe("projectInvoiceForDisplay", () => {
       ...base,
       status: "open",
       currency: "USD",
-      amountDueCents: 50000,
+      amountDueCents: asCents(50000),
     });
     expect(out.primary).toMatch(/\$\s?500\.00|US\$\s?500\.00/);
   });
@@ -125,7 +126,7 @@ describe("projectInvoiceForDisplay", () => {
     const out = projectInvoiceForDisplay({
       ...base,
       status: "open",
-      taxCents: 21000,
+      taxCents: asCents(21000),
     });
     expect(out.secondary).toBe("Awaiting payment (incl. 21% VAT)");
   });
@@ -134,17 +135,20 @@ describe("projectInvoiceForDisplay", () => {
     const out = projectInvoiceForDisplay({
       ...base,
       status: "paid",
-      amountPaidCents: 120000,
+      amountPaidCents: asCents(120000),
       paidAt: new Date("2026-03-14T10:00:00Z"),
-      taxCents: 21000,
+      taxCents: asCents(21000),
     });
     expect(out.secondary).toMatch(/^Paid on .* \(incl\. 21% VAT\)$/);
   });
 
   it("does not mention VAT when tax is zero or null", () => {
     expect(
-      projectInvoiceForDisplay({ ...base, status: "open", taxCents: 0 })
-        .secondary,
+      projectInvoiceForDisplay({
+        ...base,
+        status: "open",
+        taxCents: asCents(0),
+      }).secondary,
     ).toBe("Awaiting payment");
     expect(
       projectInvoiceForDisplay({ ...base, status: "open", taxCents: null })

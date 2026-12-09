@@ -125,7 +125,8 @@ export default async function AdminDeliverableDetailPage({
           id: payout.id,
           stripeTransferId: payout.stripeTransferId,
           transferAmount: transfer?.amount ?? null,
-          transferAmountReversed: asCents(payout.transferAmountReversed) ?? null,
+          transferAmountReversed:
+            asCents(payout.transferAmountReversed) ?? null,
           transferCurrency: transfer?.currency ?? null,
           selfBilling: payout.selfBillingStatus,
           selfBilledUrl:

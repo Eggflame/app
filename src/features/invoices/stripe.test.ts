@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/stripe");
 
+import { asCents } from "@/lib/money";
 import { stripe } from "@/lib/stripe";
 import {
   deleteStripeDraftInvoice,
@@ -250,7 +251,7 @@ describe("syncStripeDraftInvoice", () => {
     stripeCustomerId: "cus_1",
     currency: "EUR",
     description: "Spring Drop",
-    amountCents: 75_000,
+    amountCents: asCents(75_000),
     reference: null as string | null,
     daysUntilDue: 30,
   };

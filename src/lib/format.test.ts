@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { asCents } from "@/lib/money";
 import {
   formatCurrency,
   formatDate,
@@ -8,21 +9,23 @@ import {
 
 describe("formatCurrency", () => {
   it("divides cents by 100 before rendering (the off-by-100 invariant)", () => {
-    expect(formatCurrency(12345, "EUR", "en-US")).toBe("€123.45");
-    expect(formatCurrency(100, "EUR", "en-US")).toBe("€1.00");
-    expect(formatCurrency(0, "EUR", "en-US")).toBe("€0.00");
+    expect(formatCurrency(asCents(12345), "EUR", "en-US")).toBe("€123.45");
+    expect(formatCurrency(asCents(100), "EUR", "en-US")).toBe("€1.00");
+    expect(formatCurrency(asCents(0), "EUR", "en-US")).toBe("€0.00");
   });
 
   it("accepts a lowercase currency code (uppercases internally)", () => {
-    expect(formatCurrency(5000, "usd", "en-US")).toBe("$50.00");
+    expect(formatCurrency(asCents(5000), "usd", "en-US")).toBe("$50.00");
   });
 
   it("defaults to EUR when currency is omitted", () => {
-    expect(formatCurrency(1000, undefined, "en-US")).toBe("€10.00");
+    expect(formatCurrency(asCents(1000), undefined, "en-US")).toBe("€10.00");
   });
 
   it("respects locale for separators", () => {
-    expect(formatCurrency(123456, "EUR", "de-DE")).toMatch(/1\.234,56/);
+    expect(formatCurrency(asCents(123456), "EUR", "de-DE")).toMatch(
+      /1\.234,56/,
+    );
   });
 });
 

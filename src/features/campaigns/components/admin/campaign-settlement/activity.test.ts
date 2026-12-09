@@ -107,7 +107,7 @@ describe("buildCampaignActivity", () => {
       invoice: makeInvoice({
         currency: "EUR",
         createdAt: INVOICE_AT,
-        stripeInvoiceAmountDue: 99_999,
+        stripeInvoiceAmountDue: asCents(99_999),
       }),
       invoiceTotal: asCents(12_345),
     });
@@ -115,7 +115,7 @@ describe("buildCampaignActivity", () => {
     expect(events[1]).toEqual({
       id: "invoice-created",
       at: INVOICE_AT,
-      label: `Invoice created · ${formatCurrency(12_345, "EUR")}`,
+      label: `Invoice created · ${formatCurrency(asCents(12_345), "EUR")}`,
       action: {
         label: "Stripe invoice",
         href: "https://dashboard.stripe.com/invoices/inv_1",
@@ -220,7 +220,7 @@ describe("buildCampaignActivity", () => {
     expect(events[1]).toEqual({
       id: "released-po_1",
       at: TRANSFER_AT,
-      label: `Released ${formatCurrency(10_000, "eur")} to Creator One`,
+      label: `Released ${formatCurrency(asCents(10_000), "eur")} to Creator One`,
     });
   });
 

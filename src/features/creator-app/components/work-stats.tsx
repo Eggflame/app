@@ -7,7 +7,8 @@ export function formatTotalLines(
   fallbackCurrency: string,
   locale: string,
 ): string[] {
-  if (totals.length === 0) return [formatCurrency(sumCents(), fallbackCurrency, locale)];
+  if (totals.length === 0)
+    return [formatCurrency(sumCents(), fallbackCurrency, locale)];
   return totals.map(({ amount, currency }) =>
     formatCurrency(amount, currency, locale),
   );

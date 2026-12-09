@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { formatDate } from "@/lib/format";
+import { asCents } from "@/lib/money";
 import {
   balanceShortfallParts,
   balanceShortfallText,
@@ -10,8 +11,8 @@ describe("computeBalanceShortfall", () => {
   it("returns null when the available balance covers the amount needed", () => {
     expect(
       computeBalanceShortfall({
-        availableCents: 10_000,
-        neededCents: 10_000,
+        availableCents: asCents(10_000),
+        neededCents: asCents(10_000),
         currency: "usd",
       }),
     ).toBeNull();
@@ -20,8 +21,8 @@ describe("computeBalanceShortfall", () => {
   it("returns null when nothing is needed", () => {
     expect(
       computeBalanceShortfall({
-        availableCents: 0,
-        neededCents: 0,
+        availableCents: asCents(0),
+        neededCents: asCents(0),
         currency: "usd",
       }),
     ).toBeNull();
@@ -30,8 +31,8 @@ describe("computeBalanceShortfall", () => {
   it("returns the shortfall when the balance falls short", () => {
     expect(
       computeBalanceShortfall({
-        availableCents: 4_000,
-        neededCents: 10_000,
+        availableCents: asCents(4_000),
+        neededCents: asCents(10_000),
         currency: "usd",
       }),
     ).toEqual({
@@ -44,8 +45,8 @@ describe("computeBalanceShortfall", () => {
 
 describe("balanceShortfallParts", () => {
   const shortfall = {
-    availableCents: 4_000,
-    shortfallCents: 6_000,
+    availableCents: asCents(4_000),
+    shortfallCents: asCents(6_000),
     currency: "usd",
   };
 
@@ -68,8 +69,8 @@ describe("balanceShortfallParts", () => {
 describe("balanceShortfallText", () => {
   it("joins the parts into one sentence", () => {
     const shortfall = {
-      availableCents: 4_000,
-      shortfallCents: 6_000,
+      availableCents: asCents(4_000),
+      shortfallCents: asCents(6_000),
       currency: "usd",
     };
     expect(balanceShortfallText(shortfall, null)).toBe(

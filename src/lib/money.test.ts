@@ -76,10 +76,10 @@ describe("toCents", () => {
 
 describe("toMajor", () => {
   it("divides cents by 100", () => {
-    expect(toMajor(0)).toBe(0);
-    expect(toMajor(1)).toBe(0.01);
-    expect(toMajor(100)).toBe(1);
-    expect(toMajor(123456)).toBe(1234.56);
+    expect(toMajor(asCents(0))).toBe(0);
+    expect(toMajor(asCents(1))).toBe(0.01);
+    expect(toMajor(asCents(100))).toBe(1);
+    expect(toMajor(asCents(123456))).toBe(1234.56);
   });
 
   it("keeps the largest allowed amount exact in major units", () => {
@@ -87,22 +87,24 @@ describe("toMajor", () => {
   });
 
   it("handles negative cents", () => {
-    expect(toMajor(-1)).toBe(-0.01);
-    expect(toMajor(-1250)).toBe(-12.5);
+    expect(toMajor(asCents(-1))).toBe(-0.01);
+    expect(toMajor(asCents(-1250))).toBe(-12.5);
   });
 
   it("preserves negative zero", () => {
-    expect(Object.is(toMajor(-0), -0)).toBe(true);
-    expect(Object.is(toMajor(0), 0)).toBe(true);
+    expect(Object.is(toMajor(asCents(-0)), -0)).toBe(true);
+    expect(Object.is(toMajor(asCents(0)), 0)).toBe(true);
   });
 
   it("does not round non-integer cent inputs", () => {
-    expect(toMajor(1234.5)).toBe(12.345);
+    expect(toMajor(asCents(1234.5))).toBe(12.345);
   });
 
   it("propagates non-finite inputs", () => {
-    expect(toMajor(Number.NaN)).toBeNaN();
-    expect(toMajor(Number.POSITIVE_INFINITY)).toBe(Number.POSITIVE_INFINITY);
+    expect(toMajor(asCents(Number.NaN))).toBeNaN();
+    expect(toMajor(asCents(Number.POSITIVE_INFINITY))).toBe(
+      Number.POSITIVE_INFINITY,
+    );
   });
 });
 
@@ -110,7 +112,7 @@ describe("round-trips", () => {
   it.each([0, 1, 5, 99, 100, 1250, 123456, -1, -1250, -123456])(
     "toCents(toMajor(%i)) is the identity for integer cents",
     (cents) => {
-      expect(toCents(toMajor(cents))).toBe(cents);
+      expect(toCents(toMajor(asCents(cents)))).toBe(cents);
     },
   );
 

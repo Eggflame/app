@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { asCents } from "@/lib/money";
 import { estimateInCreatorCurrency } from "./fx-estimate";
 
 describe("estimateInCreatorCurrency", () => {
@@ -14,7 +15,7 @@ describe("estimateInCreatorCurrency", () => {
       (campaignCurrency, creatorCurrency) => {
         expect(
           estimateInCreatorCurrency(
-            10_000,
+            asCents(10_000),
             campaignCurrency,
             creatorCurrency,
             1.08,
@@ -24,56 +25,66 @@ describe("estimateInCreatorCurrency", () => {
     );
 
     it("returns null on a currency match even when the rate is absent", () => {
-      expect(estimateInCreatorCurrency(10_000, "EUR", "eur", null)).toBeNull();
+      expect(
+        estimateInCreatorCurrency(asCents(10_000), "EUR", "eur", null),
+      ).toBeNull();
     });
   });
 
   describe("missing rate suppresses the estimate", () => {
     it("returns null for a null rate", () => {
-      expect(estimateInCreatorCurrency(10_000, "EUR", "USD", null)).toBeNull();
+      expect(
+        estimateInCreatorCurrency(asCents(10_000), "EUR", "USD", null),
+      ).toBeNull();
     });
   });
 
   describe("conversion math", () => {
     it("multiplies minor units by the rate and rounds", () => {
-      expect(estimateInCreatorCurrency(10_000, "EUR", "USD", 1.08)).toBe(
-        10_800,
-      );
-      expect(estimateInCreatorCurrency(1_234, "EUR", "GBP", 0.8607)).toBe(
-        1_062,
-      );
+      expect(
+        estimateInCreatorCurrency(asCents(10_000), "EUR", "USD", 1.08),
+      ).toBe(10_800);
+      expect(
+        estimateInCreatorCurrency(asCents(1_234), "EUR", "GBP", 0.8607),
+      ).toBe(1_062);
     });
 
     it("rounds exact midpoints toward +Infinity", () => {
-      expect(estimateInCreatorCurrency(1_000, "EUR", "USD", 1.0825)).toBe(
-        1_083,
-      );
-      expect(estimateInCreatorCurrency(1, "EUR", "USD", 0.5)).toBe(1);
-      expect(estimateInCreatorCurrency(1, "EUR", "USD", 1.5)).toBe(2);
+      expect(
+        estimateInCreatorCurrency(asCents(1_000), "EUR", "USD", 1.0825),
+      ).toBe(1_083);
+      expect(estimateInCreatorCurrency(asCents(1), "EUR", "USD", 0.5)).toBe(1);
+      expect(estimateInCreatorCurrency(asCents(1), "EUR", "USD", 1.5)).toBe(2);
     });
 
     it("returns 0 (not null) for a rate of exactly 0", () => {
-      expect(estimateInCreatorCurrency(10_000, "EUR", "USD", 0)).toBe(0);
+      expect(estimateInCreatorCurrency(asCents(10_000), "EUR", "USD", 0)).toBe(
+        0,
+      );
     });
 
     it("handles negative amounts, rounding midpoints toward zero", () => {
-      expect(estimateInCreatorCurrency(-10_000, "EUR", "USD", 1.08)).toBe(
-        -10_800,
+      expect(
+        estimateInCreatorCurrency(asCents(-10_000), "EUR", "USD", 1.08),
+      ).toBe(-10_800);
+      expect(
+        estimateInCreatorCurrency(asCents(-1_000), "EUR", "USD", 1.0825),
+      ).toBe(-1_082);
+      expect(estimateInCreatorCurrency(asCents(-1), "EUR", "USD", 0.5)).toBe(
+        -0,
       );
-      expect(estimateInCreatorCurrency(-1_000, "EUR", "USD", 1.0825)).toBe(
-        -1_082,
-      );
-      expect(estimateInCreatorCurrency(-1, "EUR", "USD", 0.5)).toBe(-0);
     });
 
     it("handles rates below 1 and far above 1", () => {
-      expect(estimateInCreatorCurrency(10_000, "EUR", "JPY", 162.4133)).toBe(
-        1_624_133,
-      );
-      expect(estimateInCreatorCurrency(10_000, "EUR", "USD", 0.000123)).toBe(1);
-      expect(estimateInCreatorCurrency(10_000, "EUR", "USD", 0.0000123)).toBe(
-        0,
-      );
+      expect(
+        estimateInCreatorCurrency(asCents(10_000), "EUR", "JPY", 162.4133),
+      ).toBe(1_624_133);
+      expect(
+        estimateInCreatorCurrency(asCents(10_000), "EUR", "USD", 0.000123),
+      ).toBe(1);
+      expect(
+        estimateInCreatorCurrency(asCents(10_000), "EUR", "USD", 0.0000123),
+      ).toBe(0);
     });
   });
 });

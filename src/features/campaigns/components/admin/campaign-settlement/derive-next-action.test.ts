@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { asCents } from "@/lib/money";
+import { asCents, type Cents } from "@/lib/money";
 import { deriveNextAction } from "./derive-next-action";
 import { basePayout, makeInvoice, makeSettlementRow } from "./fixtures";
 
@@ -400,8 +400,8 @@ describe("deriveNextAction", () => {
 
 describe("deriveNextAction on an adjusted invoice", () => {
   const blockedFor = (amounts: {
-    amountRefunded?: number;
-    amountCredited?: number;
+    amountRefunded?: Cents;
+    amountCredited?: Cents;
   }) =>
     deriveNextAction({
       campaignStatus: "active",
@@ -415,10 +415,10 @@ describe("deriveNextAction on an adjusted invoice", () => {
   };
 
   it("a paid invoice with a credit note and an approved, unreleased payout is payouts-blocked, not settled", () => {
-    expect(blockedFor({ amountCredited: 1_000 })).toEqual(blocked);
+    expect(blockedFor({ amountCredited: asCents(1_000) })).toEqual(blocked);
   });
 
   it("a paid invoice with a refund and an approved, unreleased payout is payouts-blocked, not settled", () => {
-    expect(blockedFor({ amountRefunded: 1_000 })).toEqual(blocked);
+    expect(blockedFor({ amountRefunded: asCents(1_000) })).toEqual(blocked);
   });
 });

@@ -146,7 +146,7 @@ describe("deriveLifecycleStages", () => {
       settled: "pending",
     });
     expect(stage("invoice-sent", input).caption).toBe(
-      formatCurrency(12_000, "usd"),
+      formatCurrency(asCents(12_000), "usd"),
     );
     expect(stage("invoice-paid", input).caption).toBe("Cancelled here");
   });
@@ -177,7 +177,7 @@ describe("deriveLifecycleStages", () => {
       });
       expect(stages.map((s) => s.caption)).toEqual([
         "Jan 2, 2026",
-        `${formatCurrency(12_000, "usd")} · due Jan 31, 2026`,
+        `${formatCurrency(asCents(12_000), "usd")} · due Jan 31, 2026`,
         "Waiting on Northwind Labs",
         "0 of 1",
       ]);
@@ -205,7 +205,7 @@ describe("deriveLifecycleStages", () => {
         }),
         rows,
       });
-      expect(stages[1].caption).toBe(formatCurrency(12_000, "usd"));
+      expect(stages[1].caption).toBe(formatCurrency(asCents(12_000), "usd"));
       expect(stages[2].caption).toBe("Jan 20, 2026");
       expect(stages[3].caption).toBe("0 of 1");
     });
@@ -217,12 +217,12 @@ describe("deriveLifecycleStages", () => {
         invoice: makeInvoice({
           stripeInvoiceStatus: "open",
           stripeInvoiceDueDate: new Date("2026-01-31T00:00:00.000Z"),
-          stripeInvoiceTax: 2_100,
+          stripeInvoiceTax: asCents(2_100),
         }),
         rows,
       });
       expect(stages[1].caption).toBe(
-        `${formatCurrency(12_000, "usd")} · incl. 21% VAT · due Jan 31, 2026`,
+        `${formatCurrency(asCents(12_000), "usd")} · incl. 21% VAT · due Jan 31, 2026`,
       );
     });
   });
