@@ -27,9 +27,9 @@ the repo.
 Audit as each persona: `admin` for `/admin` (the dashboard, campaigns,
 brands, creators, invoices, payouts, notifications, settings, and a
 detail page of each with the `seeded` ids), `brand` for `/brand` (the
-dashboard, campaigns and one campaign, invoices, settings). The sandbox
-has no creator persona: to audit `/creator`, add one first as the
-`sandbox` skill says. Add the pages without a login: `/login`,
+dashboard, campaigns and one campaign, invoices, settings), `creator` for
+`/creator` (the dashboard, campaigns, payouts, settings). Add the pages
+without a login: `/login`,
 `/forgot-password` and the API reference at `/api/v0`.
 
 ## The checks
