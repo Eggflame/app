@@ -2,7 +2,8 @@ import { execFileSync, spawnSync } from "node:child_process";
 import path from "node:path";
 
 export const TITLE = "Weekly upkeep";
-export const HELD_MAJORS = ["prisma", "@prisma/*"];
+// Prisma 7 needs a driver adapter and has none for MongoDB. Drop this once it does.
+const HELD_MAJORS = ["prisma", "@prisma/*"];
 const PACKAGES = [".", "services/redirect"];
 const BOT = "github-actions[bot]";
 
@@ -115,7 +116,7 @@ export function report({ packages, alerts, pullRequests }: Findings): {
     clean,
     body: [
       "The `upkeep.yaml` workflow rewrites this text every week, so write notes as comments.",
-      `Majors of ${HELD_MAJORS.map(plain).join(" and ")} are held back in \`.github/dependabot.yml\`.`,
+      `Dependabot opens no major updates, so this issue lists them. Majors of ${HELD_MAJORS.map(plain).join(" and ")} are held back.`,
       "",
       ...(clean ? ["Nothing to do."] : sections),
     ].join("\n"),

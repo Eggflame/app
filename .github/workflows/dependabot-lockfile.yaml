@@ -1,0 +1,75 @@
+name: Eggflame - Dependabot Lockfile
+
+on:
+    pull_request:
+        types: [opened, synchronize, reopened]
+
+concurrency:
+    group: ${{ github.workflow }}-${{ github.ref }}
+    cancel-in-progress: true
+
+permissions:
+    contents: read
+
+jobs:
+    repair:
+        if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login == 'dependabot[bot]' && github.actor == 'dependabot[bot]'
+        runs-on: ubuntu-latest
+        timeout-minutes: 10
+        outputs:
+            changed: ${{ steps.diff.outputs.changed }}
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  ref: ${{ github.event.pull_request.head.sha }}
+                  persist-credentials: false
+            - uses: ./.github/actions/setup-pnpm
+            - name: Re-resolve packages younger than minimumReleaseAge
+              run: node scripts/repair-lockfile.ts
+            - id: diff
+              run: |
+                  git diff --binary > "$RUNNER_TEMP/lockfile.patch"
+                  if [[ -s $RUNNER_TEMP/lockfile.patch ]]; then
+                      echo "changed=true" >> "$GITHUB_OUTPUT"
+                  fi
+            - if: steps.diff.outputs.changed == 'true'
+              uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+              with:
+                  name: lockfile-patch
+                  path: ${{ runner.temp }}/lockfile.patch
+                  retention-days: 1
+
+    push:
+        needs: repair
+        if: needs.repair.outputs.changed == 'true' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login == 'dependabot[bot]' && github.actor == 'dependabot[bot]'
+        runs-on: ubuntu-latest
+        timeout-minutes: 5
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  ref: ${{ github.event.pull_request.head.sha }}
+                  persist-credentials: false
+            - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+              with:
+                  name: lockfile-patch
+                  path: ${{ runner.temp }}/patch
+            - name: Push the repaired lockfile
+              env:
+                  DEPLOY_KEY: ${{ secrets.DEPENDABOT_LOCKFILE_DEPLOY_KEY }}
+                  BRANCH: ${{ github.head_ref }}
+                  REPO: ${{ github.repository }}
+              run: |
+                  patch=$RUNNER_TEMP/patch/lockfile.patch
+                  if git apply --numstat "$patch" | cut -f3 | grep -vxE '(services/redirect/)?(pnpm-lock\.yaml|package\.json)'; then
+                      echo "The repair may change only pnpm-lock.yaml and package.json."
+                      exit 1
+                  fi
+                  git apply "$patch"
+                  key=$RUNNER_TEMP/deploy_key
+                  trap 'rm -f "$key"' EXIT
+                  (umask 077 && printf '%s\n' "$DEPLOY_KEY" > "$key")
+                  curl -fsS https://api.github.com/meta | jq -r '.ssh_keys[] | "github.com " + .' > "$RUNNER_TEMP/known_hosts"
+                  git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+                      commit -am "chore(deps): re-resolve packages younger than minimumReleaseAge [dependabot skip]"
+                  GIT_SSH_COMMAND="ssh -i $key -o IdentitiesOnly=yes -o UserKnownHostsFile=$RUNNER_TEMP/known_hosts" \
+                      git push "git@github.com:$REPO.git" "HEAD:refs/heads/$BRANCH"
