@@ -177,7 +177,7 @@ To read a surviving mutant, open `reports/mutation/index.html` and find it in it
 
 ## End-to-end tests (Playwright)
 
-**Config:** [`playwright.config.ts`](../../playwright.config.ts). `pnpm test:e2e` is the whole story: no local MongoDB, no Stripe account, no env file needed.
+**Config:** [`playwright.config.ts`](../../playwright.config.ts). `pnpm test:e2e` (`pnpm test:ci e2e` for an agent) needs no local MongoDB, no Stripe account and no env file.
 
 ### Layout
 
