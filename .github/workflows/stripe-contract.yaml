@@ -57,7 +57,7 @@ jobs:
                   RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
               run: |
                   title="Stripe contract tests failed"
-                  body="The weekly Stripe contract run ended with \`$RESULT\`: $RUN_URL
+                  body="The Stripe contract run ended with \`$RESULT\`: $RUN_URL
 
                   Read the log. If Stripe changed or our belief was wrong, fix the fake, the unit mocks and the domain doc, as \`docs/engineering/testing.md\` § Stripe contract tests says. Close this issue when a run on \`main\` passes."
                   number=$(gh api "repos/$GH_REPO/issues?state=open&per_page=100&creator=github-actions%5Bbot%5D" --jq "map(select(.pull_request == null and .title == \"$title\")) | .[0].number // empty")
