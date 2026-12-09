@@ -19,6 +19,12 @@ const INTEGER_BSON_TYPE = expect.stringMatching(/^(int|long)$/);
 const release = (payoutId: string) =>
   adminReleaseSinglePayoutAction({ payoutId });
 
+function transfersTo(destination: string | null) {
+  return [...fake.services.stripe.store.transfers.values()].filter(
+    (transfer) => transfer.destination === destination,
+  );
+}
+
 function paidCharge(stripeInvoiceId: string): string {
   const invoice = fake.services.stripe.store.invoices.get(stripeInvoiceId);
   const charge = invoice?.payments.find((p) => p.status === "paid")?.charge;
@@ -124,7 +130,7 @@ describe("invariant: a payout cannot be transferred twice", () => {
   it("adopts the transfer of an earlier attempt that never reached the database, after its key expired", async () => {
     const scenario = await releasablePayout();
     await release(scenario.payoutId);
-    const [first] = createdTransfers(scenario.payoutId);
+    const [first] = transfersTo(scenario.creator.stripeAccountId);
     await prisma.selfBilledInvoice.deleteMany({
       where: { payoutId: scenario.payoutId },
     });
@@ -143,7 +149,7 @@ describe("invariant: a payout cannot be transferred twice", () => {
     const retry = await release(scenario.payoutId);
 
     expect(retry?.data?.transferId).toBe(first.id);
-    expect(createdTransfers(scenario.payoutId)).toEqual([first]);
+    expect(transfersTo(scenario.creator.stripeAccountId)).toEqual([first]);
     expect(transferRequests()).toHaveLength(1);
     expect(await payout(scenario.payoutId)).toMatchObject({
       stripeTransferId: first.id,
