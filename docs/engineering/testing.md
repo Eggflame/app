@@ -134,7 +134,26 @@ pnpm test:mutation --update-baseline            # the default set, and rewrite t
 
 Stryker edits the files in the checkout and restores them at the end, because its copy mode needs a TypeScript API that TypeScript 7 does not have. So the command runs only in a linked git worktree or in GitHub Actions. Do not edit source while it runs. After a killed run, restore the files from `.stryker-tmp/backup-*`.
 
-[`mutation.yaml`](../../.github/workflows/mutation.yaml) runs the default set weekly and by hand, and uploads `reports/mutation/` as an artifact. It never runs on pull requests or in the merge queue, and no check depends on its score.
+A local run takes a machine-wide lock in the temp directory, so two runs started at once run one after the other. A run uses at most four workers (`MUTATION_CONCURRENCY` overrides). It keeps an incremental file in `reports/incremental/`, so a second run reruns only the mutants whose code or tests changed.
+
+### Run it in CI
+
+Prefer CI to your machine. The repository is public, so the runners cost nothing.
+
+```bash
+gh workflow run mutation.yaml --ref <branch> -f path="src/features/payouts src/lib/money.ts"
+gh workflow run mutation.yaml --ref <branch> -f since=origin/main   # only the files this branch changed
+gh workflow run mutation.yaml --ref main -f path="src/features/payouts"   # the same path on main, to compare
+gh run view <run-id> --log   # or the run summary page
+```
+
+[`mutation.yaml`](../../.github/workflows/mutation.yaml) has three kinds of job:
+
+- `plan` expands `path` (or the default set) into one shard per module. `since` keeps only the files that changed against that ref.
+- `shard` runs one module per job, in parallel, with MongoDB and the fake Stripe like the `integration` job. It starts from the incremental file of the last successful run on the same branch, or else on `main`.
+- `report` merges the shard reports. The run summary and the `mutation-report` artifact hold one score per file, and one per module for each module that the run covered whole. A module is never split between shards, so its score is the same as in one run.
+
+The workflow runs weekly and by hand. It never runs on pull requests or in the merge queue, and no check depends on its score. The weekly run on `main` uses the default set. Its artifacts `mutation-<module>` hold the incremental files that branch runs start from. They are artifacts and not a cache, because [`ci-caches.test.ts`](../../src/ci-caches.test.ts) forbids new caches. To compare a branch with `main`, read the `Baseline` column, or run the same `path` on `main` and compare the two summaries.
 
 The score is the share of mutants a test detected. [`tests/mutation/baseline.json`](../../tests/mutation/baseline.json) holds it per module and per file, and each run prints the current score next to it. [`tests/mutation/survivors.txt`](../../tests/mutation/survivors.txt) lists the undetected mutants, and [`tests/mutation/invariants.md`](../../tests/mutation/invariants.md) the ones that touch a money invariant. Property tests draw random inputs, so a mutant on a boundary can flip between runs.
 
