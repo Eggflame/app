@@ -174,19 +174,11 @@ describe("retrying a self-billed invoice", () => {
         creator: { taxCountry: "NL", taxIdTypes: ["eu_vat"] },
       });
 
-      fake.services.stripe.store.taxRates.clear();
-
       await retry(scenario.payoutId);
 
       const released = await payout(scenario.payoutId);
       const [invoice] = selfBilledInvoices(scenario.payoutId);
       expect(invoice.metadata.vat_treatment).toBe("nl_vat");
-      expect(fake.services.requests(STRIPE_ROUTES.createTaxRate)).toEqual([
-        expect.objectContaining({
-          stripeAccount: scenario.stripeAccountId,
-          idempotencyKey: `creator-${scenario.creator.creatorId}-nl-vat-tax-rate`,
-        }),
-      ]);
       expect(itemTaxRates(invoice.id)).toEqual([
         expect.objectContaining({ percentage: 21, inclusive: true }),
       ]);
@@ -198,6 +190,22 @@ describe("retrying a self-billed invoice", () => {
       });
     },
   );
+
+  it("creates the Dutch VAT rate on the creator's account under a per-creator key when the account has none", async () => {
+    const scenario = await failedIssuance({
+      creator: { taxCountry: "NL", taxIdTypes: ["eu_vat"] },
+    });
+    fake.services.stripe.store.taxRates.clear();
+
+    await retry(scenario.payoutId);
+
+    expect(fake.services.requests(STRIPE_ROUTES.createTaxRate)).toEqual([
+      expect.objectContaining({
+        stripeAccount: scenario.stripeAccountId,
+        idempotencyKey: `creator-${scenario.creator.creatorId}-nl-vat-tax-rate`,
+      }),
+    ]);
+  });
 
   it("prints the reverse charge statement for an EU business outside the Netherlands", async () => {
     const scenario = await failedIssuance({

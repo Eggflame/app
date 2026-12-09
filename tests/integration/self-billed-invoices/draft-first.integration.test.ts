@@ -67,6 +67,22 @@ describe("drafting a self-billed invoice for review, then finalizing it", () => 
     ).toMatchObject({ self_billed_invoice_id: invoice.id });
   });
 
+  it("drafts with the VAT treatment the caller names over the one stored on the payout", async () => {
+    const scenario = await linkedPayout();
+    await prisma.payout.update({
+      where: { id: scenario.payoutId },
+      data: { vatTreatmentOverride: "nl_vat_inclusive" },
+    });
+
+    await draftForPayout({
+      payoutId: scenario.payoutId,
+      vatTreatment: "reverse_charge",
+    });
+
+    const [invoice] = selfBilledInvoices(scenario.payoutId);
+    expect(invoice.metadata.vat_treatment).toBe("reverse_charge");
+  });
+
   it("drafts one invoice when run twice", async () => {
     const scenario = await linkedPayout();
 

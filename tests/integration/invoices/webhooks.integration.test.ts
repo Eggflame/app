@@ -133,9 +133,8 @@ describe("brand invoice webhooks", () => {
   it("stores the paid invoice even when Stripe cannot say when its funds land", async () => {
     const scenario = await openCampaign();
     await fake.client.payInvoice(scenario.stripeInvoiceId);
-    await fake.client.failNext(STRIPE_ROUTES.getInvoice, {
+    await fake.client.failNext(STRIPE_ROUTES.getCharge, {
       status: 400,
-      skip: 1,
     });
 
     const { status } = await deliverWebhook(
