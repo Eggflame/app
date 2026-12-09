@@ -1,6 +1,6 @@
 "use client";
 
-import { Combobox as ComboboxPrimitive } from "@base-ui/react";
+import { Combobox as ComboboxPrimitive } from "@base-ui/react/combobox";
 import { CheckIcon, ChevronDownIcon, CloseIcon } from "@/components/icons";
 import {
   InputGroup,
