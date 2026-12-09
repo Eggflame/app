@@ -8,7 +8,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "biome check --error-on-warnings && knip --treat-config-hints-as-errors",
-    "typecheck": "next typegen && tsc --noEmit",
+    "typecheck": "rm -rf .next/dev/types .sandbox/next/dev/types && next typegen && tsc --noEmit",
     "verify": "pnpm db:generate && pnpm run \"/^(lint|typecheck|test)$/\"",
     "format": "biome format --write",
     "test": "vitest run",

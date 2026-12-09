@@ -64,3 +64,6 @@ skills-lock.json
 # mutation testing
 /reports/
 /.stryker-tmp/
+
+# vitest
+/.vitest/
