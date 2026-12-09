@@ -30,7 +30,11 @@ export const forcesFullRun = (file: string, exists: boolean) =>
 
 const LISTS_FILES = /readdirSync|globSync|readdir\(|\bglob\(|ls-files/;
 
-export const readsRepo = (source: string) => READS_REPO.test(source);
+const SPAWNS = /spawnSync|execFileSync|execSync|spawn\(|execFile\(/;
+const NAMES_TS = /\.tsx?["'`]|\btsx\b/;
+
+export const readsRepo = (source: string) =>
+  READS_REPO.test(source) || (SPAWNS.test(source) && NAMES_TS.test(source));
 
 export const listsSourceFiles = (file: string, source: string) =>
   file.startsWith("src/") && !UNIT_TEST.test(file) && LISTS_FILES.test(source);
