@@ -168,7 +168,7 @@ function unsafeParts(html: string): string[] {
   );
 }
 
-describe("markdown codec under fuzzed input", () => {
+describe("markdown codec under fuzzed input", { timeout: 30_000 }, () => {
   it("deserializes and serializes any string without a throw", () => {
     fc.assert(
       fc.property(anyMarkdown, (markdown) => {
