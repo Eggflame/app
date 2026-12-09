@@ -1,3 +1,4 @@
+// biome-ignore-all lint/plugin/no-html-in-route-file: #891 moves this markup into feature components
 import type { Metadata } from "next";
 import { PageTitle } from "@/components/shared/page-title";
 import { NotificationsDataTable } from "@/features/notifications/components/admin/data-table";

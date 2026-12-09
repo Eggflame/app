@@ -80,7 +80,7 @@ interface EditableProps<T extends FieldValues> {
   // incompatible line-item elements (create requires `description`, edit makes
   // it optional), so it can't be expressed generically. The table only appends
   // a blank row, so `any` is the pragmatic boundary here.
-  // biome-ignore lint/suspicious/noExplicitAny: see note above
+  // biome-ignore lint/suspicious/noExplicitAny: see note above (#886)
   append: UseFieldArrayAppend<any, "lineItems">;
   remove: UseFieldArrayRemove;
   creators: CampaignTableCreator[];

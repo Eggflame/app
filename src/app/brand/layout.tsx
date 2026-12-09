@@ -1,3 +1,4 @@
+// biome-ignore-all lint/plugin/no-html-in-route-file: #891 moves this markup into feature components
 import { MobileSidebarTrigger } from "@/components/shared/admin/navigation/mobile-sidebar-trigger";
 import Brand from "@/components/shared/navigation/brand";
 import { BreadcrumbProvider } from "@/components/shared/navigation/breadcrumb-context";

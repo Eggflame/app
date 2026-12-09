@@ -1,3 +1,4 @@
+// biome-ignore-all lint/plugin/no-html-in-route-file: #891 moves this markup into feature components
 import { PageTitle } from "@/components/shared/page-title";
 import { AccountSettings } from "@/features/account/components/account-settings";
 import { ApiKeySettings } from "@/features/api-keys/components/api-key-settings";

@@ -1,6 +1,7 @@
 import { db } from "@/lib/prisma";
 
 export const getOrganizationApiKeys = async (organizationId: string) => {
+  // biome-ignore lint/plugin/no-unbounded-find-many: API keys of one organization
   return await db.apiKey.findMany({
     where: { referenceId: organizationId },
     select: {

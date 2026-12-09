@@ -4,6 +4,7 @@ import { campaignChartPeriod } from "../campaign-period";
 const BRAND_VISIBLE_STATUSES = ["active", "completed"] as const;
 
 export const getBrandCampaigns = async (organizationId: string) => {
+  // biome-ignore lint/plugin/no-unbounded-find-many: #891 pages this list
   return await db.campaign.findMany({
     where: {
       brand: { organizationId },
@@ -137,7 +138,8 @@ export const getBrandCampaignDetail = async ({
 
   const dailyClicks =
     trackedLinkIds.length > 0 && period
-      ? await db.trackedLinkDailyClicks.findMany({
+      ? // biome-ignore lint/plugin/no-unbounded-find-many: daily clicks of one campaign's links in one period
+        await db.trackedLinkDailyClicks.findMany({
           where: {
             trackedLinkId: { in: trackedLinkIds },
             day: {

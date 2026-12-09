@@ -168,7 +168,7 @@ function LinkOpenButton() {
   const editor = useEditorRef();
   const _selection = useEditorSelection();
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: recompute when the selection moves to a different link
+  // biome-ignore lint/correctness/useExhaustiveDependencies: recompute when the selection moves to a different link (#886)
   const attributes = React.useMemo(() => {
     const entry = editor.api.node<TLinkElement>({
       match: { type: editor.getType(KEYS.link) },

@@ -28,7 +28,7 @@ interface WorkerFixtures {
 
 export const test = base.extend<TestFixtures, WorkerFixtures>({
   adminCookies: [
-    // biome-ignore lint/correctness/noEmptyPattern: Playwright reads the destructuring pattern to resolve fixture dependencies.
+    // biome-ignore lint/correctness/noEmptyPattern: Playwright reads the destructuring pattern to resolve fixture dependencies. (#886)
     async ({}, use) => {
       await use(await signInAsAdmin());
     },
@@ -57,7 +57,7 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
   },
 
   stripe: [
-    // biome-ignore lint/correctness/noEmptyPattern: Playwright reads the destructuring pattern to resolve fixture dependencies.
+    // biome-ignore lint/correctness/noEmptyPattern: Playwright reads the destructuring pattern to resolve fixture dependencies. (#886)
     async ({}, use) => {
       const stripe = new FakeStripeClient();
       await stripe.clearTraffic();

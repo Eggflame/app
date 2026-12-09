@@ -91,7 +91,7 @@ const ChartStyle = ({ id, config }: { id: string; config: ChartConfig }) => {
 
   return (
     <style
-      // biome-ignore lint/security/noDangerouslySetInnerHtml: CSS built from the static chart config, not user input
+      // biome-ignore lint/security/noDangerouslySetInnerHtml: CSS built from the static chart config, not user input (#886)
       dangerouslySetInnerHTML={{
         __html: Object.entries(THEMES)
           .map(

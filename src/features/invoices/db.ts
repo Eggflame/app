@@ -146,6 +146,7 @@ export async function getPaidInvoiceForCampaign(campaignId: string) {
 }
 
 export async function getVoidedInvoicesForCampaign(campaignId: string) {
+  // biome-ignore lint/plugin/no-unbounded-find-many: invoices of one campaign
   return await db.invoice.findMany({
     where: { campaignId, stripeInvoiceStatus: "void" },
     select: {
@@ -160,6 +161,7 @@ export async function getVoidedInvoicesForCampaign(campaignId: string) {
 
 /** Every invoice ever raised for a campaign, newest first, voided ones included. */
 export async function getInvoiceHistoryForCampaign(campaignId: string) {
+  // biome-ignore lint/plugin/no-unbounded-find-many: invoices of one campaign
   return await db.invoice.findMany({
     where: { campaignId },
     select: {
@@ -229,6 +231,7 @@ export async function getLiveInvoiceForCampaign(campaignId: string) {
 }
 
 export async function getDraftInvoicesForCampaign(campaignId: string) {
+  // biome-ignore lint/plugin/no-unbounded-find-many: invoices of one campaign
   return await db.invoice.findMany({
     where: { campaignId, stripeInvoiceStatus: "draft" },
     select: { id: true, stripeInvoiceId: true },
@@ -240,6 +243,7 @@ export async function deleteInvoicesByCampaignId(campaignId: string) {
 }
 
 export async function getAllInvoices() {
+  // biome-ignore lint/plugin/no-unbounded-find-many: #891 pages this list
   return await db.invoice.findMany({
     include: invoiceInclude,
     orderBy: { createdAt: "desc" },

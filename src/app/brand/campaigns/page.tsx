@@ -1,3 +1,4 @@
+// biome-ignore-all lint/plugin/no-html-in-route-file: #891 moves this markup into feature components
 import { PageTitle } from "@/components/shared/page-title";
 import { CampaignsTable } from "@/features/brand-app/campaign/components/campaigns-table";
 import { getBrandCampaigns } from "@/features/brand-app/campaign/db";

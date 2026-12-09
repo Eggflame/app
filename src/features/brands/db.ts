@@ -22,6 +22,7 @@ export const isBrandCurrencyLocked = async (brandId: string) => {
 
 /** Brands list page: billing status, region, active campaigns, and delete blocker. */
 export const getBrandsForAdminTable = async () => {
+  // biome-ignore lint/plugin/no-unbounded-find-many: #891 pages this list
   return await db.brand.findMany({
     select: {
       stripeCustomerId: true,
@@ -97,6 +98,7 @@ export const updateBrand = async (
 };
 
 export const getAllBrands = async () => {
+  // biome-ignore lint/plugin/no-unbounded-find-many: #891 pages this list
   const rows = await db.brand.findMany({
     select: {
       id: true,
@@ -121,6 +123,7 @@ export const getAllBrands = async () => {
 };
 
 export const getBrandsForCampaignCreate = async () => {
+  // biome-ignore lint/plugin/no-unbounded-find-many: #891 pages this list
   const rows = await db.brand.findMany({
     select: {
       id: true,

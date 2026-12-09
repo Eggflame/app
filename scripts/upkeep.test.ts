@@ -1,0 +1,177 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { describe, expect, it, vi } from "vitest";
+import { parse } from "yaml";
+import {
+  type Findings,
+  HELD_MAJORS,
+  parseOutput,
+  publish,
+  report,
+  TITLE,
+} from "./upkeep";
+
+const outdated = JSON.stringify({
+  "@playwright/test": {
+    current: "1.65.1",
+    latest: "1.65.2",
+    wanted: "1.65.1",
+    isDeprecated: false,
+  },
+  "@react-email/components": {
+    current: "1.0.12",
+    latest: "1.0.12",
+    wanted: "1.0.12",
+    isDeprecated: true,
+  },
+  "@prisma/client": {
+    current: "6.19.3",
+    latest: "7.10.1",
+    wanted: "6.19.3",
+    isDeprecated: false,
+  },
+  hono: {
+    current: "4.13.23",
+    latest: "5.0.0-rc.1",
+    wanted: "4.13.23",
+    isDeprecated: false,
+  },
+  zod: { wanted: "4.1.0", latest: "5.0.0", isDeprecated: false },
+});
+
+const audit = JSON.stringify({
+  advisories: {
+    "1251581": {
+      module_name: "minimatch",
+      severity: "low",
+      title: "minimatch: cache poisoning by @someone",
+      patched_versions: ">=11.0.10",
+      url: "https://github.com/advisories/GHSA-3924-r96c-gp9w",
+    },
+    "1250823": {
+      module_name: "cross-spawn",
+      severity: "critical",
+      title: "cross-spawn: Command injection on Windows",
+      patched_versions: ">=7.1.0",
+      url: "https://github.com/advisories/GHSA-ghv9-86vm-4v8m",
+    },
+  },
+});
+
+const findings: Findings = {
+  packages: [
+    {
+      dir: ".",
+      outdated: parseOutput("pnpm outdated", {
+        status: 1,
+        stdout: outdated,
+        stderr: "",
+      }),
+      audit: parseOutput("pnpm audit", {
+        status: 1,
+        stdout: audit,
+        stderr: "",
+      }),
+    },
+  ],
+  alerts: [
+    {
+      html_url: "https://github.com/o/r/security/dependabot/8",
+      dependency: {
+        package: { name: "js-yaml" },
+        manifest_path: "pnpm-lock.yaml",
+      },
+      security_advisory: { severity: "high", summary: "js-yaml: slow merge" },
+    },
+  ],
+  pullRequests: [{ title: "Bump zod", url: "https://github.com/o/r/pull/1" }],
+};
+
+const nothing: Findings = {
+  packages: [{ dir: ".", outdated: {}, audit: { advisories: {} } }],
+  alerts: [],
+  pullRequests: [],
+};
+
+describe("upkeep report", () => {
+  const { body, clean } = report(findings);
+
+  it("lists stable new majors, and neither held nor prerelease ones", () => {
+    expect(body).toContain("- `zod` 4.1.0 → 5.0.0 in `.`");
+    expect(body).not.toContain("@prisma/client`");
+    expect(body).not.toContain("hono");
+    expect(body).not.toContain("@playwright/test");
+  });
+
+  it("lists advisories worst first, alerts, deprecations and open PRs", () => {
+    expect(clean).toBe(false);
+    expect(body.indexOf("cross-spawn")).toBeLessThan(body.indexOf("minimatch"));
+    expect(body).toContain("- 1 open, under Security → Dependabot");
+    expect(body).toContain("- `@react-email/components` in `.`");
+    expect(body).toContain("- `Bump zod` https://github.com/o/r/pull/1");
+  });
+
+  it("copies no detail of a private alert into the public issue", () => {
+    expect(body).not.toContain("js-yaml");
+    expect(body).not.toContain("security/dependabot/8");
+  });
+
+  it("keeps outside text in code spans, so it notifies nobody", () => {
+    expect(body).toContain("`minimatch: cache poisoning by @someone`");
+  });
+
+  it("says so when there is nothing to do", () => {
+    expect(report(nothing)).toMatchObject({ clean: true });
+    expect(report(nothing).body).toContain("Nothing to do.");
+  });
+
+  it("holds the same majors as Dependabot", () => {
+    const config = parse(
+      readFileSync(
+        path.join(import.meta.dirname, "../.github/dependabot.yml"),
+        "utf8",
+      ),
+    );
+    expect(
+      config.updates[0].ignore.map(
+        (rule: { "dependency-name": string }) => rule["dependency-name"],
+      ),
+    ).toEqual(HELD_MAJORS);
+  });
+});
+
+describe("command output", () => {
+  it.each([
+    { status: 2, stdout: "{}" },
+    { status: 1, stdout: "ERR_PNPM_NO_LOCKFILE" },
+    { status: 1, stdout: '{"error":{"code":"ERR_PNPM_AUDIT_BAD_RESPONSE"}}' },
+  ])("fails instead of reporting a clean week for $stdout", (result) => {
+    expect(() => parseOutput("pnpm audit", { ...result, stderr: "" })).toThrow(
+      "the upkeep issue was not changed",
+    );
+  });
+});
+
+describe("upkeep issue", () => {
+  const run = (open: { number: number; title: string }[], week: Findings) => {
+    const gh = vi.fn((args: string[]) =>
+      args[0] === "api" ? JSON.stringify([open]) : "",
+    );
+    publish(gh, report(week));
+    return gh.mock.calls.slice(1).map(([args]) => args.slice(0, 3));
+  };
+
+  it("opens one issue", () => {
+    expect(run([], findings)).toEqual([["issue", "create", "--title"]]);
+  });
+
+  it("updates the open issue instead of opening another", () => {
+    const open = [{ number: 7, title: TITLE }];
+    expect(run(open, findings)).toEqual([["issue", "edit", "7"]]);
+    expect(run(open, nothing)).toEqual([["issue", "edit", "7"]]);
+  });
+
+  it("opens nothing for a clean week", () => {
+    expect(run([], nothing)).toEqual([]);
+  });
+});

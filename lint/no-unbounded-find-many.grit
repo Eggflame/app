@@ -1,0 +1,13 @@
+language js
+
+JsCallExpression(callee=JsStaticMemberExpression(object=$client, member=$method), arguments=JsCallArguments(args=$args)) as $call where {
+  $method <: r"findMany",
+  $client <: r"(?:db|tx)\.\w+",
+  not $args <: some JsObjectExpression(members=$members) where {
+    $members <: some or {
+      JsPropertyObjectMember(name=$key) where { $key <: r"[\"']?take[\"']?" },
+      JsShorthandPropertyObjectMember(name=$key) where { $key <: r"take" }
+    }
+  },
+  register_diagnostic(span=$call, message="This list has no limit. Pass take (with skip or a cursor to page). If the filter keeps the list small, add biome-ignore lint/plugin/no-unbounded-find-many with the reason.")
+}

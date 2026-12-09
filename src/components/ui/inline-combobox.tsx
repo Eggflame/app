@@ -191,7 +191,7 @@ const InlineCombobox = ({
    * If there is no active ID and the list of items changes, select the first
    * item.
    */
-  // biome-ignore lint/correctness/useExhaustiveDependencies: re-select the first item whenever the item list changes
+  // biome-ignore lint/correctness/useExhaustiveDependencies: re-select the first item whenever the item list changes (#886)
   React.useEffect(() => {
     if (!store.getState().activeId) {
       store.setActiveId(store.first());

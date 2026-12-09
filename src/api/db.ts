@@ -210,6 +210,7 @@ export const findCampaign = async ({
 
   if (!campaign) return null;
 
+  // biome-ignore lint/plugin/no-unbounded-find-many: deliverables of one campaign
   const deliverables = await db.deliverable.findMany({
     where: { lineItem: { ...lineItemScope, campaignId: id } },
     orderBy: { id: "asc" },

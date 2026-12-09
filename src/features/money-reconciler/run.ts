@@ -36,6 +36,7 @@ export async function runReconciler({
     return EXIT_REFUSED;
   }
 
+  // biome-ignore lint/plugin/no-unbounded-find-many: the reconciler checks every campaign by design
   const campaigns = await db.campaign.findMany({
     where: values.campaign ? { id: values.campaign } : {},
     select: campaignSelect,

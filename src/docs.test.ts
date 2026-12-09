@@ -3,11 +3,29 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
+const PNPM_COMMANDS = [
+  "add",
+  "audit",
+  "dlx",
+  "exec",
+  "install",
+  "outdated",
+  "remove",
+  "tsx",
+  "update",
+];
 
 function collectDocFiles(): string[] {
   const roots = ["AGENTS.md", "CLAUDE.md", "README.md"];
   const docDirs = ["docs", "docs/domain", "docs/engineering"];
   const files = roots.map((rel) => path.join(ROOT, rel));
+  const skillsDir = path.join(ROOT, ".agents/skills");
+
+  for (const entry of readdirSync(skillsDir, { recursive: true })) {
+    if (String(entry).endsWith(".md")) {
+      files.push(path.join(skillsDir, String(entry)));
+    }
+  }
 
   for (const dir of docDirs) {
     const absDir = path.join(ROOT, dir);
@@ -83,7 +101,7 @@ describe("repository documentation integrity", () => {
   it("resolves every cited repo path in backticks", () => {
     const brokenPaths: string[] = [];
     const codePathRegex =
-      /`((?:src|tests|services|\.github|docs|generated)\/[A-Za-z0-9_./-]+)`/g;
+      /`((?:src|tests|services|scripts|prisma|lint|\.agents|\.github|docs|generated)\/[A-Za-z0-9_./-]+)`/g;
 
     for (const file of docFiles) {
       const relFile = path.relative(ROOT, file);
@@ -92,11 +110,33 @@ describe("repository documentation integrity", () => {
       for (const match of content.matchAll(codePathRegex)) {
         const cited = match[1].replace(/[.,;:]+$/, "");
         if (!existsSync(path.join(ROOT, cited))) {
-          brokenPaths.push(`${relFile}: ${cited}`);
+          brokenPaths.push(
+            `${relFile}: ${cited} does not exist. Cite the current path or delete the line.`,
+          );
         }
       }
     }
 
     expect(brokenPaths).toEqual([]);
+  });
+
+  it("names only pnpm scripts that exist", () => {
+    const scripts = ["package.json", "services/redirect/package.json"].flatMap(
+      (rel) =>
+        Object.keys(
+          JSON.parse(readFileSync(path.join(ROOT, rel), "utf8")).scripts,
+        ),
+    );
+    const known = new Set([...scripts, ...PNPM_COMMANDS]);
+    const unknown = docFiles.flatMap((file) =>
+      [...readFileSync(file, "utf8").matchAll(/`pnpm ([a-z][\w:-]*)/g)]
+        .filter((match) => !known.has(match[1]))
+        .map(
+          (match) =>
+            `${path.relative(ROOT, file)}: \`pnpm ${match[1]}\` is no script. Name a script from package.json or delete the line.`,
+        ),
+    );
+
+    expect(unknown).toEqual([]);
   });
 });

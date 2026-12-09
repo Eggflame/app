@@ -1,3 +1,4 @@
+// biome-ignore-all lint/plugin/no-html-in-route-file: #891 moves this markup into feature components
 import type { PropsWithChildren } from "react";
 import { AuthNavbar } from "@/components/shared/navigation/auth-navbar";
 import Brand from "@/components/shared/navigation/brand";

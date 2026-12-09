@@ -148,6 +148,7 @@ export async function ensurePayoutRecords(data: {
     },
     data: { currency: data.currency },
   });
+  // biome-ignore lint/plugin/no-unbounded-find-many: one row per given line item
   const existing = await db.payout.findMany({
     where: { lineItemId: { in: data.lineItemIds } },
     select: { lineItemId: true },
@@ -158,6 +159,7 @@ export async function ensurePayoutRecords(data: {
   const created = await Promise.all(
     missing.map(async (lineItemId) => {
       try {
+        // biome-ignore lint/plugin/no-db-call-in-loop: each create falls back on its own unique-index race
         await db.payout.create({
           data: {
             campaignId: data.campaignId,
@@ -168,6 +170,7 @@ export async function ensurePayoutRecords(data: {
         return true;
       } catch (error) {
         if (!isUniqueViolation(error)) throw error;
+        // biome-ignore lint/plugin/no-db-call-in-loop: each create falls back on its own unique-index race
         const winner = await db.payout.findFirst({ where: { lineItemId } });
         if (!winner) throw error;
         return false;
@@ -178,6 +181,7 @@ export async function ensurePayoutRecords(data: {
 }
 
 export async function getPayoutsByCampaignId(campaignId: string) {
+  // biome-ignore lint/plugin/no-unbounded-find-many: payouts of one campaign
   return await db.payout.findMany({
     where: { campaignId },
     include: payoutInclude,
@@ -231,6 +235,7 @@ export async function getPayoutSelfBillingState(payoutId: string) {
  * result messages and the post-release reconcile.
  */
 export async function getPayoutCreatorLabels(ids: string[]) {
+  // biome-ignore lint/plugin/no-unbounded-find-many: one row per given id
   return await db.payout.findMany({
     where: { id: { in: ids } },
     select: {
@@ -303,6 +308,7 @@ export async function getPayoutForIssuance(payoutId: string) {
  * campaigns are locked, so the sweep skips them.
  */
 export async function getCampaignIdsWithAvailableFunds() {
+  // biome-ignore lint/plugin/no-unbounded-find-many: the sweep needs every payout not yet transferred
   const payouts = await db.payout.findMany({
     where: {
       // A payout that never carried a transfer has no `stripeTransferId` field
@@ -359,6 +365,7 @@ export async function deletePayoutsByCampaignId(campaignId: string) {
 export async function getPayoutsWithUnrecordedTransferAttempt(
   campaignId: string,
 ) {
+  // biome-ignore lint/plugin/no-unbounded-find-many: payouts of one campaign
   const payouts = await db.payout.findMany({
     where: { campaignId },
     select: {
@@ -379,6 +386,7 @@ export async function getPayoutsWithUnrecordedTransferAttempt(
 }
 
 export async function hasReleasedPayoutForCampaign(campaignId: string) {
+  // biome-ignore lint/plugin/no-unbounded-find-many: payouts of one campaign
   const payouts = await db.payout.findMany({
     where: { campaignId },
     select: {
@@ -445,6 +453,7 @@ export async function getPayoutById(id: string) {
  * the balance section below it uses the full per-currency breakdown.
  */
 export async function getPendingPayoutsSummary() {
+  // biome-ignore lint/plugin/no-unbounded-find-many: the sweep needs every payout not yet transferred
   const candidates = await db.payout.findMany({
     where: {
       // A payout that never carried a transfer has no `stripeTransferId` field

@@ -10,6 +10,7 @@ export async function createNotification(
 }
 
 export async function getOrganizationOwnerUserIds(organizationId: string) {
+  // biome-ignore lint/plugin/no-unbounded-find-many: owners of one organization
   const owners = await db.member.findMany({
     where: { organizationId, role: "owner" },
     select: { userId: true },
@@ -45,6 +46,7 @@ export async function getAdminNotificationsForUser(
   const take =
     opts.limit === null ? undefined : (opts.limit ?? DEFAULT_LIST_LIMIT);
   const [rows, unreadCount] = await Promise.all([
+    // biome-ignore lint/plugin/no-unbounded-find-many: #891 pages this list; the admin page asks for all
     db.notification.findMany({
       where: { userId },
       orderBy: { createdAt: "desc" },
@@ -58,7 +60,8 @@ export async function getAdminNotificationsForUser(
   );
 
   const payouts = payoutIds.length
-    ? await db.payout.findMany({
+    ? // biome-ignore lint/plugin/no-unbounded-find-many: one row per given id
+      await db.payout.findMany({
         where: { id: { in: payoutIds } },
         select: { id: true, campaignId: true },
       })

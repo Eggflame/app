@@ -1,3 +1,4 @@
+// biome-ignore-all lint/plugin/no-html-in-route-file: #891 moves this markup into feature components
 import type { Metadata } from "next";
 import { Heading } from "@/components/shared/navigation/heading";
 import { AccountSettingsView } from "@/features/account/components/account-settings-view";

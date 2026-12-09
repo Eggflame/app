@@ -15,6 +15,7 @@ export function useTimezoneSync(current: string | null): void {
     const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
     if (!tz || tz === current) return;
 
+    // biome-ignore lint/suspicious/noDocumentCookie: the Cookie Store API is not in every supported browser (#886)
     document.cookie = `${TIMEZONE_COOKIE_NAME}=${encodeURIComponent(tz)}; path=/; max-age=${60 * 60 * 24 * 365}; samesite=lax`;
     router.refresh();
   }, [current, router]);

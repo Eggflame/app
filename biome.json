@@ -9,7 +9,33 @@
     "./lint/no-success-toast-in-callback.grit",
     "./lint/stripe-write-needs-idempotency-key.grit",
     "./lint/no-hand-built-idempotency-key.grit",
-    "./lint/no-cents-arithmetic.grit"
+    "./lint/no-cents-arithmetic.grit",
+    {
+      "path": "./lint/no-db-call-in-loop.grit",
+      "includes": [
+        "src/**",
+        "!src/scripts/**",
+        "!**/*.test.ts",
+        "!**/*.test.tsx",
+        "!src/lib/__mocks__/**"
+      ]
+    },
+    {
+      "path": "./lint/no-unbounded-find-many.grit",
+      "includes": [
+        "src/**",
+        "!src/scripts/**",
+        "!**/*.test.ts",
+        "!**/*.test.tsx",
+        "!src/lib/__mocks__/**"
+      ]
+    },
+    {
+      "path": "./lint/no-html-in-route-file.grit",
+      "includes": [
+        "src/app/**/{page,layout,loading,error,not-found,template,default,global-error,forbidden,unauthorized}.tsx"
+      ]
+    }
   ],
   "files": {
     "ignoreUnknown": true,
@@ -25,13 +51,15 @@
     "rules": {
       "preset": "recommended",
       "suspicious": {
-        "noUnknownAtRules": "off"
+        "noUnknownAtRules": "off",
+        "noSkippedTests": "error"
       },
       "correctness": {
         "noUnusedImports": {
           "fix": "safe",
           "level": "error"
-        }
+        },
+        "noUnusedFunctionParameters": "error"
       },
       "style": {
         "noRestrictedImports": {

@@ -1,0 +1,13 @@
+language js
+
+or {
+  JsxOpeningElement(name=$tag),
+  JsxSelfClosingElement(name=$tag)
+} as $element where {
+  $tag <: r"[a-z][a-z0-9]*",
+  not $tag <: or {
+    "html",
+    "body"
+  },
+  register_diagnostic(span=$element, message="A route file only fetches and computes. Move this markup into a component in src/features/<feature>/components/ and render that component here.")
+}

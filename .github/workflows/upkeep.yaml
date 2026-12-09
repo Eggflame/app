@@ -1,0 +1,32 @@
+name: Eggflame - Weekly Upkeep
+
+on:
+    schedule:
+        - cron: "41 5 * * 1"
+    workflow_dispatch:
+
+concurrency:
+    group: upkeep
+    cancel-in-progress: false
+
+permissions:
+    contents: read
+
+jobs:
+    report:
+        runs-on: ubuntu-latest
+        timeout-minutes: 10
+        permissions:
+            contents: read
+            issues: write
+            pull-requests: read
+            vulnerability-alerts: read
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+            - uses: ./.github/actions/setup-pnpm
+            - name: Open or update the upkeep issue
+              env:
+                  GH_TOKEN: ${{ github.token }}
+              run: node scripts/upkeep.ts
