@@ -149,6 +149,29 @@ describe("brand invoice webhooks", () => {
     });
   });
 
+  it("keeps the stored funds date when Stripe later shows the invoice paid with no charge", async () => {
+    const scenario = await openCampaign();
+    const fundsAvailableAt = new Date("2026-09-09T00:00:00.000Z");
+    await prisma.invoice.update({
+      where: { stripeInvoiceId: scenario.stripeInvoiceId },
+      data: { fundsAvailableAt },
+    });
+    const invoice = stripeInvoice(scenario.stripeInvoiceId);
+    invoice.status = "paid";
+    invoice.paid_out_of_band = true;
+
+    const { status } = await deliverWebhook(
+      "invoice.paid",
+      invoiceEvent(scenario.stripeInvoiceId),
+    );
+
+    expect(status).toBe(200);
+    expect(await invoiceRow(scenario.stripeInvoiceId)).toMatchObject({
+      stripeInvoiceStatus: "paid",
+      fundsAvailableAt,
+    });
+  });
+
   it("returns the campaign to draft when the invoice is voided on Stripe, keeping the void row beside a fresh draft", async () => {
     const scenario = await openCampaign();
     voidInStripe(scenario.stripeInvoiceId);
