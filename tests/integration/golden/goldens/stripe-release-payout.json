@@ -1,0 +1,155 @@
+[
+  {
+    "request": "GET /v2/core/accounts/:id",
+    "path": "/v2/core/accounts/<acct-1>",
+    "stripeAccount": null,
+    "idempotencyKey": null,
+    "params": {
+      "include": [
+        "identity",
+        "requirements",
+        "configuration.merchant",
+        "configuration.recipient",
+        "defaults"
+      ]
+    },
+    "status": 200
+  },
+  {
+    "request": "GET /v1/invoices/:id",
+    "path": "/v1/invoices/<in-1>",
+    "stripeAccount": null,
+    "idempotencyKey": null,
+    "params": {
+      "expand": [
+        "payments.data.payment.payment_intent"
+      ]
+    },
+    "status": 200
+  },
+  {
+    "request": "GET /v1/charges/:id",
+    "path": "/v1/charges/<ch-1>",
+    "stripeAccount": null,
+    "idempotencyKey": null,
+    "params": {
+      "expand": [
+        "balance_transaction",
+        "payment_method_details"
+      ]
+    },
+    "status": 200
+  },
+  {
+    "request": "POST /v1/transfers",
+    "path": "/v1/transfers",
+    "stripeAccount": null,
+    "idempotencyKey": "payout-<id-1>",
+    "params": {
+      "amount": "50000",
+      "currency": "eur",
+      "destination": "<acct-1>",
+      "expand": [
+        "destination_payment"
+      ],
+      "metadata": {
+        "campaign_id": "<id-2>",
+        "payout_id": "<id-1>"
+      },
+      "source_transaction": "<ch-1>"
+    },
+    "status": 200
+  },
+  {
+    "request": "GET /v1/balance_transactions/:id",
+    "path": "/v1/balance_transactions/<txn-1>",
+    "stripeAccount": "<acct-1>",
+    "idempotencyKey": null,
+    "params": {},
+    "status": 200
+  },
+  {
+    "request": "POST /v1/customers",
+    "path": "/v1/customers",
+    "stripeAccount": "<acct-1>",
+    "idempotencyKey": "creator-<id-3>-buyer-customer",
+    "params": {
+      "name": "Eggflame",
+      "email": "billing@eggflame.test",
+      "metadata": {
+        "role": "platform_buyer"
+      }
+    },
+    "status": 200
+  },
+  {
+    "request": "POST /v1/invoices",
+    "path": "/v1/invoices",
+    "stripeAccount": "<acct-1>",
+    "idempotencyKey": "payout-<id-1>-invoice",
+    "params": {
+      "customer": "<cus-1>",
+      "currency": "eur",
+      "collection_method": "send_invoice",
+      "days_until_due": "30",
+      "auto_advance": "false",
+      "pending_invoice_items_behavior": "exclude",
+      "footer": "Self-billing. Invoice issued by the customer on behalf of the supplier.",
+      "issuer": {
+        "type": "self"
+      },
+      "metadata": {
+        "payout_id": "<id-1>",
+        "campaign_id": "<id-2>",
+        "creator_id": "<id-3>",
+        "vat_treatment": "none"
+      }
+    },
+    "status": 200
+  },
+  {
+    "request": "POST /v1/invoiceitems",
+    "path": "/v1/invoiceitems",
+    "stripeAccount": "<acct-1>",
+    "idempotencyKey": "payout-<id-1>-invoice-item",
+    "params": {
+      "customer": "<cus-1>",
+      "invoice": "<in-2>",
+      "currency": "eur",
+      "amount": "50000",
+      "description": "[Seed Campaign <seed>] Line item 1"
+    },
+    "status": 200
+  },
+  {
+    "request": "POST /v1/invoices/:id/finalize",
+    "path": "/v1/invoices/<in-2>/finalize",
+    "stripeAccount": "<acct-1>",
+    "idempotencyKey": "payout-<id-1>-invoice-finalize",
+    "params": {},
+    "status": 200
+  },
+  {
+    "request": "POST /v1/invoices/:id/pay",
+    "path": "/v1/invoices/<in-2>/pay",
+    "stripeAccount": "<acct-1>",
+    "idempotencyKey": "payout-<id-1>-invoice-pay",
+    "params": {
+      "paid_out_of_band": "true"
+    },
+    "status": 200
+  },
+  {
+    "request": "POST /v1/transfers/:id",
+    "path": "/v1/transfers/<tr-1>",
+    "stripeAccount": null,
+    "idempotencyKey": "stripe-node-retry-<uuid>",
+    "params": {
+      "metadata": {
+        "self_billed_invoice_id": "<in-2>",
+        "self_billed_invoice_account": "<acct-1>"
+      }
+    },
+    "status": 200
+  }
+]

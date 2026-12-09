@@ -1,0 +1,36 @@
+{
+  "status": 200,
+  "body": {
+    "id": "<id-1>",
+    "name": "Golden Campaign",
+    "status": "completed",
+    "brand": {
+      "id": "<id-2>",
+      "name": "Golden Brand"
+    },
+    "currency": "EUR",
+    "brief": "Golden brief",
+    "createdAt": "<time>",
+    "activatedAt": "<time>",
+    "completedAt": "<time>",
+    "deliverables": [
+      {
+        "id": "<id-3>",
+        "campaign": {
+          "id": "<id-1>",
+          "name": "Golden Campaign"
+        },
+        "creator": {
+          "id": "<id-4>",
+          "name": "Golden Creator"
+        },
+        "channel": null,
+        "brief": "Line item 1",
+        "status": "approved",
+        "publishedUrl": null,
+        "trackedLinkUrl": null,
+        "clicks": null
+      }
+    ]
+  }
+}
