@@ -120,6 +120,19 @@ describe("repository documentation integrity", () => {
     expect(brokenPaths).toEqual([]);
   });
 
+  it("keeps the housekeeping skill free of repo paths and commands, so it works when copied to another repo", () => {
+    const skill = readFileSync(
+      path.join(ROOT, ".agents/skills/housekeeping/SKILL.md"),
+      "utf8",
+    );
+    const repoOnly = [...skill.matchAll(/`[^`\n]*(?:\/|pnpm )[^`\n]*`/g)].map(
+      (match) =>
+        `housekeeping/SKILL.md: ${match[0]} only exists in this repo. Name it in AGENTS.md or a repo skill, and ask the question without it.`,
+    );
+
+    expect(repoOnly).toEqual([]);
+  });
+
   it("names only pnpm scripts that exist", () => {
     const scripts = ["package.json", "services/redirect/package.json"].flatMap(
       (rel) =>
