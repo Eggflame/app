@@ -53,6 +53,8 @@ jobs:
               run: |
                   [[ $GITHUB_SHA == "$SHA" ]] || { echo "::error::The branch moved to $GITHUB_SHA after the run asked for $SHA. Run the command again."; exit 1; }
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
             - uses: ./.github/actions/setup-pnpm
             - run: pnpm install --frozen-lockfile
             - run: pnpm db:generate
@@ -101,6 +103,8 @@ jobs:
               run: |
                   [[ $GITHUB_SHA == "$SHA" ]] || { echo "::error::The branch moved to $GITHUB_SHA after the run asked for $SHA. Run the command again."; exit 1; }
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
             - uses: ./.github/actions/e2e-shard
               with:
                   shard: ${{ matrix.shard }}
@@ -119,6 +123,8 @@ jobs:
               run: |
                   [[ $GITHUB_SHA == "$SHA" ]] || { echo "::error::The branch moved to $GITHUB_SHA after the run asked for $SHA. Run the command again."; exit 1; }
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
             - uses: ./.github/actions/setup-pnpm
             - run: pnpm install --frozen-lockfile
             - run: pnpm db:generate

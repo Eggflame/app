@@ -44,6 +44,7 @@ jobs:
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
               with:
+                  persist-credentials: false
                   fetch-depth: 2
             - id: paths
               env:
@@ -117,6 +118,7 @@ jobs:
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
               with:
+                  persist-credentials: false
                   fetch-depth: 2
             - uses: ./.github/actions/setup-pnpm
             - run: pnpm install --frozen-lockfile
@@ -149,6 +151,8 @@ jobs:
             artifact: ${{ steps.pack.outputs.artifact }}
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
             - uses: ./.github/actions/setup-pnpm
             - uses: ./.github/actions/next-cache
             - name: Pull the base image while the app builds
@@ -197,6 +201,7 @@ jobs:
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
               with:
+                  persist-credentials: false
                   fetch-depth: 2
             - uses: ./.github/actions/e2e-shard
               with:
@@ -224,6 +229,7 @@ jobs:
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
               with:
+                  persist-credentials: false
                   fetch-depth: 2
             - uses: ./.github/actions/e2e-shard
               with:
@@ -241,6 +247,7 @@ jobs:
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
               with:
+                  persist-credentials: false
                   sparse-checkout: pnpm-lock.yaml
                   sparse-checkout-cone-mode: false
             - id: playwright
@@ -253,8 +260,10 @@ jobs:
                   pattern: blob-report-*
                   path: blob-report
                   merge-multiple: true
-            - run: npx --yes playwright@${{ steps.playwright.outputs.version }} merge-reports --reporter html ./blob-report
+            - run: npx --yes "playwright@$VERSION" merge-reports --reporter html ./blob-report
               if: ${{ hashFiles('blob-report/**') != '' }}
+              env:
+                  VERSION: ${{ steps.playwright.outputs.version }}
             - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
               if: ${{ hashFiles('blob-report/**') != '' }}
               with:
@@ -286,6 +295,8 @@ jobs:
                 working-directory: services/redirect
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
             - uses: ./.github/actions/setup-pnpm
             - run: pnpm install --frozen-lockfile
             - run: pnpm lint
@@ -307,6 +318,8 @@ jobs:
             artifact: ${{ steps.find.outputs.artifact }}
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
             - name: Find the image the merge queue or a pull request built for this tree
               id: find
               env:
@@ -345,6 +358,8 @@ jobs:
             REGION: europe-west1
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
             - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
               with:
                   project_id: ${{ env.PROJECT_ID }}
@@ -450,6 +465,8 @@ jobs:
             REGION: europe-west1
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
             - run: .github/scripts/drill.sh unhealthy
               env:
                   DRILL: ${{ inputs.drill }}
@@ -479,6 +496,8 @@ jobs:
                 shard: [1, 2, 3, 4]
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
             - uses: ./.github/actions/e2e-shard
               with:
                   shard: ${{ matrix.shard }}
@@ -503,6 +522,8 @@ jobs:
             REGION: europe-west1
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
             - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
               with:
                   project_id: ${{ env.PROJECT_ID }}
@@ -546,6 +567,8 @@ jobs:
             actions: write
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
             - id: pnpm
               uses: ./.github/actions/setup-pnpm
             - run: pnpm install --frozen-lockfile
@@ -617,6 +640,8 @@ jobs:
                 language: [actions, javascript-typescript]
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
             - uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
               with:
                   languages: ${{ matrix.language }}

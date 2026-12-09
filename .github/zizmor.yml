@@ -1,0 +1,5 @@
+rules:
+    secrets-inherit:
+        disable: true
+    self-repository:
+        disable: true

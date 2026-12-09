@@ -24,6 +24,8 @@ updates:
       directory: /
       schedule:
           interval: monthly
+      cooldown:
+          default-days: 7
       groups:
           actions:
               patterns:
@@ -35,6 +37,8 @@ updates:
           - /services/redirect
       schedule:
           interval: weekly
+      cooldown:
+          default-days: 7
       groups:
           node-image:
               patterns:
