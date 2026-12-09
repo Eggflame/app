@@ -44,6 +44,7 @@ runs:
           run: pnpm db:generate
         - uses: ./.github/actions/e2e-tools
         - name: Start loading the app image
+          id: load
           if: inputs.image != ''
           shell: bash
           env:
@@ -103,7 +104,7 @@ runs:
               fi
         - name: Wait for the app image
           id: image
-          if: ${{ !cancelled() && inputs.image != '' }}
+          if: ${{ !cancelled() && steps.load.outcome == 'success' }}
           shell: bash
           run: |
               while [[ ! -s $RUNNER_TEMP/app-image.status ]]; do sleep 1; done
@@ -114,6 +115,7 @@ runs:
           shell: bash
           env:
               IMAGE: ${{ inputs.image }}
+              SMOKE_FAKE_PORT: "3199"
           run: |
               set -euo pipefail
               mongod=$(node -e "require('mongodb-memory-server').MongoBinary.getPath().then(console.log)")
