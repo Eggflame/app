@@ -29,11 +29,9 @@ async function main() {
   logger.info("Payout line item unique index is in place");
 }
 
-main()
+void main()
   .catch((error) => {
     logger.error({ error }, "Creating the payout line item index failed");
     process.exitCode = 1;
   })
-  .finally(async () => {
-    await db.$disconnect();
-  });
+  .then(() => db.$disconnect());

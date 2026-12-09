@@ -76,7 +76,7 @@ export function BrandBillingForm({
   const countryValue = form.watch("billingAddress.country");
   const taxRequired = isEuTaxCountry(countryValue);
   useEffect(() => {
-    if (countryValue && form.getValues("taxId")) form.trigger("taxId");
+    if (countryValue && form.getValues("taxId")) void form.trigger("taxId");
   }, [countryValue, form]);
 
   async function onSubmit(values: BrandBillingInfoInput) {

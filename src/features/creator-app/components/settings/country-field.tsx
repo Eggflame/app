@@ -44,7 +44,7 @@ export function CountryField({
     setError(undefined);
     if (parsed.data.country === country) return;
     setCountry(parsed.data.country);
-    whenSucceeded(executeAsync(parsed.data), () =>
+    void whenSucceeded(executeAsync(parsed.data), () =>
       toast.success("Country saved"),
     );
   };

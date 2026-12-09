@@ -168,11 +168,9 @@ async function main() {
   }
 }
 
-main()
+void main()
   .catch((error) => {
     logger.error({ error }, "Reference check failed");
     process.exitCode = 1;
   })
-  .finally(async () => {
-    await db.$disconnect();
-  });
+  .then(() => db.$disconnect());

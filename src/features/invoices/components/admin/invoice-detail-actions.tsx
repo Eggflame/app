@@ -126,12 +126,14 @@ export function InvoiceDetailActions({
               disabled={voidInv.isPending}
               onClick={(e) => {
                 e.preventDefault();
-                whenSucceeded(voidInv.executeAsync({ invoiceId }), (data) =>
-                  toast.success(
-                    data?.reverted
-                      ? "Invoice voided, campaign back in draft"
-                      : "Invoice voided",
-                  ),
+                void whenSucceeded(
+                  voidInv.executeAsync({ invoiceId }),
+                  (data) =>
+                    toast.success(
+                      data?.reverted
+                        ? "Invoice voided, campaign back in draft"
+                        : "Invoice voided",
+                    ),
                 );
               }}
             >

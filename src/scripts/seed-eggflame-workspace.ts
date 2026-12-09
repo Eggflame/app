@@ -88,7 +88,7 @@ async function seedEggflameWorkspace() {
   return organization;
 }
 
-(async () => {
+void (async () => {
   try {
     await seedEggflameWorkspace();
   } catch (error) {

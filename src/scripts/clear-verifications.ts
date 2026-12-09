@@ -27,11 +27,9 @@ async function clear() {
   );
 }
 
-clear()
+void clear()
   .catch((error) => {
     logger.error({ error }, "Clearing verification rows failed");
     process.exitCode = 1;
   })
-  .finally(async () => {
-    await db.$disconnect();
-  });
+  .then(() => db.$disconnect());

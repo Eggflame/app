@@ -97,11 +97,9 @@ async function main() {
   logger.info({ invoiceId: row.id }, "Invoice row resynced");
 }
 
-main()
+void main()
   .catch((error) => {
     logger.error({ error }, "Invoice resync failed");
     process.exitCode = 1;
   })
-  .finally(async () => {
-    await db.$disconnect();
-  });
+  .then(() => db.$disconnect());

@@ -39,6 +39,7 @@ function Input({
         className,
       )}
     >
+      {/* biome-ignore lint/nursery/noMisusedPromises: React 19 ReactNode includes a Promise, but this prop is never one */}
       {startAdornment ? (
         <div className="flex select-none items-center pl-2.5 pr-1.5 text-sm text-muted-foreground border-r border-input/60">
           {startAdornment}

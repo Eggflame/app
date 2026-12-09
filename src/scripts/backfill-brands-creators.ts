@@ -265,7 +265,7 @@ async function backfill() {
   logger.info({ lineItemsRepointed }, "Line items repointed");
 }
 
-(async () => {
+void (async () => {
   try {
     await backfill();
     process.exit(0);

@@ -148,7 +148,7 @@ export function BrandOverviewForm({
   const countryValue = form.watch("country");
   const taxRequired = isEuTaxCountry(countryValue);
   useEffect(() => {
-    if (countryValue && form.getValues("taxId")) form.trigger("taxId");
+    if (countryValue && form.getValues("taxId")) void form.trigger("taxId");
   }, [countryValue, form]);
 
   const { handleSubmit, formShellProps } = useEditFormShell({

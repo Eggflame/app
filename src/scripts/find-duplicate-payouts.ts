@@ -34,11 +34,9 @@ async function main() {
   if (reports.length > 0) process.exitCode = 1;
 }
 
-main()
+void main()
   .catch((error) => {
     logger.error({ error }, "Duplicate payout check failed");
     process.exitCode = 1;
   })
-  .finally(async () => {
-    await db.$disconnect();
-  });
+  .then(() => db.$disconnect());

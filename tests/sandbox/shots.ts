@@ -191,6 +191,7 @@ if (!out || !path.isAbsolute(out) || routes.length === 0) {
 }
 
 main(out)
+  // biome-ignore lint/nursery/noMisusedPromises: finally waits for the promise stop() returns
   .finally(() => (values.stop ? stop() : undefined))
   .then((problems) => {
     if (problems.length === 0) return;

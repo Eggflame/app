@@ -215,12 +215,15 @@ const main = async () => {
   await markReady();
   log(`ready in ${Math.round((Date.now() - startedAt) / 1000)} s`);
 
-  setInterval(async () => {
-    if (rebuilding) return;
+  const stopWhenIdle = async () => {
+    if (rebuilding !== undefined) return;
     const lastUse = Math.max(lastOutputAt, await lastActivityAt());
     if (Date.now() - lastUse < IDLE_MS) return;
     log("idle, stopping");
     void shutdown(0);
+  };
+  setInterval(() => {
+    void stopWhenIdle();
   }, 30_000).unref();
 };
 
@@ -235,7 +238,7 @@ process.on("SIGUSR2", () => {
   if (MODE !== "build" || generation === 0 || shuttingDown) return;
   log("rebuild requested");
   rebuildRequested = true;
-  if (rebuilding) return;
+  if (rebuilding !== undefined) return;
   rebuilding = rebuildWhileRequested()
     .catch(async (error) => {
       console.error("[sandbox] rebuild failed", error);

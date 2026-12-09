@@ -46,7 +46,7 @@ async function createAdminUser({
   });
 }
 
-(async () => {
+void (async () => {
   logger.info("Creating admin user");
   try {
     await createAdminUser({

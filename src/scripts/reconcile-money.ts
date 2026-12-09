@@ -11,7 +11,7 @@ import { db } from "@/lib/prisma";
  *   pnpm script:reconcile-money [--campaign <id>] [--json] [--confirm-live]
  */
 
-runReconciler({
+void runReconciler({
   argv: process.argv.slice(2),
   env: process.env,
   write: (line) => console.log(line),
@@ -23,6 +23,4 @@ runReconciler({
     console.error(error);
     process.exitCode = 2;
   })
-  .finally(async () => {
-    await db.$disconnect();
-  });
+  .then(() => db.$disconnect());

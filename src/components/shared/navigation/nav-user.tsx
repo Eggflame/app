@@ -184,7 +184,7 @@ export function NavUser({ children }: { children?: ReactNode }) {
             <AlertDialogAction
               onClick={(e) => {
                 e.preventDefault();
-                handleLogout();
+                void handleLogout();
               }}
             >
               Log out

@@ -181,7 +181,7 @@ export function PostUrlForm({
       onSubmit={(event) => {
         event.preventDefault();
         if (!canSubmit) return;
-        whenSucceeded(
+        void whenSucceeded(
           save.executeAsync({
             deliverableId,
             publishedUrl: trimmed,

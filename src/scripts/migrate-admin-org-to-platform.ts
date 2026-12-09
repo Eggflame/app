@@ -82,7 +82,7 @@ async function migrate() {
   }
 }
 
-(async () => {
+void (async () => {
   try {
     await migrate();
     process.exit(0);

@@ -85,7 +85,7 @@ export function BrandCreatePage() {
   });
   const countryValue = form.watch("billingAddress.country");
   useEffect(() => {
-    if (countryValue && form.getValues("taxId")) form.trigger("taxId");
+    if (countryValue && form.getValues("taxId")) void form.trigger("taxId");
   }, [countryValue, form]);
 
   const hasSubmittedRef = React.useRef(false);

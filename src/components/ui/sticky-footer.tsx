@@ -79,6 +79,7 @@ export function StickyFooterStatus({
       {message && blocking ? (
         <WarningIcon className="size-4 shrink-0 text-warning" aria-hidden />
       ) : null}
+      {/* biome-ignore lint/nursery/noMisusedPromises: React 19 ReactNode includes a Promise, but this prop is never one */}
       {message ? <span>{message}</span> : null}
     </div>
   );

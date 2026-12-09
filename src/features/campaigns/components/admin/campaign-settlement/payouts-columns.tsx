@@ -308,8 +308,9 @@ function PayoutRowMenu({
           description={`This transfers ${amountLabel} to ${row.creatorName} via Stripe. This action cannot be undone.`}
           confirmLabel="Release now"
           onConfirm={() => {
-            whenSucceeded(release.executeAsync({ payoutId: payout.id }), () =>
-              toast.success(`Released payout to ${row.creatorName}`),
+            void whenSucceeded(
+              release.executeAsync({ payoutId: payout.id }),
+              () => toast.success(`Released payout to ${row.creatorName}`),
             );
             setConfirming(false);
           }}

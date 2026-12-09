@@ -23,11 +23,9 @@ async function main() {
   await resyncCreators({ dryRun });
 }
 
-main()
+void main()
   .catch((error) => {
     logger.error({ error }, "Creator resync failed");
     process.exitCode = 1;
   })
-  .finally(async () => {
-    await db.$disconnect();
-  });
+  .then(() => db.$disconnect());

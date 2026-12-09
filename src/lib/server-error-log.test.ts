@@ -26,10 +26,10 @@ const nextTick = () => new Promise((done) => setImmediate(done));
 describe("logRequestError", () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it("logs one error entry with the error, request and route", () => {
+  it("logs one error entry with the error, request and route", async () => {
     const error = Object.assign(new Error("boom"), { digest: "123" });
 
-    logRequestError(error, request, context);
+    await logRequestError(error, request, context);
 
     expect(logger.error).toHaveBeenCalledTimes(1);
     expect(logger.error).toHaveBeenCalledWith(
@@ -49,8 +49,8 @@ describe("logRequestError", () => {
     );
   });
 
-  it("wraps a thrown value that is not an Error", () => {
-    logRequestError("plain string", request, context);
+  it("wraps a thrown value that is not an Error", async () => {
+    await logRequestError("plain string", request, context);
 
     const [fields, message] = vi.mocked(logger.error).mock.calls[0];
     expect(message).toBe("plain string");
@@ -95,7 +95,7 @@ describe("routeConsoleToLogger", () => {
     const error = new Error("boom");
 
     console.error("⨯", error);
-    logRequestError(error, request, context);
+    await logRequestError(error, request, context);
     await nextTick();
 
     expect(logger.error).toHaveBeenCalledTimes(1);

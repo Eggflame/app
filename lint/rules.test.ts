@@ -22,6 +22,9 @@ const LIMIT = "This list has no limit";
 const ROUTE = "A route file only fetches and computes";
 const UNUSED = "error lint/correctness/noUnusedFunctionParameters";
 const MARKER = "asCents marks only a field read";
+const FLOATING = "error lint/nursery/noFloatingPromises";
+const MISUSED = "error lint/nursery/noMisusedPromises";
+const SDK = "Nobody waits for this database or Stripe call";
 
 const FIXTURES: Record<string, string> = {
   "src/features/demo/loop-bad.ts": `
@@ -104,6 +107,55 @@ export const indexed = asCents(row?.lines[0]?.amount);
   "src/features/demo/marker.test.ts": `
 import { asCents } from "@/lib/money";
 export const literal = asCents(10_000);
+`,
+  "src/features/demo/promise-bad.ts": `
+declare function charge(): Promise<string>;
+declare function mirror(id: string): Promise<void>;
+export async function settle() {
+  charge();
+  charge().then(mirror);
+  if (charge()) return;
+  [1, 2].forEach(async () => {
+    await charge();
+  });
+}
+`,
+  "src/features/demo/promise-good.ts": `
+declare function charge(): Promise<string>;
+declare function mirror(id: string): Promise<void>;
+export async function settle() {
+  await mirror(await charge());
+  void charge();
+  await Promise.all([1, 2].map(() => charge()));
+  return charge().then(mirror);
+}
+`,
+  "src/features/demo/sdk-bad.ts": `
+import { db } from "@/lib/prisma";
+import { stripe } from "@/lib/stripe";
+export async function settle(id: string) {
+  stripe.transfers.create({ amount: 1, currency: "eur", destination: id }, { idempotencyKey: id });
+  db.payout.update({ where: { id }, data: {} });
+  db.payout.findMany({ take: 1 }).then(console.log);
+  await db.$transaction(async (tx) => {
+    tx.payout.update({ where: { id }, data: {} });
+  });
+}
+`,
+  "src/features/demo/sdk-good.ts": `
+import { db } from "@/lib/prisma";
+import { stripe } from "@/lib/stripe";
+export async function settle(id: string) {
+  await stripe.transfers.create({ amount: 1, currency: "eur", destination: id }, { idempotencyKey: id });
+  void db.payout.update({ where: { id }, data: {} });
+  const pending = db.payout.findMany({ take: 1 });
+  await db.$transaction(async (tx) => {
+    await tx.payout.update({ where: { id }, data: {} });
+  });
+  dbLabel.trim();
+  return pending;
+}
+declare const dbLabel: string;
 `,
   "src/features/demo/unused-bad.ts": `
 export function label(name: string, locale: string) {
@@ -257,5 +309,45 @@ describe("cents-marker-reads-a-field", () => {
   it("passes a field read, a fallback outside the marker, and a test file", () => {
     expect(count("src/features/demo/marker-good.ts", MARKER)).toBe(0);
     expect(count("src/features/demo/marker.test.ts", MARKER)).toBe(0);
+  });
+});
+
+describe("promises", () => {
+  it("fails lint on a promise nobody awaits and on a promise used as a value", () => {
+    expect(count("src/features/demo/promise-bad.ts", FLOATING)).toBe(2);
+    expect(count("src/features/demo/promise-bad.ts", MISUSED)).toBe(2);
+  });
+
+  it("passes an awaited, returned or voided promise", () => {
+    expect(count("src/features/demo/promise-good.ts", FLOATING)).toBe(0);
+    expect(count("src/features/demo/promise-good.ts", MISUSED)).toBe(0);
+  });
+});
+
+describe("no-floating-sdk-call", () => {
+  it("flags a database or Stripe call that nobody awaits", () => {
+    expect(count("src/features/demo/sdk-bad.ts", SDK)).toBe(4);
+  });
+
+  it("passes an awaited, voided, stored or returned call", () => {
+    expect(count("src/features/demo/sdk-good.ts", SDK)).toBe(0);
+  });
+});
+
+describe("biome.json", () => {
+  it("names the schema of the installed Biome version", () => {
+    const { version } = JSON.parse(
+      readFileSync(
+        join(ROOT, "node_modules", "@biomejs", "biome", "package.json"),
+        "utf8",
+      ),
+    ) as { version: string };
+    const { $schema } = JSON.parse(
+      readFileSync(join(ROOT, "biome.json"), "utf8"),
+    ) as { $schema: string };
+    expect(
+      $schema,
+      "Run pnpm exec biome migrate --write to move biome.json to the installed Biome version.",
+    ).toBe(`https://biomejs.dev/schemas/${version}/schema.json`);
   });
 });

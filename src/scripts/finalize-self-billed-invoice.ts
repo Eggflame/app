@@ -72,11 +72,9 @@ async function main() {
   );
 }
 
-main()
+void main()
   .catch((error) => {
     logger.error({ error }, "Self-billed invoice finalization failed");
     process.exitCode = 1;
   })
-  .finally(async () => {
-    await db.$disconnect();
-  });
+  .then(() => db.$disconnect());

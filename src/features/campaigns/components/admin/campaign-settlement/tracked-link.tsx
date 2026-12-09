@@ -176,7 +176,7 @@ export function TrackedLink({
               setDraftError(message);
               return;
             }
-            whenSucceeded(
+            void whenSucceeded(
               create.executeAsync({ deliverableId, destinationUrl: trimmed }),
               () => toast.success("Short link minted"),
             );
@@ -295,7 +295,7 @@ export function TrackedLink({
             }}
             onConfirm={() => {
               if (pendingDestination === null) return;
-              whenSucceeded(
+              void whenSucceeded(
                 edit.executeAsync({
                   deliverableId,
                   destinationUrl: pendingDestination,
@@ -336,8 +336,9 @@ export function TrackedLink({
                   disabled={remove.isPending}
                   onClick={(e) => {
                     e.preventDefault();
-                    whenSucceeded(remove.executeAsync({ deliverableId }), () =>
-                      toast.success("Short link deleted"),
+                    void whenSucceeded(
+                      remove.executeAsync({ deliverableId }),
+                      () => toast.success("Short link deleted"),
                     );
                   }}
                 >

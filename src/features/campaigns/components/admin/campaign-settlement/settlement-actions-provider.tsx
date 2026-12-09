@@ -95,7 +95,7 @@ export function SettlementActionsProvider({
           requestConfirm(
             approveDeliverablesConfirm(deliverableIds.length, autoRelease),
             () => {
-              whenSucceeded(
+              void whenSucceeded(
                 bulkApprove.executeAsync({ deliverableIds }),
                 approveDeliverableToasts.report,
               );
@@ -104,15 +104,18 @@ export function SettlementActionsProvider({
           ),
         approveOne: ({ deliverableId, creatorName }) => {
           creatorNames.current.set(deliverableId, creatorName);
-          whenSucceeded(approve.executeAsync({ deliverableId }), (data) => {
-            if (!data) return;
-            approvedToast({
-              deliverableId,
-              creatorName: creatorNames.current.get(deliverableId) ?? "",
-              approvedAt: data.approvedAt,
-              transferFired: data.transferFired,
-            });
-          });
+          void whenSucceeded(
+            approve.executeAsync({ deliverableId }),
+            (data) => {
+              if (!data) return;
+              approvedToast({
+                deliverableId,
+                creatorName: creatorNames.current.get(deliverableId) ?? "",
+                approvedAt: data.approvedAt,
+                transferFired: data.transferFired,
+              });
+            },
+          );
         },
         approvePending: bulkApprove.isPending,
         approvingIds,
@@ -120,7 +123,7 @@ export function SettlementActionsProvider({
           requestConfirm(
             releasePayoutsConfirm(payoutIds.length, sumLabel, creatorNames),
             () => {
-              whenSucceeded(
+              void whenSucceeded(
                 bulkRelease.executeAsync({ payoutIds }),
                 releasePayoutToasts.report,
               );

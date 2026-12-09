@@ -95,11 +95,9 @@ async function main() {
   logger.info({ payoutId, transferId }, "Transfer linked to payout");
 }
 
-main()
+void main()
   .catch((error) => {
     logger.error({ error }, "Transfer link failed");
     process.exitCode = 1;
   })
-  .finally(async () => {
-    await db.$disconnect();
-  });
+  .then(() => db.$disconnect());

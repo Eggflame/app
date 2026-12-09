@@ -1,0 +1,6 @@
+language js
+
+JsExpressionStatement(expression=JsCallExpression(callee=$callee)) as $statement where {
+  $callee <: r"(?s)(?:db|tx|stripe)\s*\??\.\s*\$?\w+.*",
+  register_diagnostic(span=$statement, message="Nobody waits for this database or Stripe call, so its error is lost and the next line can run before it ends. Write await, return it, or write void when you mean to let it run.")
+}

@@ -139,7 +139,7 @@ export function NotificationBellPopover({ items, unreadCount }: Props) {
                         href={href}
                         onClick={(e) => {
                           e.preventDefault();
-                          handleClick(n);
+                          void handleClick(n);
                         }}
                         className="block"
                       >

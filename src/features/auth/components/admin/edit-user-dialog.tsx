@@ -82,7 +82,7 @@ export function EditUserDialog({
   );
 
   function onSubmit(values: FormValues) {
-    whenSucceeded(updateUser(values), () => toast.success("User updated"));
+    void whenSucceeded(updateUser(values), () => toast.success("User updated"));
   }
 
   if (!user) return null;

@@ -226,8 +226,9 @@ export function DeliverableDetail({
         disabled={retry.isPending}
         onClick={() => {
           if (row.payout)
-            whenSucceeded(retry.executeAsync({ payoutId: row.payout.id }), () =>
-              toast.success("Self-billed invoice issued"),
+            void whenSucceeded(
+              retry.executeAsync({ payoutId: row.payout.id }),
+              () => toast.success("Self-billed invoice issued"),
             );
         }}
       >
@@ -416,7 +417,7 @@ export function DeliverableDetail({
           description={`The invoice is paid and ${row.creatorName} is on auto-payout, so approving transfers the payout immediately. This can't be undone once the transfer fires.`}
           confirmLabel="Approve & release"
           onConfirm={() => {
-            runApprove();
+            void runApprove();
             setConfirming(null);
           }}
           isPending={approve.isPending}
@@ -433,7 +434,7 @@ export function DeliverableDetail({
           confirmLabel="Release now"
           onConfirm={() => {
             if (row.payout)
-              whenSucceeded(
+              void whenSucceeded(
                 release.executeAsync({ payoutId: row.payout.id }),
                 () => toast.success(`Released payout to ${row.creatorName}`),
               );

@@ -197,7 +197,7 @@ export function EditCampaignForm({
 
   function onSubmit(values: FormValues) {
     const { id, brandId, targetDate, ...data } = values;
-    whenSucceeded(
+    void whenSucceeded(
       executeAsync({
         id,
         brandId,

@@ -254,7 +254,7 @@ export function CampaignHeaderActions({
               onClick={(e) => {
                 e.preventDefault();
                 if (invoice)
-                  whenSucceeded(
+                  void whenSucceeded(
                     voidInvoice.executeAsync({ invoiceId: invoice.id }),
                     () =>
                       toast.success("Invoice voided, campaign back in draft"),
@@ -289,7 +289,7 @@ export function CampaignHeaderActions({
               disabled={cancelCampaign.isPending}
               onClick={(e) => {
                 e.preventDefault();
-                whenSucceeded(
+                void whenSucceeded(
                   cancelCampaign.executeAsync({
                     campaignId,
                     newStatus: "cancelled",

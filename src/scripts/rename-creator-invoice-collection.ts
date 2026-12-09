@@ -77,11 +77,9 @@ async function migrate() {
   logger.info("Migration complete");
 }
 
-migrate()
+void migrate()
   .catch((error) => {
     logger.error({ error }, "Migration failed");
     process.exitCode = 1;
   })
-  .finally(async () => {
-    await db.$disconnect();
-  });
+  .then(() => db.$disconnect());
