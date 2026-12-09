@@ -95,6 +95,31 @@ Each test calls the real server actions, database code and webhook route handler
 
 A money invariant gets a `describe` named `invariant: <the rule>`, so a reader finds each rule's proof by name. Assert outcomes: the rows in the database, the requests Stripe received and the records it holds, never which functions were called.
 
+## Golden tests
+
+A golden is a committed file that holds an output other people or systems depend on. The test renders the output, makes ids, keys and times stable, and compares it with the file. A change to the output fails the run, and the diff shows what changed. Goldens live in [`tests/integration/golden/goldens/`](../../tests/integration/golden/goldens), one file per output, and the tests in [`tests/integration/golden/`](../../tests/integration/golden) run on the integration tier.
+
+Goldens exist only for outputs that are contracts:
+
+| Golden | Test |
+| --- | --- |
+| `api-*.json`: the OpenAPI document and the response of each public API endpoint for a seeded released payout | `public-api.integration.test.ts` |
+| `email-*.html`, `.txt`, `.json`: each email as Better Auth sends it, its plain text, its subject and reply-to | `emails.integration.test.ts` |
+| `self-billed-invoice-*.json`: the self-billed invoice document per VAT treatment (`none`, `nl_vat`, `reverse_charge`), as the requests and the invoice Stripe holds | `self-billed-invoices.integration.test.ts` |
+| `stripe-*.json`: every request that releasing a payout, issuing the campaign invoice and voiding it send to the fake Stripe, with the idempotency key and the `Stripe-Account` header | `stripe-requests.integration.test.ts` |
+
+Never snapshot a component tree or page markup. Never put real data in a golden: seed with the helpers in `tests/helpers/seed.ts` and name seeded records plainly.
+
+[`golden.ts`](../../tests/integration/golden/golden.ts) makes an output stable. Stripe ids, Mongo ids, invoice numbers and the random suffix of seeded names become placeholders such as `<cus-1>` and `<id-2>`, numbered by first appearance, so a golden still shows which request used which id. Times become `<time>`, and random SDK idempotency keys become `stripe-node-retry-<uuid>`. Fix any other value that changes between runs in the test, not by loosening the check: pin the clock with `vi.useFakeTimers({ toFake: ["Date"] })`, or add the pattern to `golden.ts`.
+
+CI never writes a golden. With `CI=true`, Vitest fails on a missing golden and on a changed one, and does not write either. Locally a missing golden is written on the first run and a changed one fails.
+
+To change a golden on purpose:
+
+1. Change the code and run `pnpm test:integration tests/integration/golden`. The failure shows the diff.
+2. Read the diff. When every line is intended, run `pnpm test:integration tests/integration/golden -u`.
+3. Commit the golden files with the change. The PR diff of a golden is the review of the new contract. For a change to how money moves, also update the file in `docs/domain/`.
+
 ## Mutation testing
 
 Stryker changes the source in small ways, one mutant at a time, and runs the Vitest tests that cover it. A mutant that no test fails on is a bug the suite would miss. It runs the unit and the integration tests ([`vitest.mutation.config.ts`](../../vitest.mutation.config.ts)), not the Playwright suite.
