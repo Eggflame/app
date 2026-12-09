@@ -12,23 +12,17 @@ import {
   seedPayoutScenario,
 } from "../../helpers/seed";
 import { captureLogs } from "../logs";
+import { createdIdFromRedirect } from "../redirect";
 import { fake } from "../stripe";
 import { invitationLinks } from "../team/scenario";
 
 const EMAIL = "jo@devletters.io";
 
 async function addCreator(email: string) {
-  try {
-    return {
-      organizationId: null,
-      result: await adminAddCreatorAction({ email }),
-    };
-  } catch (error) {
-    const digest = (error as { digest?: string }).digest ?? "";
-    const match = /;\/admin\/creators\/([0-9a-f]{24});/.exec(digest);
-    if (!match) throw error;
-    return { organizationId: match[1], result: undefined };
-  }
+  const { id, result } = await createdIdFromRedirect("/admin/creators", () =>
+    adminAddCreatorAction({ email }),
+  );
+  return { organizationId: id, result };
 }
 
 async function channelsOf(creatorId: string) {

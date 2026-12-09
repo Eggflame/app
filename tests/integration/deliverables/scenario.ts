@@ -13,8 +13,7 @@ export const MISSING_ID = "65a0c0ffee0000000000beef";
 
 export const ARCHIVED_AT = new Date("2026-03-01T00:00:00.000Z");
 
-export const LOCKED_MESSAGE =
-  "This campaign is cancelled or archived. Only the internal notes can be edited.";
+export { LOCKED_CAMPAIGN_MESSAGE as LOCKED_MESSAGE } from "@/features/campaigns/lock";
 
 export interface CampaignWithDeliverablesOptions {
   count?: number;

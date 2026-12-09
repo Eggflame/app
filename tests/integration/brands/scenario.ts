@@ -1,6 +1,7 @@
 import { adminCreateBrandAction } from "@/features/brands/actions/admin-create-brand";
 import { stripe } from "@/lib/stripe";
 import { prisma } from "../../helpers/db";
+import { createdIdFromRedirect } from "../redirect";
 
 type CreateBrandInput = Parameters<typeof adminCreateBrandAction>[0];
 
@@ -21,15 +22,10 @@ export const BRAND_INPUT = {
 
 /** Runs the create action and returns the organization id it redirected to, or the action result when it did not redirect. */
 export async function createBrand(input: CreateBrandInput = BRAND_INPUT) {
-  try {
-    const result = await adminCreateBrandAction(input);
-    return { organizationId: null, result };
-  } catch (error) {
-    const digest = (error as { digest?: string }).digest ?? "";
-    const match = /;\/admin\/brands\/([0-9a-f]{24});/.exec(digest);
-    if (!match) throw error;
-    return { organizationId: match[1], result: undefined };
-  }
+  const { id, result } = await createdIdFromRedirect("/admin/brands", () =>
+    adminCreateBrandAction(input),
+  );
+  return { organizationId: id, result };
 }
 
 export async function brandOf(organizationId: string) {
