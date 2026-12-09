@@ -1,6 +1,7 @@
 import type Stripe from "stripe";
 import { isStripeError } from "@/lib/action-errors";
 import { logger } from "@/lib/logger";
+import { asCents } from "@/lib/money";
 import { stripe, stripeEpochToDate, stripeInvoiceTaxCents } from "@/lib/stripe";
 
 export type StripeDraftInvoiceSpec = {
@@ -209,8 +210,8 @@ export function extractStripeInvoiceFields(inv: Stripe.Invoice) {
   return {
     stripeInvoiceNumber: inv.number ?? null,
     stripeInvoiceStatus: inv.status ?? null,
-    stripeInvoiceAmountDue: inv.amount_due,
-    stripeInvoiceAmountPaid: inv.amount_paid,
+    stripeInvoiceAmountDue: asCents(inv.amount_due),
+    stripeInvoiceAmountPaid: asCents(inv.amount_paid),
     stripeInvoiceCurrency: inv.currency,
     stripeInvoicePaidAt: stripeEpochToDate(inv.status_transitions?.paid_at),
     stripeInvoiceVoidedAt: stripeEpochToDate(inv.status_transitions?.voided_at),

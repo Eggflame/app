@@ -1,3 +1,5 @@
+import { asCents, type Cents, sumCents } from "./money";
+
 /** Stripe timestamps are Unix seconds; convert to a Date, or null when absent. */
 export function stripeEpochToDate(
   seconds: number | null | undefined,
@@ -7,6 +9,8 @@ export function stripeEpochToDate(
 
 export function stripeInvoiceTaxCents(invoice: {
   total_taxes?: { amount: number }[] | null;
-}): number {
-  return (invoice.total_taxes ?? []).reduce((sum, tax) => sum + tax.amount, 0);
+}): Cents {
+  return sumCents(
+    ...(invoice.total_taxes ?? []).map((tax) => asCents(tax.amount)),
+  );
 }

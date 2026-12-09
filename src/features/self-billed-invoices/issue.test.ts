@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { asCents } from "@/lib/money";
 
 vi.mock("./db", () => ({
   findSelfBilledInvoiceByPayoutId: vi.fn(),
@@ -54,7 +55,7 @@ function baseInput() {
     },
     lineItem: {
       description: "Reel post",
-      amountCents: 50_000,
+      amountCents: asCents(50_000),
       currency: "EUR",
     },
     buyerCustomerId: "cus_buyer_1",
@@ -85,7 +86,11 @@ describe("issueSelfBilledInvoice", () => {
 
     await issueSelfBilledInvoice({
       ...baseInput(),
-      lineItem: { description: "Free post", amountCents: 0, currency: "EUR" },
+      lineItem: {
+        description: "Free post",
+        amountCents: asCents(0),
+        currency: "EUR",
+      },
     });
 
     expect(paySelfBilledInvoiceOutOfBand).not.toHaveBeenCalled();

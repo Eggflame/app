@@ -174,6 +174,7 @@ describe("invariant: a campaign gets one brand invoice", () => {
       lineItems: [{ amount: 100, creatorId: creator.creatorId }],
     });
     await held.arrived;
+    const invoiceRow = await prisma.invoice.findFirstOrThrow();
     await prisma.campaign.updateMany({ data: { status: "cancelled" } });
     held.release();
     const result = await creating;
@@ -185,9 +186,12 @@ describe("invariant: a campaign gets one brand invoice", () => {
     expect(stripeInvoices(customerId)).toEqual([
       expect.objectContaining({ status: "void" }),
     ]);
-    expect(
-      fake.services.requests(STRIPE_ROUTES.voidInvoice)[0]?.path,
-    ).toContain(invoice.id);
+    expect(fake.services.requests(STRIPE_ROUTES.voidInvoice)).toEqual([
+      expect.objectContaining({
+        path: expect.stringContaining(invoice.id),
+        idempotencyKey: `invoice-${invoiceRow.id}-create-and-activate-rollback-void`,
+      }),
+    ]);
     expect(await prisma.campaign.count()).toBe(0);
     expect(await prisma.invoice.count()).toBe(0);
   });

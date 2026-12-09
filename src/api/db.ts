@@ -1,6 +1,7 @@
 import { trackedLinkUrl } from "@/features/deliverables/tracked-link";
 import { deliverableClicks } from "@/features/deliverables/tracked-link-clicks";
 import type { Prisma } from "@/generated/prisma/client";
+import { asCents } from "@/lib/money";
 import { isObjectId } from "@/lib/object-id";
 import { db } from "@/lib/prisma";
 
@@ -269,9 +270,9 @@ const toInvoice = (
   status: invoice.stripeInvoiceStatus ?? "",
   number: invoice.stripeInvoiceNumber,
   currency: invoice.currency,
-  amountDue: invoice.stripeInvoiceAmountDue,
-  amountPaid: invoice.stripeInvoiceAmountPaid,
-  tax: invoice.stripeInvoiceTax,
+  amountDue: asCents(invoice.stripeInvoiceAmountDue),
+  amountPaid: asCents(invoice.stripeInvoiceAmountPaid),
+  tax: asCents(invoice.stripeInvoiceTax),
   hostedUrl: invoice.stripeInvoiceHostedUrl,
   pdfUrl: invoice.stripeInvoicePdf,
   dueDate: invoice.stripeInvoiceDueDate?.toISOString() ?? null,
@@ -336,9 +337,9 @@ const toPayout = (
   status: payout.stripeTransferId
     ? ("released" as const)
     : ("pending" as const),
-  transferAmount: payout.stripeTransferAmount,
+  transferAmount: asCents(payout.stripeTransferAmount),
   transferCurrency: payout.stripeTransferCurrency,
-  landedAmount: payout.creatorCurrencyAmount,
+  landedAmount: asCents(payout.creatorCurrencyAmount),
   landedCurrency: payout.creatorCurrency,
   selfBilledInvoice: payout.selfBilledInvoice
     ? {

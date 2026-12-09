@@ -150,3 +150,11 @@ export function payableStripeInvoices(customerId: string) {
 export function stripeWrites() {
   return fake.services.requests().filter((r) => !r.route.startsWith("GET "));
 }
+
+/** The JSON lines `captureLogs` read, as objects. */
+export function logEntries(read: () => string): Record<string, unknown>[] {
+  return read()
+    .split("\n")
+    .filter(Boolean)
+    .map((line) => JSON.parse(line) as Record<string, unknown>);
+}

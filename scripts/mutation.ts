@@ -32,7 +32,7 @@ const paths = args;
 
 if (process.env.GITHUB_ACTIONS !== "true") {
   fail(
-    'Mutation testing runs only in CI, not on this machine. Start the mutation workflow on your pushed branch:\n  gh workflow run mutation.yaml --ref <branch> -f path="src/features/payouts src/lib/money.ts"\nLeave path empty for the default set, or pass -f since=origin/main for the files the branch changed.',
+    'Mutation testing runs only in CI, on main, as a weekly report. No pull request waits for it. To run it by hand on main:\n  gh workflow run mutation.yaml --ref main -f path="src/features/payouts src/lib/money.ts"\nLeave path empty for the default set.',
   );
 }
 
