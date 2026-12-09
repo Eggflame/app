@@ -15,7 +15,7 @@ import { cn, getInitials } from "@/lib/utils";
 const MAX_AVATARS = 3;
 const TINT_COUNT = 8;
 
-const STACKED =
+const STACKED_AVATAR =
   "h-7 min-w-7 ring-2 ring-(--row-bg) transition-shadow duration-100";
 
 function tintOf(id: string): string {
@@ -32,7 +32,7 @@ function CreatorAvatar({
   stacked?: boolean;
 }) {
   return (
-    <Avatar className={stacked ? cn("w-7", STACKED) : undefined}>
+    <Avatar className={stacked ? cn("w-7", STACKED_AVATAR) : undefined}>
       {creator.image && <AvatarImage src={creator.image} alt="" />}
       <AvatarFallback
         style={{ "--tint": tintOf(creator.id) } as CSSProperties}
@@ -76,7 +76,7 @@ export function CreatorsCell({ creators }: { creators: TableCreator[] }) {
             <span
               className={cn(
                 "relative flex items-center justify-center rounded-full border border-input bg-secondary px-1 text-micro font-semibold tabular-nums text-foreground",
-                STACKED,
+                STACKED_AVATAR,
               )}
             >
               +{rest}
