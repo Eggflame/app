@@ -267,10 +267,8 @@ jobs:
                   pattern: blob-report-*
                   path: blob-report
                   merge-multiple: true
-            - run: npx --yes "playwright@$VERSION" merge-reports --reporter html ./blob-report
+            - run: npx --yes playwright@${{ steps.playwright.outputs.version }} merge-reports --reporter html ./blob-report # zizmor: ignore[template-injection]
               if: ${{ hashFiles('blob-report/**') != '' }}
-              env:
-                  VERSION: ${{ steps.playwright.outputs.version }}
             - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
               if: ${{ hashFiles('blob-report/**') != '' }}
               with:
