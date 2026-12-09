@@ -4,6 +4,7 @@ import {
 } from "@/features/campaigns/invoice-totals";
 import type { CampaignStatus } from "@/features/campaigns/status";
 import { formatCurrency, formatDate } from "@/lib/format";
+import type { Cents } from "@/lib/money";
 import { isRowPayoutReleased } from "./row-status";
 import type { InvoiceSummary, SettlementRow } from "./types";
 
@@ -59,7 +60,7 @@ export function deriveLifecycleStages({
   brandName: string;
   activatedAt: Date | null;
   invoice: InvoiceSummary | null;
-  invoiceTotal: number;
+  invoiceTotal: Cents;
   rows: SettlementRow[];
   locale?: string;
 }): LifecycleStage[] {

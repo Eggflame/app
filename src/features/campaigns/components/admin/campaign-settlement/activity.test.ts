@@ -74,7 +74,7 @@ function build(overrides: Partial<ActivityInput> = {}) {
     campaign: makeCampaign(),
     invoice: null,
     payouts: [],
-    invoiceTotal: 0,
+    invoiceTotal: asCents(0),
     ...overrides,
   });
 }
@@ -109,7 +109,7 @@ describe("buildCampaignActivity", () => {
         createdAt: INVOICE_AT,
         stripeInvoiceAmountDue: 99_999,
       }),
-      invoiceTotal: 12_345,
+      invoiceTotal: asCents(12_345),
     });
 
     expect(events[1]).toEqual({
@@ -381,7 +381,7 @@ describe("buildCampaignActivity", () => {
           selfBilledInvoice: { number: "SB-001", hostedUrl: null },
         }),
       ],
-      invoiceTotal: 10_000,
+      invoiceTotal: asCents(10_000),
     });
 
     expect(ids(events)).toEqual([

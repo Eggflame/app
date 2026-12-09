@@ -62,7 +62,7 @@ function card(invoice: InvoiceSummary, rows: SettlementRow[]) {
       locked={false}
       brandName="Acme"
       invoice={invoice}
-      invoiceTotal={30_000}
+      invoiceTotal={asCents(30_000)}
       rows={rows}
       availableBalanceCents={null}
       stripeBalanceUrl="https://dashboard.stripe.com/balance"

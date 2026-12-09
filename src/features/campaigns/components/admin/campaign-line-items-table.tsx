@@ -52,7 +52,7 @@ import type { VatTreatment } from "@/features/self-billed-invoices/vat-treatment
 import type { ChannelPlatform } from "@/generated/prisma/enums";
 import { formatCurrency } from "@/lib/format";
 import { estimateInCreatorCurrency } from "@/lib/fx-estimate";
-import { toCents, toMajor } from "@/lib/money";
+import { type Cents, toCents, toMajor } from "@/lib/money";
 import { cn } from "@/lib/utils";
 
 export interface CampaignTableCreator {
@@ -95,7 +95,7 @@ function AmountText({
   currency,
   className,
 }: {
-  cents: number;
+  cents: Cents;
   currency: string;
   className?: string;
 }) {

@@ -24,7 +24,7 @@ describe("deriveNextAction", () => {
         locked: false,
         invoice: null,
         rows: [],
-        invoiceTotal: 0,
+        invoiceTotal: asCents(0),
       }),
     ).toEqual({ kind: "activate-draft", disabled: true });
   });
@@ -48,7 +48,7 @@ describe("deriveNextAction", () => {
         locked: false,
         invoice: null,
         rows: [],
-        invoiceTotal: 5_000,
+        invoiceTotal: asCents(5_000),
       }),
     ).toEqual({ kind: "activate-draft", disabled: false });
   });

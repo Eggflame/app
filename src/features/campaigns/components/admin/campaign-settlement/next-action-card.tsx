@@ -54,7 +54,7 @@ interface NextActionCardProps {
   locked: boolean;
   brandName: string;
   invoice: InvoiceSummary | null;
-  invoiceTotal: number;
+  invoiceTotal: Cents;
   rows: SettlementRow[];
   /** Stacks the card as a side rail: timeline above, money below, full-width CTA. */
   rail?: {

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { formatCurrency } from "@/lib/format";
+import { asCents } from "@/lib/money";
 import { basePayout, makeInvoice, makeSettlementRow } from "./fixtures";
 import {
   deriveLifecycleStages,
@@ -15,7 +16,7 @@ const base: Pick<
 > = {
   activatedAt: new Date("2026-01-02T00:00:00.000Z"),
   brandName: "Northwind Labs",
-  invoiceTotal: 12_000,
+  invoiceTotal: asCents(12_000),
   locale: "en-US",
 };
 

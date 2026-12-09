@@ -48,14 +48,14 @@ export function deriveNextAction({
   locked,
   invoice,
   rows,
-  invoiceTotal = 0,
+  invoiceTotal = sumCents(),
 }: {
   campaignStatus: CampaignStatus;
   locked: boolean;
   invoice: InvoiceSummary | null;
   rows: SettlementRow[];
   /** Subtotal plus platform fee. Only consulted for a draft campaign, to gate activation on a positive total rather than on row count. */
-  invoiceTotal?: number;
+  invoiceTotal?: Cents;
 }): NextAction {
   const invoiceStatus = invoice?.stripeInvoiceStatus ?? null;
 

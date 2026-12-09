@@ -68,7 +68,7 @@ import { paymentTermsDaysFor } from "@/features/invoices/payment-terms";
 import type { Campaign } from "@/generated/prisma/client";
 import { useDirtyGuard } from "@/hooks/use-dirty-guard";
 import { formatCurrency } from "@/lib/format";
-import { toMajor } from "@/lib/money";
+import { type Cents, toMajor } from "@/lib/money";
 import { whenSucceeded } from "@/lib/when-succeeded";
 
 type BrandWithOrg = {
@@ -97,7 +97,7 @@ interface EditCampaignFormProps {
   }[];
   fxRates: Record<string, number> | null;
   brandName: string;
-  invoiceTotal: number;
+  invoiceTotal: Cents;
   brandVatTreatment: BrandVatTreatment;
   locale: string;
   timeZone: string;
@@ -478,7 +478,7 @@ function ActivateOrDeleteFooter({
   brandId: string;
   brandName: string;
   paymentTerms: number;
-  invoiceTotal: number;
+  invoiceTotal: Cents;
   currency: string;
 }) {
   const transition = useAction(adminTransitionCampaignStatusAction, {

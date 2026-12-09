@@ -2,6 +2,7 @@ import type { CampaignStatus } from "@/features/campaigns/status";
 import type { DeliverableStatus } from "@/features/deliverables/status";
 import type { EnrichedPayout } from "@/features/payouts/db";
 import { formatCurrency } from "@/lib/format";
+import type { Cents } from "@/lib/money";
 import type { ActivityEvent, InvoiceSummary } from "./types";
 
 type VoidedInvoice = {
@@ -58,7 +59,7 @@ export function buildCampaignActivity({
   campaign: ActivityCampaign;
   invoice: InvoiceSummary | null;
   payouts: EnrichedPayout[];
-  invoiceTotal: number;
+  invoiceTotal: Cents;
   voidedInvoices?: VoidedInvoice[];
 }): ActivityEvent[] {
   const events: ActivityEvent[] = [
