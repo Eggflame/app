@@ -161,6 +161,9 @@ describe("workflows", () => {
     const preview = workflows.find(({ name }) => name === "preview.yaml");
     expect(devserver?.workflow.jobs.preview.if).toContain(label);
     expect(preview?.workflow.jobs.deploy.if).toContain(label);
+    expect(preview?.workflow.jobs.deploy.if).toContain(
+      "github.event.label.name == 'preview'",
+    );
   });
 
   it.each(prJobs)(

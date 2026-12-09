@@ -16,7 +16,7 @@ jobs:
     deploy:
         if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login != 'dependabot[bot]' && contains(github.event.pull_request.labels.*.name, 'preview') && (github.event.action != 'labeled' || github.event.label.name == 'preview')
         runs-on: ubuntu-latest
-        timeout-minutes: 15
+        timeout-minutes: 45
         environment:
             name: preview
             url: ${{ steps.deploy.outputs.url }}
@@ -48,13 +48,7 @@ jobs:
               env:
                   GH_TOKEN: ${{ github.token }}
                   HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-              run: |
-                  run=$(.github/scripts/find-pr-image.sh "$(git rev-parse 'HEAD^{tree}')" "$HEAD_SHA")
-                  if [[ -z $run ]]; then
-                      echo "::error::No passing CI run has an image for this commit. Add the label again after CI passes, or push a commit." >&2
-                      exit 1
-                  fi
-                  echo "APP_IMAGE_RUN_ID=$run" | tee -a "$GITHUB_ENV"
+              run: .github/scripts/find-labeled-image.sh "$HEAD_SHA" >> "$GITHUB_ENV"
             - name: Load the app image
               env:
                   GH_TOKEN: ${{ github.token }}
