@@ -109,7 +109,7 @@ export const buildKey = ({
   return createHash("sha256").update(JSON.stringify(inputs)).digest("hex");
 };
 
-type Meta = { root: string; rewrite: string[]; bytes: number };
+type Meta = { root: string; rewrite: string[]; bytes: number; count: number };
 
 const walk = (dir: string, base = dir): string[] =>
   readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
@@ -122,7 +122,8 @@ const walk = (dir: string, base = dir): string[] =>
 const scan = (dist: string, root: string) => {
   const rewrite: string[] = [];
   let bytes = 0;
-  for (const file of walk(dist)) {
+  const files = walk(dist);
+  for (const file of files) {
     const full = path.join(dist, file);
     const stat = lstatSync(full);
     bytes += stat.size;
@@ -132,7 +133,7 @@ const scan = (dist: string, root: string) => {
       rewrite.push(file);
     }
   }
-  return { rewrite, bytes };
+  return { rewrite, bytes, count: files.length };
 };
 
 const localize = (
@@ -197,11 +198,28 @@ const restore = (
   dist: string,
   target: { root: string; origin: string },
 ) => {
-  clearDist(dist);
-  copyTree(path.join(entry, "files"), dist);
-  localize(dist, meta.rewrite, meta.root, target);
   const now = new Date();
   utimesSync(path.join(entry, "meta.json"), now, now);
+  clearDist(dist);
+  copyTree(path.join(entry, "files"), dist);
+  const count = walk(dist).length;
+  if (count !== meta.count) {
+    throw new Error(`the stored build has ${count} of ${meta.count} files`);
+  }
+  localize(dist, meta.rewrite, meta.root, target);
+};
+
+const discard = (entry: string) => {
+  const trash = path.join(
+    path.dirname(entry),
+    `.trash-${process.pid}-${randomBytes(4).toString("hex")}`,
+  );
+  try {
+    renameSync(entry, trash);
+  } catch {
+    return;
+  }
+  rmSync(trash, { recursive: true, force: true });
 };
 
 const DRAFT_TTL_MS = 60 * 60_000;
@@ -210,15 +228,18 @@ export const prune = (store: string, maxBytes: number) => {
   if (!existsSync(store)) return;
   const entries = readdirSync(store).flatMap((name) => {
     const entry = path.join(store, name);
-    if (name.startsWith(".draft-")) {
-      if (Date.now() - statSync(entry).mtimeMs > DRAFT_TTL_MS) {
+    if (name.startsWith(".draft-") || name.startsWith(".trash-")) {
+      const abandoned =
+        name.startsWith(".trash-") ||
+        Date.now() - statSync(entry).mtimeMs > DRAFT_TTL_MS;
+      if (abandoned) {
         rmSync(entry, { recursive: true, force: true });
       }
       return [];
     }
     const meta = entryMeta(entry);
     if (!meta) {
-      rmSync(entry, { recursive: true, force: true });
+      discard(entry);
       return [];
     }
     const usedAt = statSync(path.join(entry, "meta.json")).mtimeMs;
@@ -228,8 +249,7 @@ export const prune = (store: string, maxBytes: number) => {
   let total = 0;
   for (const [index, { entry, bytes }] of entries.entries()) {
     total += bytes;
-    if (index > 0 && total > maxBytes)
-      rmSync(entry, { recursive: true, force: true });
+    if (index > 0 && total > maxBytes) discard(entry);
   }
 };
 
@@ -253,8 +273,15 @@ export const DEFAULT_STORE = process.env.CI
   : (process.env.BUILD_CACHE_DIR ??
     path.join(homedir(), ".cache/eggflame-builds"));
 
-const DEFAULT_MAX_BYTES =
-  Number(process.env.BUILD_CACHE_MAX_MB ?? 3000) * 1024 * 1024;
+const maxBytesFromEnv = () => {
+  const megabytes = Number(process.env.BUILD_CACHE_MAX_MB ?? 3000);
+  if (!(megabytes > 0)) {
+    throw new Error(
+      `BUILD_CACHE_MAX_MB must be a positive number of megabytes, got ${process.env.BUILD_CACHE_MAX_MB}`,
+    );
+  }
+  return megabytes * 1024 * 1024;
+};
 
 export type EnsureBuildOptions = {
   root: string;
@@ -273,7 +300,7 @@ export const ensureBuild = async ({
   origin,
   source,
   store = DEFAULT_STORE,
-  maxBytes = DEFAULT_MAX_BYTES,
+  maxBytes = maxBytesFromEnv(),
   build = (env) => nextBuild(root, env),
   log = (message) => console.log(`[build] ${message}`),
 }: EnsureBuildOptions): Promise<"fresh" | "restored" | "built"> => {
@@ -300,6 +327,7 @@ export const ensureBuild = async ({
       return "restored";
     } catch (error) {
       log(`could not reuse build ${key.slice(0, 12)}, building: ${error}`);
+      discard(entry);
     }
   }
 
@@ -320,7 +348,9 @@ export const ensureBuild = async ({
       BETTER_AUTH_URL: origin,
     });
   } else {
-    if (store) {
+    if (buildKey({ root, distDir }) !== key) {
+      log("not storing the build: the source changed while it built");
+    } else if (store) {
       try {
         publish(store, key, dist, built);
         prune(store, maxBytes);

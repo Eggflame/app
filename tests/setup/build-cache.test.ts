@@ -239,6 +239,45 @@ describe("ensureBuild", () => {
 
     expect(await ensureBuild(run)).toBe("built");
     expect(run.build).toHaveBeenCalledOnce();
+    expect(await ensureBuild(options(worktree("third"), "http://x:1"))).toBe(
+      "restored",
+    );
+  });
+
+  it("does not reuse a stored build with files missing, and replaces it", async () => {
+    const first = worktree("first");
+    const second = worktree("second");
+    await ensureBuild(options(first, "http://127.0.0.1:20001"));
+    const [entry] = readdirSync(store);
+    rmSync(path.join(store, entry, "files/server/plain.js"));
+    const run = options(second, "http://127.0.0.1:20201");
+
+    expect(await ensureBuild(run)).toBe("built");
+    expect(run.build).toHaveBeenCalledOnce();
+    expect(existsSync(path.join(store, entry, "files/server/plain.js"))).toBe(
+      true,
+    );
+  });
+
+  it("does not store a build when the source changed while it built", async () => {
+    const root = worktree("a");
+    const run = options(root, "http://127.0.0.1:20001");
+    const build = fakeBuild(root);
+    const editDuringBuild = vi.fn(async (env: Record<string, string>) => {
+      await build(env);
+      write(path.join(root, "src/page.tsx"), "edited during the build");
+    });
+
+    expect(await ensureBuild({ ...run, build: editDuringBuild })).toBe("built");
+    expect(existsSync(store)).toBe(false);
+  });
+
+  it("names BUILD_CACHE_MAX_MB when it is not a number", async () => {
+    vi.stubEnv("BUILD_CACHE_MAX_MB", "abc");
+    const { maxBytes: _, ...run } = options(worktree("a"), "http://x:1");
+
+    await expect(ensureBuild(run)).rejects.toThrow(/BUILD_CACHE_MAX_MB/);
+    vi.unstubAllEnvs();
   });
 });
 
@@ -268,11 +307,12 @@ describe("prune", () => {
     expect(readdirSync(store)).toEqual(["huge"]);
   });
 
-  it("removes abandoned drafts and entries without metadata", () => {
+  it("removes abandoned drafts, trash and entries without metadata", () => {
     entry("kept", 10, 1_000);
     write(path.join(store, ".draft-1-ab/files/x.js"), "x");
     utimesSync(path.join(store, ".draft-1-ab"), 0, 0);
     write(path.join(store, "broken/files/x.js"), "x");
+    write(path.join(store, ".trash-1-ab/files/x.js"), "x");
 
     prune(store, 1_000);
 
