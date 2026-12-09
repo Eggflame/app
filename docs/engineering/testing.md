@@ -2,7 +2,7 @@
 
 Three layers: Vitest unit tests colocated with source, a Vitest integration tier that runs the real server code against an in-memory MongoDB and the fake Stripe, and a fully sandboxed Playwright end-to-end suite that boots the real production build.
 
-**Integration and end-to-end first. Unit tests only for pure logic.** A behavior that crosses the database, Stripe or an action guard is tested in the integration tier or end to end. A unit test that mocks the database, Stripe or the action clients is deleted once an integration test guards the same behavior and the mutation score of its module holds (see [Mutation testing](#mutation-testing)).
+**Integration and end-to-end first. Unit tests only for pure logic.** A behavior that crosses the database, Stripe or an action guard is tested in the integration tier or end to end. A unit test that mocks the database, Stripe or the action clients is deleted once an integration test guards the same behavior.
 
 ```bash
 pnpm test              # Vitest unit tests, single run
@@ -165,7 +165,7 @@ gh run view <run-id> --log   # or the run summary page
 - `shard` runs one module per job, in parallel, with MongoDB and the fake Stripe, as the integration tests do. It starts from the incremental file of the last successful run on the same branch, or else on `main`.
 - `report` merges the shard reports. The run summary and the `mutation-report` artifact hold one score per file, and one per module for each module that the run covered whole. A module is never split between shards, so its score is the same as in one run.
 
-The workflow runs weekly and by hand. It never runs on pull requests or in the merge queue, and no check depends on its score. The weekly run on `main` uses the default set. Its artifacts `mutation-<module>` hold the incremental files that branch runs start from. They are artifacts and not a cache, because [`ci-caches.test.ts`](../../src/ci-caches.test.ts) forbids new caches. To compare a branch with `main`, read the `Baseline` column, or run the same `path` on `main` and compare the two summaries.
+The workflow runs weekly and by hand. It is a report, not proof: it never runs on pull requests or in the merge queue, no check depends on its score, and no pull request waits for it. A new survivor that touches a money invariant becomes an issue. The weekly run on `main` uses the default set. Its artifacts `mutation-<module>` hold the incremental files that branch runs start from. They are artifacts and not a cache, because [`ci-caches.test.ts`](../../src/ci-caches.test.ts) forbids new caches. To compare a branch with `main`, read the `Baseline` column, or run the same `path` on `main` and compare the two summaries.
 
 The score is the share of mutants a test detected. [`tests/mutation/baseline.json`](../../tests/mutation/baseline.json) holds it per module and per file, and each run prints the current score next to it. [`tests/mutation/survivors.txt`](../../tests/mutation/survivors.txt) lists the undetected mutants, and [`tests/mutation/invariants.md`](../../tests/mutation/invariants.md) the ones that touch a money invariant. Property tests draw random inputs, so a mutant on a boundary can flip between runs.
 
