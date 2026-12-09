@@ -24,10 +24,10 @@ const main = () => {
     "rev-parse",
     `${pickBase(releases, productionRuns)}^{commit}`,
   );
-  const commits = git("log", "--format=%H", `${base}..${sha}`)
+  const since = git("log", "--format=%H", `${base}..${sha}`)
     .split("\n")
     .filter(Boolean);
-  if (commits.length === 0) return;
+  const commits = since.length > 0 ? since : [sha];
   refuseUnverifiedSince(commits, base, devserverPushRuns(commits));
   console.log(
     `${sha} changed nothing the deploy uses, or passed the full e2e suite after a deploy.`,
