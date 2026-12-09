@@ -119,24 +119,28 @@ describe("retrying a self-billed invoice", () => {
     });
   });
 
-  it("reads the creator's settlement from the transfer when the payout lost it", async () => {
-    const scenario = await failedIssuance();
-    await prisma.payout.update({
-      where: { id: scenario.payoutId },
-      data: { creatorCurrencyAmount: null, creatorCurrency: null },
-    });
+  it.each([
+    ["both", { creatorCurrencyAmount: null, creatorCurrency: null }],
+    ["its amount", { creatorCurrencyAmount: null }],
+    ["its currency", { creatorCurrency: null }],
+  ])(
+    "reads the creator's settlement from the transfer when the payout lost %s",
+    async (_lost, data) => {
+      const scenario = await failedIssuance();
+      await prisma.payout.update({ where: { id: scenario.payoutId }, data });
 
-    await retry(scenario.payoutId);
+      await retry(scenario.payoutId);
 
-    expect(await payout(scenario.payoutId)).toMatchObject({
-      creatorCurrencyAmount: 50_000,
-      creatorCurrency: "eur",
-      selfBillingStatus: "issued",
-      selfBilledInvoice: expect.objectContaining({
-        stripeInvoiceAmount: 50_000,
-      }),
-    });
-  });
+      expect(await payout(scenario.payoutId)).toMatchObject({
+        creatorCurrencyAmount: 50_000,
+        creatorCurrency: "eur",
+        selfBillingStatus: "issued",
+        selfBilledInvoice: expect.objectContaining({
+          stripeInvoiceAmount: 50_000,
+        }),
+      });
+    },
+  );
 
   it("issues with the VAT treatment stored on the payout, so the total equals the transfer", async () => {
     const scenario = await failedIssuance();
@@ -170,11 +174,19 @@ describe("retrying a self-billed invoice", () => {
         creator: { taxCountry: "NL", taxIdTypes: ["eu_vat"] },
       });
 
+      fake.services.stripe.store.taxRates.clear();
+
       await retry(scenario.payoutId);
 
       const released = await payout(scenario.payoutId);
       const [invoice] = selfBilledInvoices(scenario.payoutId);
       expect(invoice.metadata.vat_treatment).toBe("nl_vat");
+      expect(fake.services.requests(STRIPE_ROUTES.createTaxRate)).toEqual([
+        expect.objectContaining({
+          stripeAccount: scenario.stripeAccountId,
+          idempotencyKey: `creator-${scenario.creator.creatorId}-nl-vat-tax-rate`,
+        }),
+      ]);
       expect(itemTaxRates(invoice.id)).toEqual([
         expect.objectContaining({ percentage: 21, inclusive: true }),
       ]);

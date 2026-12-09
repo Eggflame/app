@@ -89,9 +89,24 @@ describe("retrying a campaign's brand invoice", () => {
         idempotencyKey: `invoice-${stored.id}-finalize-finalize`,
       }),
     ]);
-    expect(createInvoiceRequests()[0]?.idempotencyKey ?? "").not.toMatch(
-      /^(invoice|campaign)-/,
-    );
+    expect(createInvoiceRequests()).toEqual([
+      expect.objectContaining({
+        input: expect.objectContaining({
+          currency: "eur",
+          auto_advance: "false",
+          pending_invoice_items_behavior: "exclude",
+        }),
+      }),
+    ]);
+    expect(
+      [
+        ...createInvoiceRequests(),
+        ...fake.services.requests(STRIPE_ROUTES.createInvoiceItem),
+      ].map((request) => request.idempotencyKey),
+    ).toEqual([
+      expect.stringMatching(/^stripe-node-retry-/),
+      expect.stringMatching(/^stripe-node-retry-/),
+    ]);
   });
 
   it("bills a Dutch brand 21% VAT and prints the campaign reference", async () => {

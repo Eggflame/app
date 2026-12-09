@@ -120,9 +120,29 @@ describe("drafting a self-billed invoice for review, then finalizing it", () => 
     expect(fake.services.requests()).toEqual([]);
   });
 
-  it("refuses to finalize a payout that does not exist", async () => {
+  it("refuses to draft or finalize a payout that does not exist", async () => {
+    const payoutId = "6b0000000000000000000000";
+
+    await expect(draftForPayout({ payoutId })).rejects.toThrow(
+      `Payout ${payoutId} not found`,
+    );
+    await expect(finalizeForPayout({ payoutId })).rejects.toThrow(
+      `Payout ${payoutId} not found`,
+    );
+  });
+
+  it("refuses to draft for a creator without a Stripe account, before any Stripe call", async () => {
+    const scenario = await linkedPayout();
+    await prisma.creator.update({
+      where: { id: scenario.creator.creatorId },
+      data: { stripeAccountId: null },
+    });
+
     await expect(
-      finalizeForPayout({ payoutId: "6b0000000000000000000000" }),
-    ).rejects.toThrow("Payout 6b0000000000000000000000 not found");
+      draftForPayout({ payoutId: scenario.payoutId }),
+    ).rejects.toThrow(
+      `Payout ${scenario.payoutId} creator has no stripeAccountId`,
+    );
+    expect(fake.services.requests()).toEqual([]);
   });
 });
