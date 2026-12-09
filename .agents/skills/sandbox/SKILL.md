@@ -5,7 +5,7 @@ description: Look at a change in the running Eggflame app. One command takes scr
 
 # Sandbox
 
-The sandbox is this worktree's own copy of the app: a production build, an in-memory MongoDB, fake Stripe and seeded data. `docs/engineering/testing.md` explains how it works.
+The sandbox is this worktree's own copy of the app: a production build, its own database on a MongoDB shared by all sandboxes on the machine, fake Stripe and seeded data. `docs/engineering/testing.md` explains how it works.
 
 ## Start
 
@@ -39,6 +39,15 @@ pnpm sandbox:shots --out <absolute dir> [--persona brand] [--record] [--stop] /a
 - `--record` adds a scroll-through `.webm` per route and size.
 - Pass every route in one call. Ten routes take about 7 s.
 - For before and after, run it once before your first edit and once after, into two folders. The second run rebuilds by itself. Add `--stop` to it when you are done.
+
+### In CI
+
+```sh
+pnpm test:ci shots [--persona brand] /admin/payouts /admin/campaigns/<id>
+```
+
+- Use this when you only need the screenshots. It runs `sandbox:shots` on a CI runner at your pushed HEAD, prints the problems, and downloads the PNGs to `reports/ci/<run id>/shots/`.
+- Use the local sandbox for flows, `open`, and before-and-after runs of uncommitted edits.
 
 ## Act: a flow
 

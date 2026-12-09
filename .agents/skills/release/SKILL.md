@@ -7,7 +7,7 @@ description: How to prepare a release of the Eggflame app — check main and its
 
 Never publish a release, run the production scripts or start the production workflows.
 
-1. Run `pnpm release:prepare --dry-run` (`--target hotfix/vX.Y.Z` for a hotfix). A refusal stops the release: report it.
+1. Run `pnpm release:prepare --dry-run` (`--target hotfix/vX.Y.Z` for a hotfix). A refusal stops the release: report it. `production.yaml` also refuses a commit whose devserver run ever rolled back; release a later commit instead.
 2. Judge the risk and find the settings outside the repo with `docs/engineering/releasing.md`. If admins, brands and creators would notice nothing, say so and stop.
 3. Asked only about risk, report and stop. Otherwise run the draft command the dry run printed.
 4. Trim chores from the draft notes (`gh release edit <version> --notes-file <file>`, drafts only) and keep real brand and creator names out.

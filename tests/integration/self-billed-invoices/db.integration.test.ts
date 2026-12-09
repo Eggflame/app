@@ -36,6 +36,9 @@ describe("storing a self-billed invoice", () => {
     const second = createSelfBilledInvoice(await row(payoutId, "in_second"));
 
     await expect(second).rejects.toBeInstanceOf(SelfBilledInvoiceExistsError);
+    await expect(second).rejects.toMatchObject({
+      name: "SelfBilledInvoiceExistsError",
+    });
     await expect(second).rejects.toThrow(
       `Payout ${payoutId} already has a self-billed invoice`,
     );

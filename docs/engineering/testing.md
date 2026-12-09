@@ -12,9 +12,21 @@ pnpm test:e2e          # Playwright (boots the whole sandbox)
 pnpm test:e2e:ui       # Playwright UI mode
 ```
 
-CI ([`.github/workflows/devserver.yaml`](../../.github/workflows/devserver.yaml)) runs in parallel on every pull request that changes app files: `quality` (lint, typecheck, unit tests), `integration` (`pnpm test:integration`) and `e2e`, the Playwright suite split into 4 shards of 4 workers. [`tests/setup/shards.ts`](../../tests/setup/shards.ts) splits the tests by the durations in [`tests/setup/e2e-durations.json`](../../tests/setup/e2e-durations.json), because Playwright's `--shard` splits by test count and `campaigns.spec.ts` alone holds a quarter of the run. Refresh that file from a CI run after large changes to the suite: merge the shards' blob reports with `--reporter json`, then run `tsx tests/setup/shards.ts update <report.json>`. A test with no recorded duration counts as the median one. MongoDB keeps its data in `/dev/shm` (`E2E_MONGO_DB_PATH`). When a shard fails, `e2e-report` merges the shards' blob reports into one `playwright-report` artifact. `app-image` builds the app's Docker image once and uploads it as an artifact named after the commit's tree. The `e2e` shards and `app-image-smoke` load that image and test it, so no shard runs `next build`. A merge to `main` deploys the same image when the merge queue run that built the landed commit has it, or else when a successful pull request run from this repository built it for the same tree at the merged pull request's final head commit; otherwise the deploy builds from source (see [releasing.md](releasing.md)).
+### Agents run the heavy tiers in CI
 
-On a pull request, [`tests/setup/affected.ts`](../../tests/setup/affected.ts) narrows the tests when every changed file is a component in one of its feature areas that names no money or auth term, or is a test: `quality` runs the unit tests related to the changed files plus the guard tests, and `e2e` runs the specs that mention the area, the changed specs and the money and auth core. Any other change runs everything. The merge queue (`merge_group`) always runs the full suite, so `main` only gets fully tested commits. The `gate` job is the one required check: it fails when any job it needs failed or was cancelled, and a skipped job counts as passed. The standalone redirect service has its own `redirect-quality` job in the same workflow, since the root install and root config do not reach it.
+The local loop is `pnpm verify`. An agent runs integration, end-to-end and screenshot checks on free CI runners, not on the shared machine:
+
+```bash
+pnpm test:ci integration [tests/integration/<path>...]
+pnpm test:ci e2e [tests/e2e/<spec> tests/api/<spec>...]   # no spec runs the whole suite
+pnpm test:ci shots [--persona admin|brand|creator] <route>...
+```
+
+It tests the pushed HEAD of the current branch, so push first. It starts [`agent-checks.yaml`](../../.github/workflows/agent-checks.yaml), waits, prints the failing tests, and downloads the artifacts to `reports/ci/<run id>/`: for e2e a merged Playwright report with traces, for shots the PNGs. It exits 1 when the run fails or runs no test. A run uses at most 2 jobs, which [`agent-checks.test.ts`](../../scripts/agent-checks.test.ts) pins, because GitHub Free runs 20 jobs at a time and the merge queue needs about 9 per entry. The e2e run builds from source in each of its 2 shards, so the whole suite takes longer than in the merge queue. Use `pnpm test:ci e2e` to iterate on the specs you chose. Do not run the whole suite right before you open a pull request: the pull request run does that. `pnpm test:integration`, `pnpm test:e2e` and `pnpm test:e2e:ui` refuse in an agent shell (`AI_AGENT` or `CLAUDECODE` set, `CI` unset) and print the matching `pnpm test:ci` command. They still work for a person and in CI. [`heavy-tests.test.ts`](../../scripts/heavy-tests.test.ts) pins this. Mutation testing and the sandbox do not go through them.
+
+CI ([`.github/workflows/devserver.yaml`](../../.github/workflows/devserver.yaml)) runs in parallel on every pull request that changes app files: `quality` (lint, typecheck, unit tests) and `e2e`, the Playwright suite split into 4 shards of 4 workers. Each shard first runs a quarter of the integration tests (`vitest --shard`), while `app-image` builds the image it waits for, so the integration tier costs no job of its own. [`tests/setup/shards.ts`](../../tests/setup/shards.ts) splits the tests by the durations in [`tests/setup/e2e-durations.json`](../../tests/setup/e2e-durations.json), because Playwright's `--shard` splits by test count and `campaigns.spec.ts` alone holds a quarter of the run. Refresh that file from a CI run after large changes to the suite: merge the shards' blob reports with `--reporter json`, then run `tsx tests/setup/shards.ts update <report.json>`. A test with no recorded duration counts as the median one. MongoDB keeps its data in `/dev/shm` (`E2E_MONGO_DB_PATH`). When a shard fails, `e2e-report` merges the shards' blob reports into one `playwright-report` artifact. `app-image` builds the app's Docker image once and uploads it as an artifact named after the commit's tree. The `e2e` shards load that image and test it, so no shard runs `next build`. Shard 1 first runs the image smoke check ([`scripts/smoke-image.sh`](../../scripts/smoke-image.sh)) against a MongoDB of its own. Each tier is its own step of the shard, `Integration tests`, `Smoke check of the app image` or `End-to-end tests`, so a failed run names the tier, and a failed tier does not stop the next. A merge to `main` deploys the same image when the merge queue run that built the landed commit has it, or else when a successful pull request run from this repository built it for the same tree at the merged pull request's final head commit; otherwise the deploy builds from source (see [releasing.md](releasing.md)).
+
+On a pull request, [`tests/setup/affected.ts`](../../tests/setup/affected.ts) narrows the tests when every changed file is a component in one of its feature areas that names no money or auth term, or is a test: `quality` runs the unit tests related to the changed files plus the guard tests, `e2e` runs the specs that mention the area, the changed specs and the money and auth core, and the shards run the integration tests related to the changed files. Any other change runs everything, and so does a hotfix pull request for its integration tests. The merge queue (`merge_group`) always runs the full suite, so `main` only gets fully tested commits. The `gate` job is the one required check: it fails when any job it needs failed or was cancelled, and a skipped job counts as passed. The standalone redirect service has its own `redirect-quality` job in the same workflow, since the root install and root config do not reach it. It runs on pull requests and in the merge queue; a merge to `main` that changes the service deploys it without checking it again.
 
 A branch can read a cache only from itself or from `main`, and these jobs never run on `main`. So only the `cache` job saves caches: it runs on `main` when a lockfile or the deployed app changes, and weekly, and saves the pnpm store, the Chromium headless shell, the MongoDB binary and the Next.js build cache (`.next/cache`, restored by [`next-cache`](../../.github/actions/next-cache/action.yml) so `app-image` builds warm), then deletes its superseded keys. Every other job only restores them, through [`setup-pnpm`](../../.github/actions/setup-pnpm/action.yml) and [`e2e-tools`](../../.github/actions/e2e-tools/action.yml), and downloads what a restore misses. [`src/ci-caches.test.ts`](../../src/ci-caches.test.ts) fails if any other job saves a cache, because per-PR caches fill the repository's 10 GiB cache limit. The `e2e` shards run on the bare runner, not in the Playwright image, because the image pull cost more than the caches restore. `MONGOMS_DISABLE_POSTINSTALL` keeps `pnpm install` from downloading MongoDB in every job; `e2e-tools` fetches it only for the shards.
 
@@ -67,7 +79,7 @@ The service takes its Mongo lookup as an argument, so the suite exercises the re
 
 fast-check is a dev dependency of the root package and of `services/redirect/`. Property suites are named `*.property.test.ts` and sit next to the code they cover. `src/features/campaigns/lifecycle.model.test.ts` is the one stateful model test. It runs random command sequences (activate, approve, unapprove, pay, void, archive, unarchive, cancel, release with a Stripe outcome, invoice voided or marked uncollectible in Stripe, issue replacement invoice, complete check) against a small in-memory app built on the real pure functions, and compares each step with a plain spec of the rules in [`docs/domain/campaigns.md`](../domain/campaigns.md) and [`docs/domain/billing.md`](../domain/billing.md). Rules with no pure function (the void and cancel guards, the transfer key step, adopting a transfer from an earlier attempt) are modelled from those docs, so a change to them needs a change to the model too.
 
-[`tests/integration/models/payouts-and-invoices.model.integration.test.ts`](../../tests/integration/models/payouts-and-invoices.model.integration.test.ts) is the model test on the integration tier. Its commands call the real admin actions and webhook routes against the database and the fake Stripe: release (with and without the unpaid override), bulk release, pay, a replayed `invoice.paid`, void in the app, void in Stripe, reactivate, issue replacement invoice, a 500 on the next transfer, and a short or topped-up balance. After each step it compares a plain model written from `billing.md` and `campaigns.md` with the rows and the Stripe records: campaign and invoice status, at most one live invoice, one transfer per released payout at the line amount, tied to the paid charge or not, the refusal count and the idempotency key. It imports no rule from `src/`. Each run wipes the database and the fake itself, because `beforeEach` does not run between fast-check runs. It keeps `numRuns` at 30 so the integration job stays short. Raise it locally when you change a payout or invoice rule.
+[`tests/integration/models/payouts-and-invoices.model.integration.test.ts`](../../tests/integration/models/payouts-and-invoices.model.integration.test.ts) is the model test on the integration tier. Its commands call the real admin actions and webhook routes against the database and the fake Stripe: release (with and without the unpaid override), bulk release, pay, a replayed `invoice.paid`, void in the app, void in Stripe, reactivate, issue replacement invoice, a 500 on the next transfer, and a short or topped-up balance. After each step it compares a plain model written from `billing.md` and `campaigns.md` with the rows and the Stripe records: campaign and invoice status, at most one live invoice, one transfer per released payout at the line amount, tied to the paid charge or not, the refusal count and the idempotency key. It imports no rule from `src/`. Each run wipes the database and the fake itself, because `beforeEach` does not run between fast-check runs. It keeps `numRuns` at 30 so the integration tests stay short. Raise it for one run when you change a payout or invoice rule; an agent can do that only through a pushed commit until #961.
 
 Rules for these suites:
 
@@ -85,7 +97,7 @@ fc.assert(property, { seed: 1809259779, path: "41:0:1", endOnFailure: true });
 
 ## Integration tests
 
-**Config:** [`vitest.integration.config.ts`](../../vitest.integration.config.ts). Tests live in `tests/integration/` and end in `.integration.test.ts`, so the unit run never sees them. The `integration` CI job runs them on pull requests and in the merge queue, under `gate`.
+**Config:** [`vitest.integration.config.ts`](../../vitest.integration.config.ts). Tests live in `tests/integration/` and end in `.integration.test.ts`, so the unit run never sees them. The `e2e` shards in CI run them on pull requests and in the merge queue, under `gate`, a quarter each (see above).
 
 Each test calls the real server actions, database code and webhook route handlers. Nothing in `src/` is mocked:
 
@@ -118,8 +130,8 @@ CI never writes a golden. With `CI=true`, Vitest fails on a missing golden and o
 
 To change a golden on purpose:
 
-1. Change the code and run `pnpm test:integration tests/integration/golden`. The failure shows the diff.
-2. Read the diff. When every line is intended, run `pnpm test:integration tests/integration/golden -u`.
+1. Change the code and run `pnpm test:integration tests/integration/golden` (an agent: `pnpm test:ci integration tests/integration/golden`). The failure shows the diff.
+2. Read the diff. When every line is intended, run `pnpm test:integration tests/integration/golden -u`. Only a person can do this step until #961.
 3. Commit the golden files with the change. The PR diff of a golden is the review of the new contract. For a change to how money moves, also update the file in `docs/domain/`.
 
 ## Mutation testing
@@ -134,7 +146,26 @@ pnpm test:mutation --update-baseline            # the default set, and rewrite t
 
 Stryker edits the files in the checkout and restores them at the end, because its copy mode needs a TypeScript API that TypeScript 7 does not have. So the command runs only in a linked git worktree or in GitHub Actions. Do not edit source while it runs. After a killed run, restore the files from `.stryker-tmp/backup-*`.
 
-[`mutation.yaml`](../../.github/workflows/mutation.yaml) runs the default set weekly and by hand, and uploads `reports/mutation/` as an artifact. It never runs on pull requests or in the merge queue, and no check depends on its score.
+A local run takes a machine-wide lock in the temp directory, so two runs started at once run one after the other. A run uses at most four workers (`MUTATION_CONCURRENCY` overrides). It keeps an incremental file in `reports/incremental/`, so a second run reruns only the mutants whose code or tests changed.
+
+### Run it in CI
+
+Prefer CI to your machine. The repository is public, so the runners cost nothing.
+
+```bash
+gh workflow run mutation.yaml --ref <branch> -f path="src/features/payouts src/lib/money.ts"
+gh workflow run mutation.yaml --ref <branch> -f since=origin/main   # only the files this branch changed
+gh workflow run mutation.yaml --ref main -f path="src/features/payouts"   # the same path on main, to compare
+gh run view <run-id> --log   # or the run summary page
+```
+
+[`mutation.yaml`](../../.github/workflows/mutation.yaml) has three kinds of job:
+
+- `plan` expands `path` (or the default set) into one shard per module. `since` keeps only the files that changed against that ref.
+- `shard` runs one module per job, in parallel, with MongoDB and the fake Stripe, as the integration tests do. It starts from the incremental file of the last successful run on the same branch, or else on `main`.
+- `report` merges the shard reports. The run summary and the `mutation-report` artifact hold one score per file, and one per module for each module that the run covered whole. A module is never split between shards, so its score is the same as in one run.
+
+The workflow runs weekly and by hand. It never runs on pull requests or in the merge queue, and no check depends on its score. The weekly run on `main` uses the default set. Its artifacts `mutation-<module>` hold the incremental files that branch runs start from. They are artifacts and not a cache, because [`ci-caches.test.ts`](../../src/ci-caches.test.ts) forbids new caches. To compare a branch with `main`, read the `Baseline` column, or run the same `path` on `main` and compare the two summaries.
 
 The score is the share of mutants a test detected. [`tests/mutation/baseline.json`](../../tests/mutation/baseline.json) holds it per module and per file, and each run prints the current score next to it. [`tests/mutation/survivors.txt`](../../tests/mutation/survivors.txt) lists the undetected mutants, and [`tests/mutation/invariants.md`](../../tests/mutation/invariants.md) the ones that touch a money invariant. Property tests draw random inputs, so a mutant on a boundary can flip between runs.
 
@@ -146,7 +177,7 @@ To read a surviving mutant, open `reports/mutation/index.html` and find it in it
 
 ## End-to-end tests (Playwright)
 
-**Config:** [`playwright.config.ts`](../../playwright.config.ts). `pnpm test:e2e` is the whole story: no local MongoDB, no Stripe account, no env file needed.
+**Config:** [`playwright.config.ts`](../../playwright.config.ts). `pnpm test:e2e` (`pnpm test:ci e2e` for an agent) needs no local MongoDB, no Stripe account and no env file.
 
 ### Layout
 
@@ -163,7 +194,7 @@ To read a surviving mutant, open `reports/mutation/index.html` and find it in it
 
 [`tests/setup/sandbox.ts`](../../tests/setup/sandbox.ts) is the single source of truth for the sandbox: ports, database URL, admin credentials, and the dummy env the app boots with. Both the Playwright process and the web-server wrapper import it, which is why the ports are derived rather than random: the connection string must be derivable in both processes without passing state between them.
 
-The main checkout and CI use the fixed ports below. A linked git worktree (where `.git` is a file) gets its own block of 20 ports, picked from a hash of its path. The block starts at a multiple of 20 between 20000 and 33980, below the macOS ephemeral range. b2b-portal uses 34000 to 47980, so a worktree of each never shares a block. The e2e suite uses block+0 to block+3, in the order of the table, and block+4 to block+9 and block+14 to block+19 for the apps and services of its workers. The sandbox uses block+10 to block+13. An `E2E_*` variable still overrides a port.
+The main checkout and CI use the fixed ports below. A linked git worktree (where `.git` is a file) gets its own block of 20 ports, picked from a hash of its path. The block starts at a multiple of 20 between 20000 and 33980, below the macOS ephemeral range. b2b-portal uses 34000 to 47980, so a worktree of each never shares a block. The e2e suite uses block+0 to block+3, in the order of the table, and block+4 to block+9 and block+14 to block+19 for the apps and services of its workers. The sandbox uses block+11 to block+13. An `E2E_*` variable still overrides a port.
 
 | Port (main checkout) | What                                        | Override        |
 | -------------------- | ------------------------------------------- | --------------- |
@@ -243,13 +274,15 @@ pnpm sandbox stop             # stop everything and remove demo.json
 pnpm sandbox:shots --out <absolute dir> [--persona admin|brand|creator] [--record] [--stop] <route>...
 ```
 
-`start` spawns one detached daemon. It runs an in-memory MongoDB replica set, the fake services, the redirect service and the app. The app, the database and the redirect service boot at the same time. The daemon pid is in `.sandbox/daemon.pid`, its mode and build state in `.sandbox/daemon.json`, and its output in `.sandbox/sandbox.log`.
+`start` spawns one detached daemon. It runs the fake services, the redirect service and the app, and uses the machine's shared MongoDB (below). The app, the database and the redirect service boot at the same time. The daemon pid is in `.sandbox/daemon.pid`, its mode and build state in `.sandbox/daemon.json`, and its output in `.sandbox/sandbox.log`.
 
 By default the app is a production build: `next build` into `.sandbox/next`, then `next start`. Several worktrees run sandboxes at once, and `next dev` keeps compiling and holds over 1 GB per sandbox, while `next start` needs about 350 MB after one build of about 20 seconds. The build has its own `distDir` (`NEXT_DIST_DIR` in `next.config.ts`), because `next build` for the e2e suite writes `.next` with other ports inlined. `tsconfig.json` lists the type globs of that `distDir`, or every build rewrites it.
 
-`start`, `open`, `sandbox:shots` and `runFlow` rebuild when the code changed. [`tests/sandbox/fingerprint.ts`](../../tests/sandbox/fingerprint.ts) hashes the working tree (tracked and untracked files, without docs, tests and Markdown), and the daemon compares it with `.sandbox/build-fingerprint`. A rebuild restarts only the app, so the database and its seeded ids stay.
+`start`, `open`, `sandbox:shots` and `runFlow` rebuild when the code changed. [`tests/sandbox/fingerprint.ts`](../../tests/sandbox/fingerprint.ts) hashes the working tree (tracked and untracked files, without docs, tests and Markdown). A rebuild restarts only the app, so the database and its seeded ids stay.
 
-`start --dev` runs `next dev --turbo` instead, so file changes hot reload. Use it when a person watches a page while you edit. A running build sandbox restarts in dev mode, with a fresh database.
+The sandbox and the e2e suite share production builds across worktrees through a store in `~/.cache/eggflame-builds` ([`tests/setup/build-cache.ts`](../../tests/setup/build-cache.ts)). A build is stored under a key from everything that changes its output: the source fingerprint, the dist dir, the build env, the `.env*` files, the generated Prisma client, the installed packages and the Node version. Every worktree builds with the same env, with `NEXT_PUBLIC_APP_URL` set to a placeholder origin. A worktree that finds its key copies the build (a copy-on-write clone on APFS) and writes its own origin and path into the few files that hold them. The least recently used builds go when the store passes 3000 MB. `BUILD_CACHE_DIR` and `BUILD_CACHE_MAX_MB` change the place and the limit; CI does not use the store.
+
+`start --dev` runs `next dev --turbo` instead, so file changes hot reload. Use it when a person watches a page while you edit. A running build sandbox restarts in dev mode, and reseeds its database.
 
 The sandbox stops itself after 5 minutes without use: no sandbox command and no `next dev` output. Set `SANDBOX_IDLE_MINUTES` to change that. `sandbox:shots --stop` stops it after the screenshots.
 
@@ -259,16 +292,18 @@ For a click-through, write a script in the git-ignored `.sandbox/flows/` and cal
 
 `open` needs the external `agent-browser` CLI. It signs in as the persona, opens the route, waits until the page is ready and prints the snapshot. It uses one browser session per sandbox.
 
-A sandbox in the main checkout uses the e2e ports plus 100, and MongoDB uses the e2e port plus 1. A linked worktree uses block+10 to block+13 of its own block, so two worktrees run at the same time with no setup.
+A sandbox in the main checkout uses the e2e ports plus 100 for the app, the fake services and the redirect service. A linked worktree uses block+11 to block+13 of its own block, so two worktrees run at the same time with no setup.
+
+All sandboxes on a machine share one in-memory MongoDB replica set on port 19027, below the first port block. Each sandbox has its own database, `eggflame_sandbox_<hash of the worktree path>`, so `reset` and seeding touch only that sandbox. The MongoDB runs as its own detached process ([`tests/sandbox/mongo-daemon.ts`](../../tests/sandbox/mongo-daemon.ts)), started by the first sandbox that needs it, so stopping any sandbox leaves it for the others. Each running sandbox holds a lease file in `~/.cache/eggflame-sandbox-mongo/leases/` named after its pid. A lease of a dead pid does not count. The MongoDB stops after 5 minutes with no live lease (`SANDBOX_MONGO_IDLE_MINUTES`). A sandbox drops its database when it stops. [`tests/sandbox/shared-mongo.ts`](../../tests/sandbox/shared-mongo.ts) holds the lease and start logic.
 
 | Port (main checkout) | What                         |
 | -------------------- | ---------------------------- |
-| 27032                | MongoDB, db `eggflame_sandbox` |
+| 19027                | Shared MongoDB (every sandbox) |
 | 3210                 | App                          |
 | 3212                 | Fake external services       |
 | 3214                 | Redirect service             |
 
-In a worktree the order is block+10 MongoDB, block+11 app, block+12 fake services and block+13 redirect service. The `SANDBOX_MONGO_PORT`, `SANDBOX_APP_PORT`, `SANDBOX_FAKE_PORT` and `SANDBOX_SHORT_LINK_PORT` variables still override a port.
+In a worktree the order is block+11 app, block+12 fake services and block+13 redirect service. The `SANDBOX_MONGO_PORT`, `SANDBOX_APP_PORT`, `SANDBOX_FAKE_PORT` and `SANDBOX_SHORT_LINK_PORT` variables still override a port.
 
 The URLs use `127.0.0.1`, the same host the e2e fixtures sign in on. `next dev` blocks its dev resources for any host but `localhost`, so the sandbox sets `SANDBOX_DEV_ORIGIN=127.0.0.1` and `next.config.ts` passes it to `allowedDevOrigins`. Without it the page never hydrates. The e2e production build never sets it.
 
@@ -327,7 +362,7 @@ The Stripe account needs Connect enabled with Custom connected accounts in test 
 
 ### Differential tests
 
-[`tests/fakes/differential/scenarios.ts`](../../tests/fakes/differential/scenarios.ts) holds Stripe scenarios that run unchanged against both the fake and the sandbox: tied transfers and the charge cap, a refusal and its key, a missing destination, an invoice from draft to void, `auto_advance`, a void after a transfer, and pending items. Fixtures that only one side can build (a connected account, a card charge, balance) go through a backend. Every compared step is the same SDK call. Each scenario picks the fields Stripe pins. `normalize` renames ids by order of first appearance, so no real id reaches a file.
+[`tests/fakes/differential/scenarios.ts`](../../tests/fakes/differential/scenarios.ts) holds Stripe scenarios that run unchanged against both the fake and the sandbox: tied transfers and the charge cap, a refusal and its key, a missing destination, an invoice from draft to void, `auto_advance`, a void after a transfer, pending items, a tied transfer after a partial reversal, and a second tied transfer on a converted charge. Fixtures that only one side can build (a connected account, a card charge, balance) go through a backend. Every compared step is the same SDK call. Each scenario picks the fields Stripe pins. `normalize` renames ids by order of first appearance, so no real id reaches a file.
 
 - **Fake half, in `pnpm test`:** `tests/fakes/differential/differential.test.ts` runs the scenarios against the fake and compares them with [`stripe-results.json`](../../tests/fakes/differential/stripe-results.json). A difference names the scenario, the step and the field.
 - **Real half, in `pnpm test:contract`:** `differential.contract.test.ts` compares the sandbox with the fake and with the file. `CONTRACT_RECORD=1 pnpm test:contract differential` writes the sandbox results to the file instead.
@@ -339,7 +374,7 @@ The Stripe account needs Connect enabled with Custom connected accounts in test 
 First run on 2026-12-03 against an NL sandbox on API `2026-11-18.endive`:
 
 - An NL platform cannot use the `recipient` service agreement for an NL connected account. The test account uses the full agreement with `card_payments` and `transfers`.
-- A transfer over the card charge with `source_transaction` is refused with `StripeInvalidRequestError`, status 400, no `code`, and the message "Transfers using this transaction as a source must not exceed the source amount of €10.00." The same amount without `source_transaction` succeeds. When an earlier transfer already uses the charge, Stripe appends "(There is already a transfer using this source, amounting to €6.00.)". The app matches only the start of the message. The fake refuses the same way, counting earlier transfers tied to the same charge. The differential run of 2026-12-09 recorded this.
+- A transfer over the card charge with `source_transaction` is refused with `StripeInvalidRequestError`, status 400, no `code`, and the message "Transfers using this transaction as a source must not exceed the source amount of €10.00." The same amount without `source_transaction` succeeds. When an earlier transfer already uses the charge, Stripe appends "(There is already a transfer using this source, amounting to €6.00.)". The app matches only the start of the message. The fake refuses the same way, counting earlier transfers tied to the same charge, net of their reversals. The suffix reads "There are already N transfers using this source, amounting to …" for two or more. A tied transfer in another currency than the charge's balance transaction is refused: "The currency of source_transaction's balance transaction (usd) must be the same as the transfer currency (eur)." The platform holds EUR and USD, so a GBP charge settles in EUR, and a USD charge does not convert. The differential run of 2026-12-09 recorded this.
 - That refusal is stored under its idempotency key: the same request replays it with `idempotent-replayed: true`, and other parameters on the key get `idempotency_error`.
 - `pm_card_bypassPending` on a PaymentIntent did not reach the available EUR balance. A charge with `source: "tok_bypassPending"` did.
 

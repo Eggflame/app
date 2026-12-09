@@ -11,6 +11,19 @@ describe("selfBilledInvoiceFooter", () => {
     );
   });
 
+  it("starts every footer with the self-billing statement", () => {
+    for (const treatment of [
+      "nl_vat",
+      "nl_vat_inclusive",
+      "reverse_charge",
+      "none",
+    ] as const) {
+      expect(selfBilledInvoiceFooter(treatment).startsWith(SELF_BILLING)).toBe(
+        true,
+      );
+    }
+  });
+
   it("is only the self-billing statement for nl_vat", () => {
     expect(selfBilledInvoiceFooter("nl_vat")).toBe(SELF_BILLING);
   });

@@ -27,7 +27,7 @@ This file holds what is true for everyone who works here, human or agent. Your o
 - `pnpm typecheck`: runs `next typegen`, then `tsc`.
 - `pnpm lint`: Biome, then knip for unused files, exports and dependencies (config in `knip.json`). `pnpm format` writes Biome fixes.
 - `pnpm test`: Vitest unit tests. No database, Stripe or network needed.
-- `pnpm test:integration`: real server actions, database code and webhooks against an in-memory MongoDB and the fake Stripe. Not part of `pnpm verify`; CI runs it. See `docs/engineering/testing.md` § Integration tests.
+- `pnpm test:integration`, `pnpm test:e2e`: the integration tier (real server actions, database code and webhooks against an in-memory MongoDB and the fake Stripe) and the Playwright suite. Not part of `pnpm verify`. An agent runs them, and screenshots, in CI with `pnpm test:ci integration|e2e|shots [targets]`. See `docs/engineering/testing.md` § Agents run the heavy tiers in CI.
 - `pnpm test:mutation [path]`: Stryker, in a linked worktree only. See `docs/engineering/testing.md` § Mutation testing.
 - `pnpm verify`: runs db:generate, then lint, typecheck and unit tests in parallel.
 - `pnpm sandbox start`: this checkout's own copy of the app as a production build, with seeded data and fake Stripe (`--dev` for hot reload). `pnpm sandbox:shots` takes screenshots of any routes at desktop and phone size, in light and dark. Use the `sandbox` skill to look at a UI or flow change.
@@ -66,10 +66,11 @@ This file holds what is true for everyone who works here, human or agent. Your o
 ## Shipping
 
 - `devserver.yaml` runs on pull requests, in the merge queue and on `main`. Its `gate` job is the required check. `.github/scripts/changed-paths.sh` decides which jobs run from the changed files.
-- On a pull request it runs the app checks (lint, typecheck, unit tests, the Playwright suite; a UI-only change runs only its affected tests, see `tests/setup/affected.ts`), the app image build when `Dockerfile` or `.dockerignore` changes, and the redirect checks. A change to any workflow file runs every job. The merge queue always runs the full suite.
+- On a pull request it runs the app checks (lint, typecheck, unit tests, and the Playwright suite whose shards also run the integration tests and the image smoke check; a UI-only change runs only its affected tests, see `tests/setup/affected.ts`), the app image build and the Playwright suite when `Dockerfile` or `.dockerignore` changes, and the redirect checks. A change to any workflow file runs every job. The merge queue always runs the full suite.
 - A merge to `main` deploys the app and the redirect service to their devservers on Cloud Run. When the devserver health check fails, the devserver goes back to the revision that served before.
 - A pull request from a branch in this repo with the `preview` label deploys a preview of the app. See `docs/engineering/previews.md`.
-- Hotfix lane: a pull request from a `hotfix/` branch of this repo into `main` runs only the critical e2e specs (`CRITICAL_SPECS` in `tests/setup/shards.ts`). Its merge runs the full suite after the devserver deploy, and a failure sends the devserver back to the previous revision.
+- Hotfix lane: a pull request from a `hotfix/` branch of this repo into `main` runs only the critical e2e specs (`CRITICAL_SPECS` in `tests/setup/shards.ts`) and, when it changes app code, all integration tests. Its merge runs the full suite after the devserver deploy, and a failure sends the devserver back to the previous revision.
+- Dependabot opens only minor and patch updates, no majors and no security updates. The weekly upkeep issue lists new majors and open Dependabot alerts.
 - CodeQL (`actions`, `javascript-typescript`) runs in the same workflow: on pull requests that change code or workflows, on every push to `main`, and weekly. The weekly run starts nothing else.
 - A published GitHub release deploys both to production (`production.yaml`). See `docs/engineering/releasing.md`.
 

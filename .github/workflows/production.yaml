@@ -18,8 +18,22 @@ jobs:
                   echo "::error::Production deploys only a release tag. Start this workflow from a tag, not $GITHUB_REF."
                   exit 1
 
-    app-deploy:
+    refuse-rolled-back:
         needs: require-tag
+        runs-on: ubuntu-latest
+        timeout-minutes: 5
+        permissions:
+            contents: read
+            actions: read
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+            - name: Refuse a commit that the devserver rolled back
+              env:
+                  GH_TOKEN: ${{ github.token }}
+              run: .github/scripts/refuse-rolled-back.sh "$GITHUB_SHA"
+
+    app-deploy:
+        needs: [require-tag, refuse-rolled-back]
         permissions:
             contents: "read"
             id-token: "write"
@@ -48,7 +62,7 @@ jobs:
                 SCW_DEFAULT_PROJECT_ID=projects/431240483292/secrets/SCW_DEFAULT_PROJECT_ID:latest
 
     redirect-deploy:
-        needs: require-tag
+        needs: [require-tag, refuse-rolled-back]
         permissions:
             contents: "read"
             id-token: "write"

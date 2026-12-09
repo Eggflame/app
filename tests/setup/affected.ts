@@ -6,6 +6,9 @@
  *
  *   git diff --name-only BASE HEAD | tsx tests/setup/affected.ts e2e
  *   git diff --name-only BASE HEAD | tsx tests/setup/affected.ts unit
+ *   git diff --name-only BASE HEAD | tsx tests/setup/affected.ts integration
+ *
+ * `unit` and `integration` print the files to pass to `vitest related`.
  */
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
@@ -130,18 +133,22 @@ const main = ([kind]: string[]) => {
     console.log(specsFor(scope, specs).join("\n"));
     return;
   }
+  const present = scope.units.filter((file) =>
+    existsSync(path.join(ROOT, file)),
+  );
+  if (kind === "integration") {
+    console.log(present.join("\n"));
+    return;
+  }
   if (kind === "unit") {
     const guards = ["src", "tests", "scripts"]
       .flatMap((dir) => filesUnder(dir, UNIT_TEST))
       .filter((file) => !file.includes("node_modules"))
       .filter((file) => isGuard(file, read(file)));
-    const present = scope.units.filter((file) =>
-      existsSync(path.join(ROOT, file)),
-    );
     console.log([...new Set([...present, ...guards])].sort().join("\n"));
     return;
   }
-  throw new Error("usage: affected.ts e2e|unit < changed-files");
+  throw new Error("usage: affected.ts e2e|unit|integration < changed-files");
 };
 
 if (require.main === module) main(process.argv.slice(2));

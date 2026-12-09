@@ -1,21 +1,19 @@
+import { createHash } from "node:crypto";
 import {
   APP_PORT,
   FAKE_PORT,
-  MONGO_PORT,
   MONGO_REPLICA_SET,
   PORT_BLOCK,
   portFromEnv,
   SHORT_LINK_PORT,
   sandboxEnv,
 } from "../setup/sandbox";
+import { ROOT_DIR } from "./paths";
 
 const OFFSET = PORT_BLOCK ? 10 : 100;
-const MONGO_OFFSET = PORT_BLOCK ? 10 : 1;
 
-export const SANDBOX_MONGO_PORT = portFromEnv(
-  "SANDBOX_MONGO_PORT",
-  MONGO_PORT + MONGO_OFFSET,
-);
+/** One MongoDB per machine, below the first port block of every worktree. */
+export const SANDBOX_MONGO_PORT = portFromEnv("SANDBOX_MONGO_PORT", 19027);
 export const SANDBOX_APP_PORT = portFromEnv(
   "SANDBOX_APP_PORT",
   APP_PORT + OFFSET,
@@ -29,7 +27,10 @@ export const SANDBOX_SHORT_LINK_PORT = portFromEnv(
   SHORT_LINK_PORT + OFFSET,
 );
 
-export const SANDBOX_DB_NAME = "eggflame_sandbox";
+export const sandboxDbNameFor = (root: string) =>
+  `eggflame_sandbox_${createHash("sha1").update(root).digest("hex").slice(0, 12)}`;
+
+export const SANDBOX_DB_NAME = sandboxDbNameFor(ROOT_DIR);
 
 export const SANDBOX_BASE_URL = `http://127.0.0.1:${SANDBOX_APP_PORT}`;
 export const SANDBOX_FAKE_SERVICES_URL = `http://127.0.0.1:${SANDBOX_FAKE_PORT}`;

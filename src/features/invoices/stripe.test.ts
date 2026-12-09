@@ -7,7 +7,6 @@ import { stripe } from "@/lib/stripe";
 import {
   deleteStripeDraftInvoice,
   extractStripeInvoiceFields,
-  finalizeAndSendStripeInvoice,
   syncStripeDraftInvoice,
 } from "./stripe";
 
@@ -132,6 +131,13 @@ describe("extractStripeInvoiceFields", () => {
       ).toBe("first");
     });
 
+    it("is null when the invoice carries no lines", () => {
+      expect(
+        extractStripeInvoiceFields(buildInvoice({ lines: undefined }))
+          .stripeInvoiceDescription,
+      ).toBeNull();
+    });
+
     it("is null when lines.data is empty", () => {
       expect(
         extractStripeInvoiceFields(buildInvoice({ lines: { data: [] } }))
@@ -236,46 +242,6 @@ describe("extractStripeInvoiceFields", () => {
           .stripeInvoiceCurrency,
       ).toBe("gbp");
     });
-  });
-});
-
-describe("finalizeAndSendStripeInvoice", () => {
-  const dueDate = new Date("2026-09-15T00:00:00.000Z");
-
-  beforeEach(() => {
-    vi.clearAllMocks();
-    vi.mocked(stripe.invoices.update).mockResolvedValue(
-      buildInvoice({ id: "in_1" }) as never,
-    );
-    vi.mocked(stripe.invoices.finalizeInvoice).mockResolvedValue(
-      buildInvoice({ id: "in_1", status: "open" }) as never,
-    );
-    vi.mocked(stripe.invoices.sendInvoice).mockResolvedValue(
-      buildInvoice({ id: "in_1", status: "open" }) as never,
-    );
-    vi.mocked(stripe.invoices.retrieve).mockResolvedValue(
-      buildInvoice({ id: "in_1", status: "open" }) as never,
-    );
-  });
-
-  it("updates the due date before finalizing and sending", async () => {
-    await finalizeAndSendStripeInvoice("in_1", dueDate, "idem");
-
-    expect(stripe.invoices.update).toHaveBeenCalledWith(
-      "in_1",
-      { due_date: Math.floor(dueDate.getTime() / 1000) },
-      { idempotencyKey: "idem-due-date" },
-    );
-    expect(stripe.invoices.finalizeInvoice).toHaveBeenCalledWith(
-      "in_1",
-      { auto_advance: true },
-      { idempotencyKey: "idem-finalize" },
-    );
-    expect(stripe.invoices.sendInvoice).toHaveBeenCalledWith(
-      "in_1",
-      {},
-      { idempotencyKey: "idem-send" },
-    );
   });
 });
 

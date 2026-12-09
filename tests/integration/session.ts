@@ -56,9 +56,14 @@ async function createUser(): Promise<{ email: string; password: string }> {
   return { email, password };
 }
 
+function cookieKey(role: string): string {
+  const credentials = signedInMember();
+  return credentials ? `member:${credentials.email}` : role;
+}
+
 async function sessionCookie(role: string): Promise<string> {
   const credentials = signedInMember();
-  const key = credentials ? `member:${credentials.email}` : role;
+  const key = cookieKey(role);
   const cached = cookieByRole.get(key);
   if (cached) return cached;
   const signInWith =
@@ -69,6 +74,28 @@ async function sessionCookie(role: string): Promise<string> {
   const cookie = await signIn(signInWith.email, signInWith.password);
   cookieByRole.set(key, cookie);
   return cookie;
+}
+
+/** Sets the active organization of the actor's session through Better Auth, as the organization switcher does. */
+export async function switchActiveOrganization(
+  organizationId: string,
+): Promise<void> {
+  const { auth } = await import("@/lib/auth");
+  const role = currentActor().user.role;
+  const cookie = await sessionCookie(role);
+  const { headers } = await auth.api.setActiveOrganization({
+    body: { organizationId },
+    headers: new Headers({ cookie }),
+    returnHeaders: true,
+  });
+  const pairs = new Map(
+    cookie.split("; ").map((pair) => [pair.slice(0, pair.indexOf("=")), pair]),
+  );
+  for (const setCookie of headers.getSetCookie()) {
+    const pair = setCookie.split(";")[0];
+    pairs.set(pair.slice(0, pair.indexOf("=")), pair);
+  }
+  cookieByRole.set(cookieKey(role), [...pairs.values()].join("; "));
 }
 
 export async function requestHeaders(): Promise<Headers> {

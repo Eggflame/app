@@ -24,7 +24,7 @@ export interface Summary {
   files: Record<string, Score>;
 }
 
-const moduleOf = (file: string) => {
+export const moduleOf = (file: string) => {
   const parts = file.split("/");
   return parts.slice(0, parts[1] === "features" ? 3 : 2).join("/");
 };
