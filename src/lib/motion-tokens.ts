@@ -1,6 +1,6 @@
 import type { Transition, Variants } from "motion/react";
 
-// Mirrors --duration-* / --ease-* in src/app/globals.css. Framer's JS-driven
+// Matches --duration-* / --ease-* in src/app/globals.css. Framer's JS-driven
 // animations can't read CSS custom properties directly, so these numbers are
 // the canonical source for motion code; keep them in sync with globals.css.
 export const MOTION_DURATION = {
