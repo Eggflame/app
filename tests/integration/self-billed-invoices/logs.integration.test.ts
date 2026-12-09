@@ -15,27 +15,26 @@ describe("what self-billed invoice issuance logs", () => {
     const [invoice] = selfBilledInvoices(scenario.payoutId);
     expect(logEntries(logged)).toEqual(
       expect.arrayContaining([
-        [
-          {
-            payoutId: scenario.payoutId,
-            stripeInvoiceId: invoice.id,
-            stripeAccountId: scenario.stripeAccountId,
-            vatTreatment: "none",
-          },
-          "Created self-billed creator invoice draft",
-        ],
-        [
-          {
-            payoutId: scenario.payoutId,
-            stripeInvoiceId: invoice.id,
-            stripeAccountId: scenario.stripeAccountId,
-          },
-          "Issued self-billed creator invoice",
-        ],
-        [
-          { payoutId: scenario.payoutId },
-          "Retry: self-billed invoice issued successfully",
-        ],
+        expect.objectContaining({
+          severity: "INFO",
+          message: "Created self-billed creator invoice draft",
+          payoutId: scenario.payoutId,
+          stripeInvoiceId: invoice.id,
+          stripeAccountId: scenario.stripeAccountId,
+          vatTreatment: "none",
+        }),
+        expect.objectContaining({
+          severity: "INFO",
+          message: "Issued self-billed creator invoice",
+          payoutId: scenario.payoutId,
+          stripeInvoiceId: invoice.id,
+          stripeAccountId: scenario.stripeAccountId,
+        }),
+        expect.objectContaining({
+          severity: "INFO",
+          message: "Retry: self-billed invoice issued successfully",
+          payoutId: scenario.payoutId,
+        }),
       ]),
     );
     expect(logged()).not.toContain("failed again");
@@ -48,10 +47,14 @@ describe("what self-billed invoice issuance logs", () => {
 
     await adminRetrySelfBilledInvoiceAction({ payoutId: scenario.payoutId });
 
-    expect(logEntries(logged)).toContainEqual([
-      { payoutId: scenario.payoutId, error: expect.anything() },
-      "Retry: self-billed invoice issuance failed again",
-    ]);
+    expect(logEntries(logged)).toContainEqual(
+      expect.objectContaining({
+        severity: "ERROR",
+        message: "Retry: self-billed invoice issuance failed again",
+        payoutId: scenario.payoutId,
+        error: expect.anything(),
+      }),
+    );
     expect(logged()).not.toContain("issued successfully");
   });
 });

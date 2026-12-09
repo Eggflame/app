@@ -34,10 +34,10 @@ export function captureLogs(): () => string {
   };
 }
 
-/** Each logged call as its argument list, for matching fields and message together. */
-export function logEntries(logged: () => string): unknown[][] {
+/** Each logged record as pino writes it, for matching severity, message and fields together. */
+export function logEntries(logged: () => string): Record<string, unknown>[] {
   return logged()
     .split("\n")
     .filter(Boolean)
-    .map((line) => JSON.parse(line) as unknown[]);
+    .map((line) => JSON.parse(line) as Record<string, unknown>);
 }

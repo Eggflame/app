@@ -37,13 +37,14 @@ describe("what the brand invoice webhooks log", () => {
 
     await payBrandInvoice(scenario.stripeInvoiceId);
 
-    expect(logEntries(logged)).toContainEqual([
-      {
+    expect(logEntries(logged)).toContainEqual(
+      expect.objectContaining({
+        severity: "INFO",
+        message: "Invoice paid, reconciling campaign",
         invoiceId: scenario.invoiceId,
         campaignId: scenario.campaign.campaignId,
-      },
-      "Invoice paid, reconciling campaign",
-    ]);
+      }),
+    );
     expect(logged()).not.toContain("Could not read funds availability");
   });
 
@@ -58,14 +59,15 @@ describe("what the brand invoice webhooks log", () => {
       invoiceEvent(scenario.stripeInvoiceId),
     );
 
-    expect(logEntries(logged)).toContainEqual([
+    expect(logEntries(logged)).toContainEqual(
       expect.objectContaining({
+        severity: "WARN",
+        message: "Could not read funds availability for paid invoice",
         invoiceId: scenario.invoiceId,
         stripeInvoiceId: scenario.stripeInvoiceId,
         error: expect.anything(),
       }),
-      "Could not read funds availability for paid invoice",
-    ]);
+    );
   });
 
   it("reports the campaign it returned to draft on invoice.voided", async () => {
@@ -78,14 +80,15 @@ describe("what the brand invoice webhooks log", () => {
       invoiceEvent(scenario.stripeInvoiceId),
     );
 
-    expect(logEntries(logged)).toContainEqual([
-      {
+    expect(logEntries(logged)).toContainEqual(
+      expect.objectContaining({
+        severity: "INFO",
+        message: "Processed invoice.voided",
         invoiceId: scenario.invoiceId,
         campaignId: scenario.campaign.campaignId,
         kind: "reverted",
-      },
-      "Processed invoice.voided",
-    ]);
+      }),
+    );
     expect(logged()).not.toContain("could not return to draft");
   });
 
@@ -103,14 +106,15 @@ describe("what the brand invoice webhooks log", () => {
       invoiceEvent(scenario.stripeInvoiceId),
     );
 
-    expect(logEntries(logged)).toContainEqual([
-      {
+    expect(logEntries(logged)).toContainEqual(
+      expect.objectContaining({
+        severity: "ERROR",
+        message: "Invoice voided but campaign could not return to draft",
         invoiceId: scenario.invoiceId,
         campaignId: scenario.campaign.campaignId,
         reason: expect.stringContaining("already been released"),
-      },
-      "Invoice voided but campaign could not return to draft",
-    ]);
+      }),
+    );
     expect(logged()).not.toContain("Processed invoice.voided");
   });
 
@@ -128,14 +132,15 @@ describe("what the brand invoice webhooks log", () => {
       invoiceEvent(scenario.stripeInvoiceId),
     );
 
-    expect(logEntries(logged)).toContainEqual([
-      {
+    expect(logEntries(logged)).toContainEqual(
+      expect.objectContaining({
+        severity: "WARN",
+        message: "Draft invoice deleted in Stripe; removed app row",
         invoiceId: scenario.invoiceId,
         campaignId: scenario.campaign.campaignId,
         brandId: scenario.brand.brandId,
-      },
-      "Draft invoice deleted in Stripe; removed app row",
-    ]);
+      }),
+    );
     expect(logged()).not.toContain("unknown invoice");
   });
 
@@ -144,10 +149,13 @@ describe("what the brand invoice webhooks log", () => {
 
     await deliverWebhook("invoice.deleted", invoiceEvent("in_not_ours"));
 
-    expect(logEntries(logged)).toContainEqual([
-      { stripeInvoiceId: "in_not_ours" },
-      "Received invoice.deleted for unknown invoice",
-    ]);
+    expect(logEntries(logged)).toContainEqual(
+      expect.objectContaining({
+        severity: "WARN",
+        message: "Received invoice.deleted for unknown invoice",
+        stripeInvoiceId: "in_not_ours",
+      }),
+    );
   });
 
   it("warns about an invoice event for an invoice the app does not hold", async () => {
@@ -160,10 +168,13 @@ describe("what the brand invoice webhooks log", () => {
 
     await deliverWebhook("invoice.updated", invoiceEvent(other));
 
-    expect(logEntries(logged)).toContainEqual([
-      { stripeInvoiceId: other },
-      "Received Stripe invoice webhook for unknown invoice",
-    ]);
+    expect(logEntries(logged)).toContainEqual(
+      expect.objectContaining({
+        severity: "WARN",
+        message: "Received Stripe invoice webhook for unknown invoice",
+        stripeInvoiceId: other,
+      }),
+    );
   });
 });
 
@@ -177,20 +188,19 @@ describe("what the brand invoice sync logs", () => {
 
     expect(logEntries(logged)).toEqual(
       expect.arrayContaining([
-        [
-          expect.objectContaining({
-            stripeInvoiceId: scenario.stripeInvoiceId,
-            error: expect.anything(),
-          }),
-          "Failed to retrieve Stripe invoice",
-        ],
-        [
-          expect.objectContaining({
-            stripeInvoiceId: scenario.stripeInvoiceId,
-            error: expect.anything(),
-          }),
-          "Failed to refresh invoice from Stripe on page load; showing stored row",
-        ],
+        expect.objectContaining({
+          severity: "ERROR",
+          message: "Failed to retrieve Stripe invoice",
+          stripeInvoiceId: scenario.stripeInvoiceId,
+          error: expect.anything(),
+        }),
+        expect.objectContaining({
+          severity: "WARN",
+          message:
+            "Failed to refresh invoice from Stripe on page load; showing stored row",
+          stripeInvoiceId: scenario.stripeInvoiceId,
+          error: expect.anything(),
+        }),
       ]),
     );
   });
@@ -215,9 +225,13 @@ describe("what the campaign invoice retry logs", () => {
     });
 
     const [stored] = await invoiceRows(seeded.campaign.campaignId);
-    expect(logEntries(logged)).toContainEqual([
-      { campaignId: seeded.campaign.campaignId, invoiceId: stored.id },
-      "Campaign invoice retried",
-    ]);
+    expect(logEntries(logged)).toContainEqual(
+      expect.objectContaining({
+        severity: "INFO",
+        message: "Campaign invoice retried",
+        campaignId: seeded.campaign.campaignId,
+        invoiceId: stored.id,
+      }),
+    );
   });
 });
