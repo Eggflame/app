@@ -69,7 +69,7 @@ This file holds what is true for everyone who works here, human or agent. Your o
 - A merge to `main` deploys the app and the redirect service to their devservers on Cloud Run. When the devserver health check fails, the devserver goes back to the revision that served before.
 - A pull request from a branch in this repo deploys a preview of the app. See `docs/engineering/previews.md`.
 - Hotfix lane: a pull request from a `hotfix/` branch of this repo into `main` runs only the critical e2e specs (`CRITICAL_SPECS` in `tests/setup/shards.ts`). Its merge runs the full suite after the devserver deploy, and a failure sends the devserver back to the previous revision.
-- Dependabot opens no major updates; the weekly upkeep issue lists them. When a Dependabot lockfile holds a package younger than `minimumReleaseAge`, `dependabot-lockfile.yaml` re-resolves it and pushes with the `DEPENDABOT_LOCKFILE_DEPLOY_KEY` deploy key (a Dependabot secret), so CI runs again.
+- Dependabot opens no major updates; the weekly upkeep issue lists them. When a Dependabot lockfile holds a package younger than `minimumReleaseAge`, `dependabot-lockfile.yaml` re-resolves it and pushes with a token of the org's lockfile-repair GitHub App (Dependabot secrets `DEPENDABOT_LOCKFILE_APP_CLIENT_ID` and `DEPENDABOT_LOCKFILE_APP_PRIVATE_KEY`), so CI runs again.
 - CodeQL (`actions`, `javascript-typescript`) runs in the same workflow: on pull requests that change code or workflows, on every push to `main`, and weekly. The weekly run starts nothing else.
 - A published GitHub release deploys both to production (`production.yaml`). See `docs/engineering/releasing.md`.
 

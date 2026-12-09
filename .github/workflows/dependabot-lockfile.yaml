@@ -53,18 +53,24 @@ jobs:
               with:
                   name: lockfile-patch
                   path: ${{ runner.temp }}/patch
+            - name: Apply the patch
+              run: .github/scripts/apply-lockfile-patch.sh "$RUNNER_TEMP/patch/lockfile.patch"
+            - id: token
+              uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+              with:
+                  client-id: ${{ secrets.DEPENDABOT_LOCKFILE_APP_CLIENT_ID }}
+                  private-key: ${{ secrets.DEPENDABOT_LOCKFILE_APP_PRIVATE_KEY }}
+                  repositories: ${{ github.event.repository.name }}
+                  permission-contents: write
             - name: Push the repaired lockfile
               env:
-                  DEPLOY_KEY: ${{ secrets.DEPENDABOT_LOCKFILE_DEPLOY_KEY }}
+                  TOKEN: ${{ steps.token.outputs.token }}
                   BRANCH: ${{ github.head_ref }}
                   REPO: ${{ github.repository }}
               run: |
-                  .github/scripts/apply-lockfile-patch.sh "$RUNNER_TEMP/patch/lockfile.patch"
-                  key=$RUNNER_TEMP/deploy_key
-                  trap 'rm -f "$key"' EXIT
-                  (umask 077 && printf '%s\n' "$DEPLOY_KEY" > "$key")
-                  curl -fsS https://api.github.com/meta | jq -r '.ssh_keys[] | "github.com " + .' > "$RUNNER_TEMP/known_hosts"
+                  auth=$(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)
+                  echo "::add-mask::$auth"
                   git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
                       commit -am "chore(deps): re-resolve packages younger than minimumReleaseAge [dependabot skip]"
-                  GIT_SSH_COMMAND="ssh -i $key -o IdentitiesOnly=yes -o UserKnownHostsFile=$RUNNER_TEMP/known_hosts" \
-                      git push "git@github.com:$REPO.git" "HEAD:refs/heads/$BRANCH"
+                  git -c http.extraheader="AUTHORIZATION: basic $auth" \
+                      push "https://github.com/$REPO.git" "HEAD:refs/heads/$BRANCH"
