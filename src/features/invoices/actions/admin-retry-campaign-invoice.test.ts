@@ -56,6 +56,23 @@ afterEach(() => {
 });
 
 describe("adminRetryCampaignInvoiceAction", () => {
+  it("refuses when the campaign already has an invoice", async () => {
+    resolve(db.invoice.findFirst, {
+      id: "inv_existing",
+    });
+
+    const result = await adminRetryCampaignInvoiceAction({
+      campaignId: "cmp_1",
+    });
+
+    expect(result?.serverError).toBe("Campaign already has an invoice");
+    expect(db.invoice.findFirst).toHaveBeenCalledWith({
+      where: { campaignId: "cmp_1" },
+      orderBy: { createdAt: "desc" },
+    });
+    expect(issueCampaignInvoice).not.toHaveBeenCalled();
+  });
+
   it("issues the invoice through the shared activation step and reports its id", async () => {
     const result = await adminRetryCampaignInvoiceAction({
       campaignId: "cmp_1",
