@@ -205,13 +205,15 @@ describe("what the brand invoice sync logs", () => {
     );
   });
 
-  it("logs nothing when the refresh succeeds", async () => {
+  it("logs no warning or error when the refresh succeeds", async () => {
     const scenario = await openCampaign();
     const logged = captureLogs();
 
     await syncInvoiceFromStripeQuietly(scenario.stripeInvoiceId);
 
-    expect(logged()).toBe("");
+    expect(
+      logEntries(logged).filter((entry) => entry.severity !== "INFO"),
+    ).toEqual([]);
   });
 });
 

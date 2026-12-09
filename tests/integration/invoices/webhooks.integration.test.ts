@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { adminReleaseSinglePayoutAction } from "@/features/payouts/actions/admin-release-single-payout";
+import { stripe } from "@/lib/stripe";
 import { STRIPE_ROUTES } from "../../fakes";
 import { prisma } from "../../helpers/db";
 import {
@@ -160,9 +161,9 @@ describe("brand invoice webhooks", () => {
       where: { stripeInvoiceId: scenario.stripeInvoiceId },
       data: { fundsAvailableAt },
     });
-    const invoice = stripeInvoice(scenario.stripeInvoiceId);
-    invoice.status = "paid";
-    invoice.paid_out_of_band = true;
+    await stripe.invoices.pay(scenario.stripeInvoiceId, {
+      paid_out_of_band: true,
+    });
 
     const { status } = await deliverWebhook(
       "invoice.paid",
@@ -172,6 +173,7 @@ describe("brand invoice webhooks", () => {
     expect(status).toBe(200);
     expect(await invoiceRow(scenario.stripeInvoiceId)).toMatchObject({
       stripeInvoiceStatus: "paid",
+      stripeInvoicePaidAt: expect.any(Date),
       fundsAvailableAt,
     });
   });
