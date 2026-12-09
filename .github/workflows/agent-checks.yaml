@@ -1,6 +1,8 @@
 name: Eggflame - Agent checks
 
 on:
+    push:
+        branches: [ci/agent-ci-runs]
     workflow_dispatch:
         inputs:
             suite:
