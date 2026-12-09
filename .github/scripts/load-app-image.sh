@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# APP_IMAGE_RUN_ID loads the image that an earlier run uploaded, such as the pull request run of a merged commit.
+# APP_IMAGE_RUN_ID loads the image that an earlier run uploaded, such as the pull request run of a merged commit. APP_IMAGE_ARTIFACT names it when the checkout's tree differs from that run's.
 set -euo pipefail
 image=$1
-artifact="app-image-$(git rev-parse 'HEAD^{tree}')"
+artifact=${APP_IMAGE_ARTIFACT:-"app-image-$(git rev-parse 'HEAD^{tree}')"}
 source_run=${APP_IMAGE_RUN_ID:-$GITHUB_RUN_ID}
 run="repos/$GITHUB_REPOSITORY/actions/runs/$source_run"
 for attempt in $(seq 1 200); do

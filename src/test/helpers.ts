@@ -1,5 +1,4 @@
 import type { RowData } from "@tanstack/react-table";
-import type { Logger } from "pino";
 import type { ReactElement } from "react";
 import { renderToString } from "react-dom/server";
 import { vi } from "vitest";
@@ -31,23 +30,6 @@ export function resolve<F extends AsyncFn>(
 
 export function reject<F extends AsyncFn>(fn: F, error: unknown): void {
   vi.mocked(fn).mockRejectedValue(error);
-}
-
-export function loggedText(
-  logger: Pick<Logger, "debug" | "info" | "warn" | "error">,
-): string {
-  return [logger.debug, logger.info, logger.warn, logger.error]
-    .flatMap((fn) => vi.mocked(fn).mock.calls)
-    .map((args) =>
-      JSON.stringify(args, (key, value: unknown) => {
-        if (key === "email") return undefined;
-        if (value instanceof Error) {
-          return { message: value.message, stack: value.stack };
-        }
-        return value;
-      }),
-    )
-    .join("\n");
 }
 
 export function selectCellLabel<Row extends RowData>(
