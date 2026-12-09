@@ -59,12 +59,7 @@ jobs:
                   BRANCH: ${{ github.head_ref }}
                   REPO: ${{ github.repository }}
               run: |
-                  patch=$RUNNER_TEMP/patch/lockfile.patch
-                  if git apply --numstat "$patch" | cut -f3 | grep -vxE '(services/redirect/)?(pnpm-lock\.yaml|package\.json)'; then
-                      echo "The repair may change only pnpm-lock.yaml and package.json."
-                      exit 1
-                  fi
-                  git apply "$patch"
+                  .github/scripts/apply-lockfile-patch.sh "$RUNNER_TEMP/patch/lockfile.patch"
                   key=$RUNNER_TEMP/deploy_key
                   trap 'rm -f "$key"' EXIT
                   (umask 077 && printf '%s\n' "$DEPLOY_KEY" > "$key")
