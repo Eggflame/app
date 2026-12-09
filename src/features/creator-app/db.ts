@@ -90,6 +90,8 @@ export const getReleasedPayouts = async (creatorId: string) => {
   // biome-ignore lint/plugin/no-unbounded-find-many: #891 pages this list
   return await db.payout.findMany({
     where: {
+      lineItemId: { in: lineItems.map((item) => item.id) },
+      lineItem: { is: { creatorId } },
       stripeTransferId: { not: null },
     },
     select: {

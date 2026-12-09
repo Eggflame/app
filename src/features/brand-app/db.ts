@@ -12,7 +12,7 @@ const brandScope = async (organizationId: string) => {
     where: { organizationId },
     select: { id: true },
   });
-  return brand ? {} : null;
+  return brand ? { brandId: brand.id, brand: { organizationId } } : null;
 };
 
 export const getBrandActiveCampaignNav = async (organizationId: string) => {
