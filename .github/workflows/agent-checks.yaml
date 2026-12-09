@@ -10,7 +10,7 @@ on:
                 type: choice
                 options: [integration, e2e, shots]
             sha:
-                description: The pushed commit to test.
+                description: The pushed commit to test. The run fails when the branch no longer points at it.
                 required: true
                 type: string
             targets:
@@ -39,9 +39,12 @@ jobs:
         runs-on: ubuntu-latest
         timeout-minutes: 15
         steps:
+            - name: Test the commit the agent pushed
+              env:
+                  SHA: ${{ inputs.sha }}
+              run: |
+                  [[ $GITHUB_SHA == "$SHA" ]] || { echo "::error::The branch moved to $GITHUB_SHA after the run asked for $SHA. Run the command again."; exit 1; }
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-              with:
-                  ref: ${{ inputs.sha }}
             - uses: ./.github/actions/setup-pnpm
             - run: pnpm install --frozen-lockfile
             - run: pnpm db:generate
@@ -73,9 +76,12 @@ jobs:
             matrix:
                 shard: [1, 2]
         steps:
+            - name: Test the commit the agent pushed
+              env:
+                  SHA: ${{ inputs.sha }}
+              run: |
+                  [[ $GITHUB_SHA == "$SHA" ]] || { echo "::error::The branch moved to $GITHUB_SHA after the run asked for $SHA. Run the command again."; exit 1; }
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-              with:
-                  ref: ${{ inputs.sha }}
             - uses: ./.github/actions/e2e-shard
               with:
                   shard: ${{ matrix.shard }}
@@ -88,9 +94,12 @@ jobs:
         runs-on: ubuntu-latest
         timeout-minutes: 20
         steps:
+            - name: Test the commit the agent pushed
+              env:
+                  SHA: ${{ inputs.sha }}
+              run: |
+                  [[ $GITHUB_SHA == "$SHA" ]] || { echo "::error::The branch moved to $GITHUB_SHA after the run asked for $SHA. Run the command again."; exit 1; }
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-              with:
-                  ref: ${{ inputs.sha }}
             - uses: ./.github/actions/setup-pnpm
             - run: pnpm install --frozen-lockfile
             - run: pnpm db:generate
