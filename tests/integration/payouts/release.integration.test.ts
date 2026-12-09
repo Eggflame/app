@@ -365,30 +365,32 @@ describe("invariant: a transfer never exceeds the creator's net share of the rec
 
 describe("invariant: money is stored as integer cents", () => {
   it("stores a converted transfer and the creator's landed amount as integers", async () => {
+    const receivedCents = 38_461;
+    const fxRate = 1.0837;
     const { payoutIds, stripeInvoiceId, totalCents, creator } =
-      await activeCampaign({ currency: "GBP", lineAmounts: [33_333] });
+      await activeCampaign({ currency: "GBP", lineAmounts: [33_333, 16_667] });
     const accountId = await fake.client.seedConnectAccount({
       verified: true,
       country: "us",
-      fxRate: 1.0837,
+      fxRate,
     });
     await prisma.creator.update({
       where: { id: creator.creatorId },
       data: { stripeAccountId: accountId },
     });
     await payBrandInvoice(stripeInvoiceId, {
-      settledAmountCents: 38_461,
+      settledAmountCents: receivedCents,
       settledCurrency: "eur",
-      exchangeRate: 38_461 / totalCents,
+      exchangeRate: receivedCents / totalCents,
     });
 
     await release(payoutIds[0]);
 
-    const stored = await payout(payoutIds[0]);
-    expect(stored).toMatchObject({
-      stripeTransferAmount: 38_461,
+    const share = Math.floor((receivedCents * 33_333) / totalCents);
+    expect(await payout(payoutIds[0])).toMatchObject({
+      stripeTransferAmount: share,
       stripeTransferCurrency: "eur",
-      creatorCurrencyAmount: Math.round(38_461 * 1.0837),
+      creatorCurrencyAmount: Math.round(share * fxRate),
       creatorCurrency: "usd",
     });
     expect(
