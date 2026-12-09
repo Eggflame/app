@@ -7,6 +7,19 @@ work and the choices behind it.
 
 Add an entry when the plan changes: what was decided, why, and what moved.
 
+## 2026-12-09: Pull request runs use 7 e2e shards
+
+The `e2e` job of a pull request runs 7 shards, not 4, and Playwright records
+a trace only when it retries a failed test, so a full pull request run uses
+13 jobs instead of the about 11 that #946 planned. The merge queue still
+uses 2 and `e2e-after-deploy` still uses 4. Each shard's 4-vCPU runner was
+the limit (97-98% busy): the browsers used about half of it and the 4 app
+servers about a third, so no change to the stack could halve the time, and
+more workers per runner only added contention. Tracing every test cost about
+a quarter of the CPU. The 15% spread between shards stays out of reach:
+GitHub gives each job one of several CPU models, and the same 53 tests took
+51 s on one and 70 s on another (#817).
+
 ## 2026-12-09: The merge queue runs no end-to-end tests
 
 The merge queue no longer runs the Playwright suite. Every merge that

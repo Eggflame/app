@@ -18,10 +18,11 @@ import { CONTEXT_OPTIONS, WORKERS } from "./tests/setup/sandbox";
 export default defineConfig({
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
-  // No retries: the hydration race that used to need them is closed by the
-  // `page` fixture in tests/fixtures.ts, so a failure here is a real one and
-  // should surface immediately instead of doubling the run.
-  retries: 0,
+  // A failed test runs once more with a trace, and still fails the run when
+  // the retry passes. Recording a trace on every first run cost about a
+  // quarter of a CI shard's CPU (#817).
+  retries: 1,
+  failOnFlakyTests: true,
   workers: WORKERS,
   reporter: process.env.CI
     ? [["list"], ["blob"]]
@@ -35,7 +36,7 @@ export default defineConfig({
 
   use: {
     ...CONTEXT_OPTIONS,
-    trace: "retain-on-failure",
+    trace: "on-first-retry",
   },
 
   projects: [

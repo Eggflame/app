@@ -245,6 +245,40 @@ describe("workflows", () => {
     });
   });
 
+  it("runs every planned e2e shard: each matrix lists 1 to the shard total", () => {
+    const action = parse(
+      readFileSync(
+        join(dir, "..", "actions", "e2e-shard", "action.yml"),
+        "utf8",
+      ),
+    ) as { inputs: { total: { default: string } } };
+    const sharded = workflows.flatMap(({ name, workflow }) =>
+      Object.entries(
+        workflow.jobs as Record<
+          string,
+          {
+            strategy?: { matrix?: { shard?: number[] } };
+            steps?: { uses?: string; with?: Record<string, unknown> }[];
+          }
+        >,
+      ).flatMap(([id, job]) =>
+        (job.steps ?? [])
+          .filter((step) => step.uses === "./.github/actions/e2e-shard")
+          .map((step) => ({
+            job: `${name} ${id}`,
+            matrix: job.strategy?.matrix?.shard,
+            total: Number(step.with?.total ?? action.inputs.total.default),
+          })),
+      ),
+    );
+    expect(sharded.length).toBeGreaterThan(0);
+    for (const { job, matrix, total } of sharded) {
+      expect(matrix, job).toEqual(
+        Array.from({ length: total }, (_, i) => i + 1),
+      );
+    }
+  });
+
   it("runs mutation testing only weekly or by hand", () => {
     const running = workflows.filter(({ name }) =>
       readFileSync(join(dir, name), "utf8").includes("test:mutation"),
