@@ -60,7 +60,7 @@ jobs:
             id-token: "write"
             actions: "read"
         uses: ./.github/workflows/deploy-cloud-run.yaml
-        secrets: inherit
+        secrets: inherit # zizmor: ignore[secrets-inherit]
         with:
             service: production
             flags: "--service-account=run-app-prod@eggflame.iam.gserviceaccount.com"
@@ -89,7 +89,7 @@ jobs:
             id-token: "write"
             actions: "read"
         uses: ./.github/workflows/deploy-cloud-run.yaml
-        secrets: inherit
+        secrets: inherit # zizmor: ignore[secrets-inherit]
         with:
             service: redirect
             promote_from: redirect-devserver

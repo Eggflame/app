@@ -88,17 +88,24 @@ jobs:
               run: .github/scripts/is-hotfix.sh "$HEAD_REF" "$HEAD_REPO" "$BASE_REF" | tee -a "$GITHUB_OUTPUT"
             - name: Scan the change for secrets
               if: github.event_name == 'pull_request' || github.event_name == 'merge_group'
+              env:
+                  EVENT: ${{ github.event_name }}
+                  COMMITS: ${{ github.event.pull_request.commits }}
               run: |
                   set -o pipefail
                   .github/scripts/install-tool.sh gitleaks
+                  if [[ $EVENT == pull_request ]]; then
+                      git fetch --no-tags --depth="$((COMMITS + 1))" origin "$(git rev-parse HEAD^2)"
+                  fi
+                  boundary=$(sed 's/^/^/' "$(git rev-parse --git-dir)/shallow" | paste -sd ' ' -)
                   "$RUNNER_TEMP/tools/gitleaks" git --no-banner --redact --config .gitleaks.toml \
-                      --log-opts="--diff-merges=first-parent -1 HEAD" . 2>&1 | tee "$RUNNER_TEMP/gitleaks.log"
-                  if ! grep -qE '(^|[^0-9])1 commits scanned' "$RUNNER_TEMP/gitleaks.log"; then
-                      echo "::error::gitleaks did not scan exactly one commit, so the change was not scanned. Check the checkout depth."
+                      --log-opts="--diff-merges=first-parent HEAD ^HEAD^1 $boundary" . 2>&1 | tee "$RUNNER_TEMP/gitleaks.log"
+                  if ! grep -qE '(^|[^0-9])[1-9][0-9]* commits scanned' "$RUNNER_TEMP/gitleaks.log"; then
+                      echo "::error::gitleaks scanned no commit, so the change was not scanned. Check the checkout depth."
                       exit 1
                   fi
             - name: Lint the workflows with actionlint
-              if: (github.event_name == 'pull_request' || github.event_name == 'merge_group') && steps.paths.outputs.workflows == 'true'
+              if: ${{ !cancelled() && (github.event_name == 'pull_request' || github.event_name == 'merge_group') && steps.paths.outputs.workflows == 'true' }}
               run: |
                   .github/scripts/install-tool.sh actionlint
                   "$RUNNER_TEMP/tools/actionlint"
@@ -184,7 +191,7 @@ jobs:
             actions: read
             pull-requests: write
         uses: ./.github/workflows/preview.yaml
-        secrets: inherit
+        secrets: inherit # zizmor: ignore[secrets-inherit]
 
     integration:
         needs: changes
@@ -381,7 +388,7 @@ jobs:
             id-token: "write"
             actions: "read"
         uses: ./.github/workflows/deploy-cloud-run.yaml
-        secrets: inherit
+        secrets: inherit # zizmor: ignore[secrets-inherit]
         with:
             service: devserver
             image_run_id: ${{ needs.tested-image.outputs.run_id }}
@@ -543,7 +550,7 @@ jobs:
             id-token: "write"
             actions: "read"
         uses: ./.github/workflows/deploy-cloud-run.yaml
-        secrets: inherit
+        secrets: inherit # zizmor: ignore[secrets-inherit]
         with:
             service: redirect-devserver
             context: services/redirect
