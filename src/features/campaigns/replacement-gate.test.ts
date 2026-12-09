@@ -20,17 +20,55 @@ describe("canIssueReplacementInvoice", () => {
   });
 
   it.each([
-    ["draft", { status: "draft" }],
-    ["completed", { status: "completed" }],
-    ["cancelled", { status: "cancelled" }],
-    ["archived", { archived: true }],
-    ["no released payout", { hasReleasedPayout: false }],
-    ["no invoice", { latestInvoiceStatus: null }],
-    ["draft invoice", { latestInvoiceStatus: "draft" }],
-    ["open invoice", { latestInvoiceStatus: "open" }],
-    ["paid invoice", { latestInvoiceStatus: "paid" }],
-  ])("refuses a %s campaign", (_name, patch) => {
-    const result = canIssueReplacementInvoice({ ...ok, ...patch });
-    expect(result.ok).toBe(false);
+    [
+      "draft",
+      { status: "draft" },
+      "Only an active campaign can get a replacement invoice. This one is draft.",
+    ],
+    [
+      "completed",
+      { status: "completed" },
+      "Only an active campaign can get a replacement invoice. This one is completed.",
+    ],
+    [
+      "cancelled",
+      { status: "cancelled" },
+      "Only an active campaign can get a replacement invoice. This one is cancelled.",
+    ],
+    [
+      "archived",
+      { archived: true },
+      "Unarchive the campaign before issuing a replacement invoice.",
+    ],
+    [
+      "no released payout",
+      { hasReleasedPayout: false },
+      "No payout was released yet. Void the invoice to return the campaign to draft instead.",
+    ],
+    [
+      "no invoice",
+      { latestInvoiceStatus: null },
+      "The campaign has no invoice to replace.",
+    ],
+    [
+      "draft invoice",
+      { latestInvoiceStatus: "draft" },
+      "The current invoice is draft. A replacement is only possible after it is void or uncollectible.",
+    ],
+    [
+      "open invoice",
+      { latestInvoiceStatus: "open" },
+      "The current invoice is open. A replacement is only possible after it is void or uncollectible.",
+    ],
+    [
+      "paid invoice",
+      { latestInvoiceStatus: "paid" },
+      "The current invoice is paid. A replacement is only possible after it is void or uncollectible.",
+    ],
+  ])("refuses a %s campaign", (_name, patch, reason) => {
+    expect(canIssueReplacementInvoice({ ...ok, ...patch })).toEqual({
+      ok: false,
+      reason,
+    });
   });
 });

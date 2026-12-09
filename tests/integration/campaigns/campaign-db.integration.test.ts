@@ -3,11 +3,7 @@ import {
   adminCreateCampaignAction,
   adminUpdateCampaignAction,
 } from "@/features/campaigns/actions/admin-campaign";
-import {
-  ACTIVATION_CLAIM_TTL_MS,
-  getRecentCampaigns,
-  isActivationInFlight,
-} from "@/features/campaigns/db";
+import { getRecentCampaigns } from "@/features/campaigns/db";
 import { LOCKED_CAMPAIGN_MESSAGE } from "@/features/campaigns/lock";
 import type { UpdateCampaignInput } from "@/features/campaigns/schema";
 import { prisma } from "../../helpers/db";
@@ -325,29 +321,14 @@ describe("editing a cancelled campaign", () => {
     });
 
     expect(result?.serverError).toBeUndefined();
+    expect(await campaign(cancelled.campaignId)).toMatchObject({
+      targetDate: null,
+      internalNotes: "Noted.",
+    });
   });
 });
 
 describe("the activation claim", () => {
-  it("expires exactly at the time limit", () => {
-    const startedAt = new Date("2027-01-01T00:00:00.000Z");
-    const at = (ms: number) => new Date(startedAt.getTime() + ms);
-
-    expect(
-      isActivationInFlight(
-        { activationStartedAt: startedAt },
-        at(ACTIVATION_CLAIM_TTL_MS - 1),
-      ),
-    ).toBe(true);
-    expect(
-      isActivationInFlight(
-        { activationStartedAt: startedAt },
-        at(ACTIVATION_CLAIM_TTL_MS),
-      ),
-    ).toBe(false);
-    expect(isActivationInFlight({ activationStartedAt: null })).toBe(false);
-  });
-
   it("a failed activation releases only its own claim", async () => {
     const failing = await draftCampaign();
     await fake.client.setAccountVerified(

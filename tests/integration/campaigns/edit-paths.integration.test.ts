@@ -125,10 +125,16 @@ describe("which draft edits go through the Stripe draft sync", () => {
     async (_change, edit) => {
       const draft = await draftWithoutCustomer();
 
-      const result = await save(draft, edit(await unchangedForm(draft)));
+      const form = edit(await unchangedForm(draft));
+
+      const result = await save(draft, form);
 
       expect(result?.serverError).toBeUndefined();
       expect(fake.services.requests()).toEqual([]);
+      expect(await campaignRows(draft.campaignId)).toMatchObject({
+        brief: form.brief,
+        referenceId: form.referenceId,
+      });
     },
   );
 });
