@@ -30,7 +30,8 @@ Read the body, the comments and the linked issues and PRs. Then decide:
    Fixed: close it as completed and name the PR.
 2. **Duplicate?** Search open and closed issues with its domain words. Keep
    the one with the better spec and close the other with `--duplicate-of`.
-3. **Labels.** Fix the type and areas from step 1.
+3. **Labels.** Fix the type and areas from step 1. Remove each `PR:` label
+   and each `Type:` label past the first one that fits.
 4. **Milestone.** Put it in the open release milestone whose description
    fits, else in `Backlog`. A bug that can move money wrongly, leave money
    with no record, or let someone see another organization's data goes in
@@ -41,7 +42,8 @@ Read the body, the comments and the linked issues and PRs. Then decide:
    with `gh issue edit`. Never edit the body of an issue a workflow writes,
    such as the weekly upkeep issue: comment instead.
 6. **Public repo.** Remove real data the issue holds (see `AGENTS.md`).
-   A security bug states the impact, not the steps to exploit it.
+   A security bug states the impact, not the steps to exploit it. The edit
+   history still shows the old text, so ask the user to delete it there.
 
 ## 3. Ask, then report
 

@@ -11,5 +11,5 @@ Never publish a release, run the production scripts or start the production work
 2. Judge the risk and find the settings outside the repo with `docs/engineering/releasing.md`. If admins, brands and creators would notice nothing, say so and stop.
 3. Asked only about risk, report and stop. Otherwise run the draft command the dry run printed.
 4. Trim chores from the draft notes (`gh release edit <version> --notes-file <file>`, drafts only) and keep real brand and creator names out.
-5. Give the maintainer the draft link, the notes, the verdict, the open issues left in the version's milestone, and what production must change first, in order. They publish.
-6. After they publish, run `pnpm release:prepare --check` and report. Then move the milestone's open issues to the next release milestone and close the version's milestone.
+5. Give the maintainer the draft link, the notes, the verdict, the open issues left in the version's milestone and the release milestone they move to, and what production must change first, in order. They publish.
+6. After they publish, run `pnpm release:prepare --check` and report. Then move the version's open issues as the maintainer approved and close its milestone. A hotfix without a milestone skips this.
