@@ -44,7 +44,7 @@ describe("differential: the fake Stripe against the sandbox", () => {
         { [scenario.name]: fake },
         { expected: "Stripe", actual: "the fake" },
       ),
-      ...(RECORD
+      ...(RECORD || scenario.awaitingRecording
         ? []
         : diffResults(
             { [scenario.name]: recordedResults().results[scenario.name] },

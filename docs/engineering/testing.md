@@ -332,6 +332,7 @@ The Stripe account needs Connect enabled with Custom connected accounts in test 
 - **Fake half, in `pnpm test`:** `tests/fakes/differential/differential.test.ts` runs the scenarios against the fake and compares them with [`stripe-results.json`](../../tests/fakes/differential/stripe-results.json). A difference names the scenario, the step and the field.
 - **Real half, in `pnpm test:contract`:** `differential.contract.test.ts` compares the sandbox with the fake and with the file. `CONTRACT_RECORD=1 pnpm test:contract differential` writes the sandbox results to the file instead.
 - The file's `source` says where its values come from. Until a recorded run replaces it, the values are derived from the contract tests above and `billing.md`, never from the fake's output. Each scenario's `source` names its origin.
+- A scenario marked `awaitingRecording` runs on the fake without a comparison, and `CONTRACT_RECORD=1` records it. Remove the mark in the PR that records it.
 - When the fake half fails, fix the fake, not the file. Change the file only from a recorded sandbox run.
 
 ### Verified Stripe behavior

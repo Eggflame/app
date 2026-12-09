@@ -15,6 +15,14 @@ export interface StripeBackend {
   transferableAccount(): Promise<string>;
   /** A card charge on a paid invoice, for `amount` cents in `CURRENCY`. */
   paidCharge(amount: number): Promise<string>;
+  /**
+   * A card charge for `amount` cents in USD on a paid invoice. Stripe converts
+   * it into the platform's EUR balance, so the charge and its balance
+   * transaction hold different currencies.
+   */
+  convertedCharge(amount: number): Promise<string>;
+  /** Reverses `amount` cents of a transfer, as a dashboard reversal would. */
+  reverseTransfer(transfer: string, amount: number): Promise<void>;
   topUp(amount: number): Promise<void>;
   /** Registers an invoice for cleanup. */
   trackInvoice(id: string): void;
@@ -28,6 +36,8 @@ type Scenario = {
   name: string;
   /** Where the expected values come from, until a recorded run replaces them. */
   source: string;
+  /** True until a recorded sandbox run holds this scenario's results. */
+  awaitingRecording?: true;
   run(backend: StripeBackend): Promise<ScenarioResult>;
 };
 
@@ -474,6 +484,90 @@ export const SCENARIOS: Scenario[] = [
         "the including invoice": {
           lines: await lineDescriptions(backend, second),
         },
+      };
+    },
+  },
+  {
+    name: "a tied transfer after a partial reversal",
+    awaitingRecording: true,
+    source:
+      "Issue #927: the fake counts a reversed transfer at its full amount; Stripe is not verified to net it",
+    async run(backend) {
+      const charge = await backend.paidCharge(CHARGE);
+      const account = await backend.transferableAccount();
+      const tied = (amount: number) => () =>
+        transfer(
+          backend,
+          { amount, destination: account, source_transaction: charge },
+          backend.key("transfer"),
+        );
+      const first = await transfer(
+        backend,
+        { amount: 600, destination: account, source_transaction: charge },
+        backend.key("transfer"),
+      );
+      await backend.reverseTransfer(first.id, 300);
+      return {
+        "the first transfer after a reversal of 300": await attempt(
+          () => backend.stripe.transfers.retrieve(first.id),
+          (read) => ({
+            amount: read.amount,
+            reversed: read.reversed,
+            amount_reversed: read.amount_reversed,
+          }),
+        ),
+        "500 more, 800 net of the reversal": await attempt(
+          tied(500),
+          transferView,
+        ),
+        "201 more": refusal(await attempt(tied(201), transferView), [
+          "type",
+          "statusCode",
+          "code",
+          "message",
+        ]),
+      };
+    },
+  },
+  {
+    name: "a second tied transfer on a converted charge",
+    awaitingRecording: true,
+    source:
+      "Issue #927: the fake caps by the settled balance transaction and words the refusal in its currency; Stripe is not verified",
+    async run(backend) {
+      const charge = await backend.convertedCharge(CHARGE);
+      const account = await backend.transferableAccount();
+      const read = await backend.stripe.charges.retrieve(charge, {
+        expand: ["balance_transaction"],
+      });
+      const settled = read.balance_transaction as Stripe.BalanceTransaction;
+      const firstAmount = Math.floor(settled.amount * 0.6);
+      const tied = (amount: number) => () =>
+        transfer(
+          backend,
+          { amount, destination: account, source_transaction: charge },
+          backend.key("transfer"),
+        );
+      return {
+        "the charge and its settlement": {
+          charge_currency: read.currency,
+          charge_amount: read.amount,
+          settled_currency: settled.currency,
+          settled_amount: settled.amount,
+          exchange_rate: settled.exchange_rate,
+        },
+        "60 percent of the settled amount": await attempt(
+          tied(firstAmount),
+          transferView,
+        ),
+        "one cent over the rest": refusal(
+          await attempt(tied(settled.amount - firstAmount + 1), transferView),
+          ["type", "statusCode", "code", "message"],
+        ),
+        "the rest": await attempt(
+          tied(settled.amount - firstAmount),
+          transferView,
+        ),
       };
     },
   },
