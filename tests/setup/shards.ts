@@ -65,10 +65,6 @@ const median = (values: number[]) => {
   return sorted[Math.floor(sorted.length / 2)];
 };
 
-/**
- * Longest test first onto the lightest shard. A test with no recorded
- * duration counts as the median one.
- */
 const weigh = (keys: string[], durations: Durations) => {
   const fallback = median(Object.values(durations));
   return [...new Set(keys)].map((key) => ({
@@ -77,6 +73,10 @@ const weigh = (keys: string[], durations: Durations) => {
   }));
 };
 
+/**
+ * Longest test first onto the lightest shard. A test with no recorded
+ * duration counts as the median one.
+ */
 export const planShards = (
   keys: string[],
   durations: Durations,

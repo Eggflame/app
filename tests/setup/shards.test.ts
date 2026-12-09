@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { CORE_SPECS } from "./affected";
 import durations from "./e2e-durations.json";
 import {
   criticalTests,
@@ -87,10 +88,10 @@ describe("shardCount", () => {
     expect(shardCount(all, all, durations, 7)).toBe(7);
   });
 
-  it("needs one shard for a spec that fits in a seventh of the suite", () => {
-    const small = onlySpecs(all, ["tests/e2e/auth.spec.ts"]);
-    expect(weight(small)).toBeLessThan(weight(all) / 7);
-    expect(shardCount(small, all, durations, 7)).toBe(1);
+  it("needs one shard for the money and auth core that every narrowed run plans", () => {
+    const core = onlySpecs(all, CORE_SPECS);
+    expect(weight(core)).toBeLessThan(weight(all) / 7);
+    expect(shardCount(core, all, durations, 7)).toBe(1);
   });
 
   it("never plans 0 shards or more shards than tests", () => {
