@@ -6,6 +6,7 @@ import {
 import { getRecentCampaigns } from "@/features/campaigns/db";
 import { LOCKED_CAMPAIGN_MESSAGE } from "@/features/campaigns/lock";
 import type { UpdateCampaignInput } from "@/features/campaigns/schema";
+import { major } from "@/test/helpers";
 import { prisma } from "../../helpers/db";
 import { seedBrand, seedCampaign, seedCreator } from "../../helpers/seed";
 import { fake } from "../stripe";
@@ -31,7 +32,7 @@ describe("creating a campaign stores", () => {
       adminCreateCampaignAction({
         brandId: brand.brandId,
         name: "Fee only",
-        platformFeeAmount: 100,
+        platformFeeAmount: major(100),
         paymentTermsDays: 0,
         targetDate: "2027-03-01",
       }),
@@ -53,7 +54,7 @@ describe("creating a campaign stores", () => {
       adminCreateCampaignAction({
         brandId: draft.brand.brandId,
         name: "No descriptions",
-        lineItems: [{ amount: 100, creatorId: draft.creator.creatorId }],
+        lineItems: [{ amount: major(100), creatorId: draft.creator.creatorId }],
       }),
     );
 
@@ -77,7 +78,7 @@ describe("editing a draft writes", () => {
         brief: "Film the unboxing.",
         internalNotes: "Call first.",
         referenceId: "PO-9",
-        platformFeeAmount: 12.5,
+        platformFeeAmount: major(12.5),
         platformFeePercent: null,
         paymentTermsDays: 45,
         targetDate: "2027-04-02",
@@ -110,8 +111,8 @@ describe("editing a draft writes", () => {
       brandId: draft.brand.brandId,
       data: {
         lineItems: [
-          { id: kept.id, amount: 350, creatorId },
-          { amount: 50, creatorId },
+          { id: kept.id, amount: major(350), creatorId },
+          { amount: major(50), creatorId },
         ],
       },
     });
@@ -144,8 +145,16 @@ describe("editing a draft writes", () => {
       brandId: draft.brand.brandId,
       data: {
         lineItems: [
-          { id: own.id, amount: 500, creatorId: draft.creator.creatorId },
-          { id: foreign.id, amount: 500, creatorId: draft.creator.creatorId },
+          {
+            id: own.id,
+            amount: major(500),
+            creatorId: draft.creator.creatorId,
+          },
+          {
+            id: foreign.id,
+            amount: major(500),
+            creatorId: draft.creator.creatorId,
+          },
         ],
       },
     });
@@ -183,7 +192,7 @@ describe("editing an active campaign", () => {
   it.each<[string, UpdateCampaignInput]>([
     ["reference", { referenceId: "PO-1" }],
     ["line items", { lineItems: [] }],
-    ["platform fee", { platformFeeAmount: 1 }],
+    ["platform fee", { platformFeeAmount: major(1) }],
     ["fee percent", { platformFeePercent: null }],
     ["payment terms", { paymentTermsDays: 7 }],
   ])("refuses the %s", async (_field, data) => {
@@ -272,7 +281,7 @@ describe("editing a cancelled campaign", () => {
     ["a cleared target date", (form) => ({ ...form, targetDate: null })],
     ["a reference", (form) => ({ ...form, referenceId: "" })],
     ["line items", (form) => ({ ...form, lineItems: [] })],
-    ["a platform fee", (form) => ({ ...form, platformFeeAmount: 0 })],
+    ["a platform fee", (form) => ({ ...form, platformFeeAmount: major(0) })],
     ["a fee percent", (form) => ({ ...form, platformFeePercent: null })],
     ["payment terms", (form) => ({ ...form, paymentTermsDays: null })],
   ])("refuses %s", async (_change, edit) => {

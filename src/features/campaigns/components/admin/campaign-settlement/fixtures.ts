@@ -1,4 +1,4 @@
-import { toCents } from "@/lib/money";
+import { parseMajor, toCents } from "@/lib/money";
 import type { InvoiceSummary, SettlementRow } from "./types";
 
 export function makeInvoice(
@@ -9,7 +9,7 @@ export function makeInvoice(
     stripeInvoiceStatus: "open",
     stripeInvoicePaidAt: null,
     stripeInvoiceDueDate: null,
-    stripeInvoiceAmountDue: toCents(100),
+    stripeInvoiceAmountDue: toCents(parseMajor("100")),
     stripeInvoiceTax: null,
     stripeDashboardUrl: "https://dashboard.stripe.com/invoices/inv_1",
     currency: "usd",
@@ -39,7 +39,7 @@ export function makeSettlementRow(
   return {
     lineItemId: "li_1",
     brief: "Post a reel",
-    amountCents: toCents(100),
+    amountCents: toCents(parseMajor("100")),
     vatTreatment: "none",
     estimatedCents: null,
     creatorOrganizationId: "org_cr_1",

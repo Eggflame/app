@@ -4,7 +4,7 @@ import { useState } from "react";
 import {
   type Control,
   Controller,
-  type FieldPath,
+  type FieldPathByValue,
   type FieldValues,
 } from "react-hook-form";
 import {
@@ -74,8 +74,8 @@ export function MoneyInput({
         onChange={(e) => {
           const next = e.target.value.replace(",", ".");
           if (!MONEY_TEXT.test(next)) return;
-          const cents = toCents(Number(next) || 0);
-          if (cents > MAX_AMOUNT_CENTS && cents > toCents(Number(raw) || 0))
+          const cents = toCents(parseMajor(next));
+          if (cents > MAX_AMOUNT_CENTS && cents > toCents(parseMajor(raw)))
             return;
           setRaw(next);
           onChange(parseMajor(next));
@@ -113,7 +113,7 @@ interface MoneyInputControllerProps<T extends FieldValues>
     "value" | "onChange" | "onBlur" | "name" | "ref"
   > {
   control: Control<T>;
-  name: FieldPath<T>;
+  name: FieldPathByValue<T, Major | undefined>;
 }
 
 export function MoneyInputController<T extends FieldValues>({

@@ -31,6 +31,7 @@ import {
   toCents,
   toMajor,
 } from "@/lib/money";
+import { major as asMajor, major } from "@/test/helpers";
 
 const RUNS = { numRuns: 200 };
 
@@ -56,7 +57,7 @@ it("toCents and toMajor round-trip every amount up to the amount limit", () => {
         const typed = Number(
           `${value < 0 ? "-" : ""}${Math.trunc(Math.abs(value) / 100)}.${String(Math.abs(value) % 100).padStart(2, "0")}`,
         );
-        expect(toMajor(toCents(typed))).toBe(typed);
+        expect(toMajor(toCents(major(typed)))).toBe(typed);
       },
     ),
     RUNS,
@@ -66,7 +67,9 @@ it("toCents and toMajor round-trip every amount up to the amount limit", () => {
 it("the migration changes no runtime value", () => {
   fc.assert(
     fc.property(fc.double(), (value) => {
-      expect(Object.is(toCents(value), Math.round(value * 100))).toBe(true);
+      expect(Object.is(toCents(major(value)), Math.round(value * 100))).toBe(
+        true,
+      );
       expect(Object.is(toMajor(asCents(value)), value / 100)).toBe(true);
     }),
     RUNS,
@@ -267,7 +270,7 @@ describe("toCents and toMajor", () => {
   it("always return an integer for a finite amount", () => {
     fc.assert(
       fc.property(fc.double({ min: -1e9, max: 1e9, noNaN: true }), (major) => {
-        expect(Number.isInteger(toCents(major))).toBe(true);
+        expect(Number.isInteger(toCents(asMajor(major)))).toBe(true);
       }),
       RUNS,
     );

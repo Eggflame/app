@@ -5,6 +5,7 @@ import {
   adminUpdateCampaignAction,
 } from "@/features/campaigns/actions/admin-campaign";
 import { BRAND_WITHOUT_STRIPE_CUSTOMER_MESSAGE } from "@/features/campaigns/stripe-customer-gate";
+import { major } from "@/test/helpers";
 import { STRIPE_ROUTES } from "../../fakes";
 import { prisma } from "../../helpers/db";
 import { seedBrand, seedCreatorWithVerifiedConnect } from "../../helpers/seed";
@@ -61,7 +62,7 @@ describe("creating a draft", () => {
         brandId: brand.brandId,
         name: "Straight to active",
         status: "active",
-        lineItems: [{ amount: 100, creatorId: creator.creatorId }],
+        lineItems: [{ amount: major(100), creatorId: creator.creatorId }],
       }),
     );
 
@@ -78,7 +79,7 @@ describe("creating a draft", () => {
     const result = await adminCreateCampaignAction({
       brandId: brand.brandId,
       name: "No customer",
-      lineItems: [{ amount: 100, creatorId: creator.creatorId }],
+      lineItems: [{ amount: major(100), creatorId: creator.creatorId }],
     });
 
     expect(result?.serverError).toBe(BRAND_WITHOUT_STRIPE_CUSTOMER_MESSAGE);
@@ -99,7 +100,11 @@ describe("editing a draft", () => {
         name: "Summer launch",
         referenceId: "PO-77",
         lineItems: [
-          { id: lineItem.id, amount: 450, creatorId: draft.creator.creatorId },
+          {
+            id: lineItem.id,
+            amount: major(450),
+            creatorId: draft.creator.creatorId,
+          },
         ],
       },
     });
@@ -201,7 +206,11 @@ describe("editing a draft", () => {
       brandId: draft.brand.brandId,
       data: {
         lineItems: [
-          { id: foreign.id, amount: 1, creatorId: draft.creator.creatorId },
+          {
+            id: foreign.id,
+            amount: major(1),
+            creatorId: draft.creator.creatorId,
+          },
         ],
       },
     });
@@ -233,7 +242,7 @@ describe("editing an active campaign", () => {
     const result = await adminUpdateCampaignAction({
       id: active.campaignId,
       brandId: active.brand.brandId,
-      data: { platformFeeAmount: 10 },
+      data: { platformFeeAmount: major(10) },
     });
 
     expect(result?.serverError).toBe(

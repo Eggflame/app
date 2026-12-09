@@ -1,6 +1,7 @@
 import { lineItemsSubtotalCents } from "@/features/campaigns/invoice-totals";
 import {
   type Cents,
+  type Major,
   roundedShareCents,
   sumCents,
   toCents,
@@ -68,8 +69,8 @@ export function platformFeeCents({
 export function withPlatformFeeFromPercent<
   T extends {
     platformFeePercent?: number | null;
-    platformFeeAmount?: number;
-    lineItems?: { amount: number }[];
+    platformFeeAmount?: Major;
+    lineItems?: { amount: Major }[];
   },
 >(
   data: T,

@@ -3,6 +3,7 @@ import {
   adminCreateCampaignAction,
   adminTransitionCampaignStatusAction,
 } from "@/features/campaigns/actions/admin-campaign";
+import { major } from "@/test/helpers";
 import { prisma } from "../../helpers/db";
 import {
   type SeedBrandOptions,
@@ -67,10 +68,11 @@ export async function draftCampaign({
     adminCreateCampaignAction({
       brandId: brand.brandId,
       name: "Spring launch",
-      platformFeeAmount,
+      platformFeeAmount:
+        platformFeeAmount === undefined ? undefined : major(platformFeeAmount),
       lineItems: amounts.map((amount, index) => ({
         description: `Post ${index + 1}`,
-        amount,
+        amount: major(amount),
         creatorId: creator.creatorId,
       })),
     }),

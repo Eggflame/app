@@ -52,7 +52,13 @@ import type { VatTreatment } from "@/features/self-billed-invoices/vat-treatment
 import type { ChannelPlatform } from "@/generated/prisma/enums";
 import { formatCurrency } from "@/lib/format";
 import { estimateInCreatorCurrency } from "@/lib/fx-estimate";
-import { type Cents, toCents, toMajor } from "@/lib/money";
+import {
+  type Cents,
+  formMajor,
+  type Major,
+  toCents,
+  toMajor,
+} from "@/lib/money";
 import { cn } from "@/lib/utils";
 
 export interface CampaignTableCreator {
@@ -67,7 +73,7 @@ export interface CampaignTableCreator {
 export interface LineItemFormValue {
   id?: string;
   description?: string;
-  amount: number;
+  amount: Major;
   creatorId: string;
 }
 
@@ -234,7 +240,7 @@ function EstimateLine({
   fxRates,
 }: {
   creator: CampaignTableCreator | null;
-  amount: number;
+  amount: Major;
   campaignCurrency: string;
   fxRates: Record<string, number> | null;
 }) {
@@ -375,7 +381,7 @@ export function CampaignLineItemsTableEditable<T extends FieldValues>(
     typeof feePercentField.value === "number" ? feePercentField.value : null;
 
   const lines = lineItemsValue.map((li) => ({
-    amountCents: toCents(Number(li.amount) || 0),
+    amountCents: toCents(formMajor(li.amount)),
     vatTreatment:
       creators.find((c) => c.id === li.creatorId)?.vatTreatment ?? "none",
   }));
@@ -383,7 +389,7 @@ export function CampaignLineItemsTableEditable<T extends FieldValues>(
   const feeCents = platformFeeCents({
     subtotalCents,
     platformFeePercent: feePercent,
-    platformFeeAmount: toCents(Number(feeAmountField.value) || 0),
+    platformFeeAmount: toCents(formMajor(feeAmountField.value)),
   });
   const totals = campaignInvoiceTotals({ lines, platformFeeAmount: feeCents });
   const brandVat = vatCents(totals.total, brandVatTreatment);
@@ -446,7 +452,7 @@ export function CampaignLineItemsTableEditable<T extends FieldValues>(
         </thead>
         <tbody className="@max-[46rem]:block">
           {fields.map((row, index) => {
-            const amount = Number(lineItemsValue[index]?.amount) || 0;
+            const amount = formMajor(lineItemsValue[index]?.amount);
             const creator =
               creators.find((c) => c.id === lineItemsValue[index]?.creatorId) ??
               null;

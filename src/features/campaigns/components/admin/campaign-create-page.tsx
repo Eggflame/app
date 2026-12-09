@@ -71,6 +71,7 @@ import {
   amountSchema,
   campaignDateSchema,
   createCampaignSchema,
+  majorUnits,
   paymentTermsDaysSchema,
   platformFeePercentSchema,
 } from "@/features/campaigns/schema";
@@ -81,7 +82,7 @@ import type { ChannelPlatform } from "@/generated/prisma/enums";
 import { useDirtyGuard } from "@/hooks/use-dirty-guard";
 import { awaitRedirect } from "@/lib/await-redirect";
 import { formatCurrency } from "@/lib/format";
-import { toCents } from "@/lib/money";
+import { formMajor, toCents, ZERO_MAJOR } from "@/lib/money";
 import { cn } from "@/lib/utils";
 
 const BRIEF_DRAFT_KEY = draftStorageKey("campaign", "new", "brief");
@@ -123,7 +124,7 @@ const formSchema = createCampaignSchema.safeExtend({
   internalNotes: z.string(),
   referenceId: z.string(),
   status: z.enum(["draft", "active"]),
-  platformFeeAmount: z.number().min(0),
+  platformFeeAmount: majorUnits(z.number().min(0)),
   platformFeePercent: platformFeePercentSchema.nullable(),
   paymentTermsDays: paymentTermsDaysSchema.nullable(),
   targetDate: campaignDateSchema.or(z.literal("")),
@@ -146,7 +147,7 @@ function emptyDefaults(): FormValues {
     referenceId: "",
     brandId: "",
     status: "draft",
-    platformFeeAmount: 0,
+    platformFeeAmount: ZERO_MAJOR,
     platformFeePercent: DEFAULT_PLATFORM_FEE_PERCENT,
     paymentTermsDays: null,
     targetDate: "",
@@ -238,7 +239,7 @@ export function CampaignCreatePage({
   );
 
   const lines = lineItemsValue.map((li) => ({
-    amountCents: toCents(Number(li.amount) || 0),
+    amountCents: toCents(formMajor(li.amount)),
     vatTreatment:
       creators.find((c) => c.id === li.creatorId)?.vatTreatment ?? "none",
   }));
@@ -247,7 +248,7 @@ export function CampaignCreatePage({
     platformFeeAmount: platformFeeCents({
       subtotalCents: lineItemsSubtotalCents(lines),
       platformFeePercent,
-      platformFeeAmount: toCents(Number(platformFeeValue) || 0),
+      platformFeeAmount: toCents(formMajor(platformFeeValue)),
     }),
   });
   const totalCents = grossCents(totals.total, brandVatTreatment);

@@ -2,6 +2,7 @@ import type { RowData } from "@tanstack/react-table";
 import type { ReactElement } from "react";
 import { renderToString } from "react-dom/server";
 import { vi } from "vitest";
+import type { Major } from "@/lib/money";
 import type { ColumnDef } from "@/lib/table-features";
 
 type DeepPartial<T> = T extends (...args: never[]) => unknown
@@ -45,3 +46,5 @@ export function selectCellLabel<Row extends RowData>(
     .match(/<button[^>]*role="checkbox"[^>]*>/)?.[0]
     .match(/aria-label="([^"]*)"/)?.[1];
 }
+
+export const major = (amount: number): Major => amount as Major;

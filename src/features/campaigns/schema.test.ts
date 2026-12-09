@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { major } from "@/test/helpers";
 import {
   amountLimitMessage,
   campaignDateSchema,
@@ -345,13 +346,13 @@ describe("amountLimitMessage", () => {
   >([
     [
       "two lines",
-      { lineItems: [{ amount: 600_000 }, { amount: 600_000 }] },
+      { lineItems: [{ amount: major(600_000) }, { amount: major(600_000) }] },
       "none",
     ],
-    ["brand VAT", { lineItems: [{ amount: 900_000 }] }, "nl_vat"],
+    ["brand VAT", { lineItems: [{ amount: major(900_000) }] }, "nl_vat"],
     [
       "the percentage fee",
-      { lineItems: [{ amount: 900_000 }], platformFeePercent: 25 },
+      { lineItems: [{ amount: major(900_000) }], platformFeePercent: 25 },
       "none",
     ],
   ])(
@@ -366,7 +367,10 @@ describe("amountLimitMessage", () => {
   it("accepts an invoice total at the limit", () => {
     expect(
       amountLimitMessage(
-        { lineItems: [{ amount: 999_999 }], platformFeeAmount: 0.99 },
+        {
+          lineItems: [{ amount: major(999_999) }],
+          platformFeeAmount: major(0.99),
+        },
         "none",
       ),
     ).toBeNull();

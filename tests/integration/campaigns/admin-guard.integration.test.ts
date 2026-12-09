@@ -8,6 +8,7 @@ import {
 import { adminDuplicateCampaignAction } from "@/features/campaigns/actions/admin-duplicate-campaign";
 import { adminSetCampaignArchivedAction } from "@/features/campaigns/actions/admin-set-campaign-archived";
 import { type ActorOverrides, setActor } from "@/test/actor";
+import { major } from "@/test/helpers";
 import { prisma } from "../../helpers/db";
 import { fake } from "../stripe";
 import { activeCampaign, campaignRows, draftCampaign } from "./scenario";
@@ -28,7 +29,7 @@ const actions: Record<
         brandId: brand.brandId,
         name: "Not allowed",
         status: "active",
-        lineItems: [{ amount: 100, creatorId: creator.creatorId }],
+        lineItems: [{ amount: major(100), creatorId: creator.creatorId }],
       }),
   },
   "edit a draft": {
@@ -37,7 +38,7 @@ const actions: Record<
       adminUpdateCampaignAction({
         id: campaignId,
         brandId: brand.brandId,
-        data: { name: "Not allowed", platformFeeAmount: 999 },
+        data: { name: "Not allowed", platformFeeAmount: major(999) },
       }),
   },
   "delete a draft": {

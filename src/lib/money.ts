@@ -12,10 +12,15 @@ export type Major = number & { readonly [majorBrand]: true };
 
 export const MAX_AMOUNT_CENTS = 99_999_999 as Cents;
 
-export const toCents = (
-  major: number & { readonly [centsBrand]?: never },
-): Cents => Math.round(major * 100) as Cents;
+export const toCents = (major: Major): Cents =>
+  Math.round(major * 100) as Cents;
 export const toMajor = (cents: Cents): Major => (cents / 100) as Major;
+
+export const ZERO_MAJOR = 0 as Major;
+
+/** Reads a form field that holds major units; an empty field counts as 0. */
+export const formMajor = (value: Major | null | undefined): Major =>
+  (Number(value) || 0) as Major;
 
 /** Reads an amount a person typed, already checked to be digits and a dot. */
 export const parseMajor = (text: string): Major =>

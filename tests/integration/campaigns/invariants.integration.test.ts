@@ -9,6 +9,7 @@ import { adminIssueReplacementInvoiceAction } from "@/features/invoices/actions/
 import { adminVoidInvoiceAction } from "@/features/invoices/actions/admin-void-invoice";
 import { adminReleaseSinglePayoutAction } from "@/features/payouts/actions/admin-release-single-payout";
 import { stripe } from "@/lib/stripe";
+import { major } from "@/test/helpers";
 import { STRIPE_ROUTES } from "../../fakes";
 import type { RouteKey } from "../../fakes/routes";
 import { prisma } from "../../helpers/db";
@@ -152,7 +153,7 @@ describe("invariant: a campaign gets one brand invoice", () => {
       brandId: brand.brandId,
       name: "Create and activate",
       status: "active",
-      lineItems: [{ amount: 100, creatorId: creator.creatorId }],
+      lineItems: [{ amount: major(100), creatorId: creator.creatorId }],
     });
 
     expect(result?.serverError).toMatch(/not fully verified on Stripe/);
@@ -171,7 +172,7 @@ describe("invariant: a campaign gets one brand invoice", () => {
       brandId: brand.brandId,
       name: "Create and activate",
       status: "active",
-      lineItems: [{ amount: 100, creatorId: creator.creatorId }],
+      lineItems: [{ amount: major(100), creatorId: creator.creatorId }],
     });
     await held.arrived;
     const invoiceRow = await prisma.invoice.findFirstOrThrow();
@@ -319,7 +320,7 @@ describe("invariant: a Stripe failure leaves the database unchanged", () => {
         lineItems: [
           {
             id: before.lineItems[0].id,
-            amount: 900,
+            amount: major(900),
             creatorId: draft.creator.creatorId,
           },
         ],
@@ -341,7 +342,7 @@ describe("invariant: a Stripe failure leaves the database unchanged", () => {
     const result = await adminCreateCampaignAction({
       brandId: brand.brandId,
       name: "Never saved",
-      lineItems: [{ amount: 100, creatorId: creator.creatorId }],
+      lineItems: [{ amount: major(100), creatorId: creator.creatorId }],
     });
 
     expect(result?.serverError).toMatch(

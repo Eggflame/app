@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { asCents } from "@/lib/money";
+import { major } from "@/test/helpers";
 import {
   percentFromText,
   platformFeeAmountAfterPercentChange,
@@ -62,15 +63,15 @@ describe("withPlatformFeeFromPercent", () => {
   it("replaces the submitted amount with the percentage of the line items", () => {
     const result = withPlatformFeeFromPercent({
       platformFeePercent: 25,
-      platformFeeAmount: asCents(999),
-      lineItems: [{ amount: 100 }, { amount: 50.5 }],
+      platformFeeAmount: major(999),
+      lineItems: [{ amount: major(100) }, { amount: major(50.5) }],
     });
     expect(result.platformFeeAmount).toBe(37.63);
   });
 
   it("uses the fallback subtotal when no line items are submitted", () => {
     const result = withPlatformFeeFromPercent(
-      { platformFeePercent: 10, platformFeeAmount: 0 },
+      { platformFeePercent: 10, platformFeeAmount: major(0) },
       { platformFeePercent: null, subtotalCents: asCents(20_000) },
     );
     expect(result.platformFeeAmount).toBe(20);
@@ -78,7 +79,7 @@ describe("withPlatformFeeFromPercent", () => {
 
   it("uses the stored percentage when the request leaves it out", () => {
     const result = withPlatformFeeFromPercent<UpdateCampaignInput>(
-      { lineItems: [{ creatorId: "crt_1", amount: 400 }] },
+      { lineItems: [{ creatorId: "crt_1", amount: major(400) }] },
       { platformFeePercent: 25, subtotalCents: asCents(10_000) },
     );
     expect(result.platformFeeAmount).toBe(100);
@@ -88,8 +89,8 @@ describe("withPlatformFeeFromPercent", () => {
   it("keeps fixed mode when the request sets the percentage to null", () => {
     const data = {
       platformFeePercent: null,
-      platformFeeAmount: 12.5,
-      lineItems: [{ amount: 400 }],
+      platformFeeAmount: major(12.5),
+      lineItems: [{ amount: major(400) }],
     };
     expect(
       withPlatformFeeFromPercent(data, {
@@ -112,8 +113,8 @@ describe("withPlatformFeeFromPercent", () => {
   it("leaves a fixed amount untouched", () => {
     const data = {
       platformFeePercent: null,
-      platformFeeAmount: 12.5,
-      lineItems: [{ amount: 100 }],
+      platformFeeAmount: major(12.5),
+      lineItems: [{ amount: major(100) }],
     };
     expect(withPlatformFeeFromPercent(data)).toBe(data);
   });
