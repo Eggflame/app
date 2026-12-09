@@ -120,7 +120,7 @@ async function readStripeAdjustments(stripeInvoiceId: string) {
   const invoice = await getStripeInvoiceWithPayments(stripeInvoiceId);
   const charge = await chargeOfInvoice(invoice);
   return {
-    amountRefunded: asCents(charge?.amount_refunded ?? null) ?? sumCents(),
+    amountRefunded: charge ? asCents(charge.amount_refunded) : sumCents(),
     amountCredited: sumCents(
       asCents(invoice.post_payment_credit_notes_amount),
       asCents(invoice.pre_payment_credit_notes_amount),
