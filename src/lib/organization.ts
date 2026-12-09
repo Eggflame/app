@@ -28,7 +28,6 @@ export const getBrandForMember = async (
   return await db.brand.findFirst({
     where: {
       organizationId: await memberOrganizationIds(userId, activeOrganizationId),
-      organization: { members: { some: { userId } } },
     },
     orderBy: { id: "asc" },
     select: {
@@ -53,7 +52,6 @@ export const getCreatorForMember = async (
   return await db.creator.findFirst({
     where: {
       organizationId: await memberOrganizationIds(userId, activeOrganizationId),
-      organization: { members: { some: { userId } } },
     },
     orderBy: { id: "asc" },
     include: { organization: true },
