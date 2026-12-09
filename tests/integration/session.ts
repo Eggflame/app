@@ -9,8 +9,25 @@ import { ADMIN_EMAIL, ADMIN_PASSWORD } from "../setup/sandbox";
 
 const cookieByRole = new Map<string, string>();
 
+export interface Credentials {
+  email: string;
+  password: string;
+}
+
+let member: { credentials: Credentials; actor: unknown } | undefined;
+
 export function forgetSessions(): void {
   cookieByRole.clear();
+  member = undefined;
+}
+
+/** Sends the session of this user instead of the actor's role, until the next `setActor` or test. */
+export function signInAs(credentials: Credentials): void {
+  member = { credentials, actor: currentActor() };
+}
+
+function signedInMember(): Credentials | undefined {
+  return member?.actor === currentActor() ? member.credentials : undefined;
 }
 
 async function signIn(email: string, password: string): Promise<string> {
@@ -40,14 +57,17 @@ async function createUser(): Promise<{ email: string; password: string }> {
 }
 
 async function sessionCookie(role: string): Promise<string> {
-  const cached = cookieByRole.get(role);
+  const credentials = signedInMember();
+  const key = credentials ? `member:${credentials.email}` : role;
+  const cached = cookieByRole.get(key);
   if (cached) return cached;
-  const credentials =
-    role === "admin"
+  const signInWith =
+    credentials ??
+    (role === "admin"
       ? { email: ADMIN_EMAIL, password: ADMIN_PASSWORD }
-      : await createUser();
-  const cookie = await signIn(credentials.email, credentials.password);
-  cookieByRole.set(role, cookie);
+      : await createUser());
+  const cookie = await signIn(signInWith.email, signInWith.password);
+  cookieByRole.set(key, cookie);
   return cookie;
 }
 

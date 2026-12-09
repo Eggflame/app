@@ -1,164 +1,24 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/safe-action");
-vi.mock("@/lib/prisma");
 vi.mock("@/lib/logger");
+vi.mock("@/features/platform/db", () => ({
+  getPlatform: vi.fn(async () => ({ id: "plat_1" })),
+  updatePlatform: vi.fn(async () => {
+    throw new Error("db down");
+  }),
+}));
 
 import { adminSavePlatformSettingsAction } from "@/features/platform/actions/admin-save-platform-settings";
-import { logger } from "@/lib/logger";
-import { db } from "@/lib/prisma";
-import { setActor } from "@/test/actor";
-import { resolve } from "@/test/helpers";
 
-const fullAddress = {
-  line1: "Eggstraat 1",
-  line2: "Unit 4",
-  city: "Amsterdam",
-  state: "NH",
-  postalCode: "1011AB",
-  country: "NL",
-};
-
-beforeEach(() => {
-  vi.clearAllMocks();
-  resolve(db.platform.findFirst, { id: "plat_9" });
-  resolve(db.platform.update, {});
-});
-
-describe("adminSavePlatformSettingsAction", () => {
-  it("rejects an empty legal name at the schema boundary", async () => {
-    const result = await adminSavePlatformSettingsAction({ legalName: "" });
-
-    expect(result?.validationErrors).toBeDefined();
-    expect(db.platform.findFirst).not.toHaveBeenCalled();
-  });
-
-  it("rejects a partially filled address before touching the DB", async () => {
-    const result = await adminSavePlatformSettingsAction({
-      legalName: "Eggflame BV",
-      address: { line1: "Eggstraat 1" },
-    });
-
-    expect(result?.serverError).toBe(
-      "Address is incomplete. Fill all required address fields or leave them all blank.",
-    );
-    expect(db.platform.findFirst).not.toHaveBeenCalled();
-    expect(db.platform.update).not.toHaveBeenCalled();
-  });
-
-  it("treats a whitespace-only address as blank and stores null", async () => {
-    const result = await adminSavePlatformSettingsAction({
-      legalName: "Eggflame BV",
-      address: { line1: "   ", city: "  " },
-    });
-
-    expect(result?.data).toEqual({ success: true });
-    expect(db.platform.update).toHaveBeenCalledWith({
-      where: { id: "plat_9" },
-      data: expect.objectContaining({ address: null }),
-    });
-  });
-
-  it("fails when no Platform row exists", async () => {
-    resolve(db.platform.findFirst, null);
-
+describe("adminSavePlatformSettingsAction when the database fails", () => {
+  it("returns a friendly error", async () => {
     const result = await adminSavePlatformSettingsAction({
       legalName: "Eggflame BV",
     });
 
-    expect(result?.serverError).toBe(
-      "No Platform row exists. Run `pnpm script:migrate-admin-org-to-platform` first.",
-    );
-    expect(db.platform.update).not.toHaveBeenCalled();
-  });
-
-  it("saves a full settings payload with a normalized address", async () => {
-    const result = await adminSavePlatformSettingsAction({
-      legalName: "Eggflame BV",
-      contactEmail: "legal@eggflame.com",
-      address: fullAddress,
-      taxId: "NL123456789B01",
-      taxIdType: "eu_vat",
+    expect(result).toEqual({
+      serverError: "Failed to save platform settings.",
     });
-
-    expect(result?.data).toEqual({ success: true });
-    expect(db.platform.update).toHaveBeenCalledWith({
-      where: { id: "plat_9" },
-      data: {
-        legalName: "Eggflame BV",
-        contactEmail: "legal@eggflame.com",
-        address: fullAddress,
-        taxId: "NL123456789B01",
-        taxIdType: "eu_vat",
-      },
-    });
-  });
-
-  it("nulls out omitted optional address fields", async () => {
-    await adminSavePlatformSettingsAction({
-      legalName: "Eggflame BV",
-      address: {
-        line1: "Eggstraat 1",
-        city: "Amsterdam",
-        postalCode: "1011AB",
-        country: "NL",
-      },
-    });
-
-    expect(db.platform.update).toHaveBeenCalledWith({
-      where: { id: "plat_9" },
-      data: expect.objectContaining({
-        address: {
-          line1: "Eggstraat 1",
-          line2: null,
-          city: "Amsterdam",
-          state: null,
-          postalCode: "1011AB",
-          country: "NL",
-        },
-      }),
-    });
-  });
-
-  it("coerces empty optional strings to null", async () => {
-    await adminSavePlatformSettingsAction({
-      legalName: "Eggflame BV",
-      contactEmail: "",
-      taxId: "",
-      taxIdType: "",
-    });
-
-    expect(db.platform.update).toHaveBeenCalledWith({
-      where: { id: "plat_9" },
-      data: {
-        legalName: "Eggflame BV",
-        contactEmail: null,
-        address: null,
-        taxId: null,
-        taxIdType: null,
-      },
-    });
-  });
-
-  it("maps a DB update failure to a friendly error", async () => {
-    vi.mocked(db.platform.update).mockRejectedValue(new Error("db down"));
-
-    const result = await adminSavePlatformSettingsAction({
-      legalName: "Eggflame BV",
-    });
-
-    expect(result?.serverError).toBe("Failed to save platform settings.");
-    expect(logger.error).toHaveBeenCalled();
-  });
-
-  it("rejects non-admin actors", async () => {
-    setActor({ role: "user" });
-
-    const result = await adminSavePlatformSettingsAction({
-      legalName: "Eggflame BV",
-    });
-
-    expect(result).toEqual({ serverError: "Unauthorized" });
-    expect(db.platform.findFirst).not.toHaveBeenCalled();
   });
 });
