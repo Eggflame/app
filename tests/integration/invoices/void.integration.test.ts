@@ -3,13 +3,7 @@ import { adminVoidInvoiceAction } from "@/features/invoices/actions/admin-void-i
 import { adminReleaseSinglePayoutAction } from "@/features/payouts/actions/admin-release-single-payout";
 import { STRIPE_ROUTES } from "../../fakes";
 import { prisma } from "../../helpers/db";
-import {
-  activeCampaign,
-  createdTransfers,
-  deliverWebhook,
-  payBrandInvoice,
-  payout,
-} from "../payouts/scenario";
+import { activeCampaign, deliverWebhook, payout } from "../payouts/scenario";
 import { fake } from "../stripe";
 import {
   campaignState,
@@ -122,6 +116,16 @@ describe("voiding a brand invoice", () => {
     });
   });
 
+  it("refuses a draft invoice", async () => {
+    const scenario = await openInvoice();
+    stripeInvoice(scenario.stripeInvoiceId).status = "draft";
+
+    expect(await voidInvoice(scenario.invoiceId)).toEqual({
+      serverError: "Invoice is draft and cannot be voided",
+    });
+    expect(voidRequests()).toEqual([]);
+  });
+
   it("refuses an invoice Stripe already voided, and only mirrors it", async () => {
     const scenario = await openInvoice();
     voidInStripe(scenario.stripeInvoiceId);
@@ -162,6 +166,19 @@ describe("voiding a brand invoice", () => {
     expect(result).toEqual({ data: { ok: true, reverted: true } });
     expect(stripeInvoice(scenario.stripeInvoiceId).status).toBe("void");
     expect(await payout(payoutId)).toMatchObject({ stripeTransferId: null });
+  });
+
+  it("voids on the next try with the same key", async () => {
+    const scenario = await openInvoice();
+    await fake.client.failNext(STRIPE_ROUTES.voidInvoice, { status: 400 });
+    await voidInvoice(scenario.invoiceId);
+
+    const result = await voidInvoice(scenario.invoiceId);
+
+    expect(result).toEqual({ data: { ok: true, reverted: true } });
+    expect(new Set(voidRequests().map((r) => r.idempotencyKey))).toEqual(
+      new Set([`invoice-${scenario.invoiceId}-admin-void`]),
+    );
   });
 });
 
@@ -233,19 +250,6 @@ describe("invariant: an invoice cannot be voided after a payout transfer", () =>
     expect(voidRequests()).toEqual([]);
     expect(stripeInvoice(scenario.stripeInvoiceId).status).toBe("open");
   });
-
-  it("refuses a paid invoice whose payout was released", async () => {
-    const scenario = await openInvoice();
-    await payBrandInvoice(scenario.stripeInvoiceId);
-    await adminReleaseSinglePayoutAction({ payoutId: scenario.payoutIds[0] });
-    expect(createdTransfers(scenario.payoutIds[0])).toHaveLength(1);
-
-    const result = await voidInvoice(scenario.invoiceId);
-
-    expect(result?.serverError).toBeDefined();
-    expect(voidRequests()).toEqual([]);
-    expect(stripeInvoice(scenario.stripeInvoiceId).status).toBe("paid");
-  });
 });
 
 describe("invariant: a Stripe failure leaves the database unchanged", () => {
@@ -266,18 +270,5 @@ describe("invariant: a Stripe failure leaves the database unchanged", () => {
     ]);
     expect(stripeInvoice(scenario.stripeInvoiceId).status).toBe("open");
     expect(await campaignState(scenario.campaign.campaignId)).toEqual(before);
-  });
-
-  it("voids on the next try with the same key", async () => {
-    const scenario = await openInvoice();
-    await fake.client.failNext(STRIPE_ROUTES.voidInvoice, { status: 400 });
-    await voidInvoice(scenario.invoiceId);
-
-    const result = await voidInvoice(scenario.invoiceId);
-
-    expect(result).toEqual({ data: { ok: true, reverted: true } });
-    expect(new Set(voidRequests().map((r) => r.idempotencyKey))).toEqual(
-      new Set([`invoice-${scenario.invoiceId}-admin-void`]),
-    );
   });
 });

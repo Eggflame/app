@@ -89,6 +89,94 @@ describe("retrying a campaign's brand invoice", () => {
         idempotencyKey: `invoice-${stored.id}-finalize-finalize`,
       }),
     ]);
+    expect(createInvoiceRequests()[0]?.idempotencyKey ?? "").not.toMatch(
+      /^(invoice|campaign)-/,
+    );
+  });
+
+  it("bills a Dutch brand 21% VAT and prints the campaign reference", async () => {
+    const seeded = await activeCampaignWithoutInvoice({ amounts: [10_000] });
+    await prisma.brand.update({
+      where: { id: seeded.brand.brandId },
+      data: {
+        billingAddress: {
+          line1: "Dam 1",
+          city: "Amsterdam",
+          postalCode: "1012 JS",
+          country: "NL",
+        },
+      },
+    });
+    await prisma.campaign.update({
+      where: { id: seeded.campaign.campaignId },
+      data: { referenceId: "PO-4471" },
+    });
+
+    await retry(seeded.campaign.campaignId);
+
+    const [invoice] = stripeInvoicesOf(seeded.customerId);
+    expect(invoice.custom_fields).toEqual([
+      { name: "Reference Number", value: "PO-4471" },
+    ]);
+    const [rate] = invoice.default_tax_rates.map((id) =>
+      fake.services.stripe.store.taxRates.get(id),
+    );
+    expect(rate).toMatchObject({ percentage: 21, inclusive: false });
+    expect(invoice.auto_advance).toBe(true);
+    expect((await invoiceRows(seeded.campaign.campaignId))[0]).toMatchObject({
+      stripeInvoiceAmountDue: 12_100,
+      stripeInvoiceTax: 2_100,
+    });
+  });
+
+  it("bills an EU brand outside the Netherlands under the reverse charge, naming its VAT ID", async () => {
+    const seeded = await activeCampaignWithoutInvoice();
+    await prisma.brand.update({
+      where: { id: seeded.brand.brandId },
+      data: {
+        billingAddress: {
+          line1: "Unter den Linden 1",
+          city: "Berlin",
+          postalCode: "10117",
+          country: "DE",
+        },
+        taxId: "DE 123456789",
+      },
+    });
+
+    await retry(seeded.campaign.campaignId);
+
+    const [invoice] = stripeInvoicesOf(seeded.customerId);
+    expect(invoice.default_tax_rates).toEqual([]);
+    expect(invoice.footer).toBe(
+      "Reverse charge / BTW verlegd: VAT to be accounted for by the recipient. Customer VAT ID: DE123456789",
+    );
+  });
+
+  it("refuses an EU brand outside the Netherlands without a VAT ID, and keeps its draft", async () => {
+    const seeded = await activeCampaignWithoutInvoice();
+    await prisma.brand.update({
+      where: { id: seeded.brand.brandId },
+      data: {
+        billingAddress: {
+          line1: "Unter den Linden 1",
+          city: "Berlin",
+          postalCode: "10117",
+          country: "DE",
+        },
+      },
+    });
+
+    const result = await retry(seeded.campaign.campaignId);
+
+    expect(result).toEqual({
+      serverError:
+        "Add the brand's EU VAT ID in its billing settings before invoicing. Reverse charge needs it.",
+    });
+    expect(fake.services.requests(STRIPE_ROUTES.finalizeInvoice)).toEqual([]);
+    expect(stripeInvoicesOf(seeded.customerId)).toEqual([
+      expect.objectContaining({ status: "draft" }),
+    ]);
   });
 
   it("dates the invoice by the campaign's payment terms over the brand's", async () => {

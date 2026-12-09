@@ -12,6 +12,13 @@ const SELF_BILLING_FOOTER =
 const retry = (payoutId: string) =>
   adminRetrySelfBilledInvoiceAction({ payoutId });
 
+function itemTaxRates(invoiceId: string) {
+  const { invoiceItems, taxRates } = fake.services.stripe.store;
+  return [...invoiceItems.values()]
+    .filter((item) => item.invoice === invoiceId)
+    .flatMap((item) => item.tax_rates.map((id) => taxRates.get(id)));
+}
+
 function issuanceRequests() {
   return fake.services
     .requests()
@@ -52,6 +59,11 @@ describe("retrying a self-billed invoice", () => {
         path: "/v1/invoices",
         stripeAccount: scenario.stripeAccountId,
         idempotencyKey: `payout-${scenario.payoutId}-invoice`,
+        input: expect.objectContaining({
+          days_until_due: "30",
+          pending_invoice_items_behavior: "exclude",
+          issuer: { type: "self" },
+        }),
       }),
       expect.objectContaining({
         path: "/v1/invoiceitems",
@@ -76,6 +88,7 @@ describe("retrying a self-billed invoice", () => {
         input: expect.objectContaining({ paid_out_of_band: "true" }),
       }),
     ]);
+    expect(issuanceRequests()[0]?.input).not.toHaveProperty("on_behalf_of");
     expect(await payout(scenario.payoutId)).toMatchObject({
       selfBillingStatus: "issued",
       stripeTransferId: scenario.transferId,
@@ -136,6 +149,11 @@ describe("retrying a self-billed invoice", () => {
 
     const [invoice] = selfBilledInvoices(scenario.payoutId);
     expect(invoice.metadata.vat_treatment).toBe("nl_vat_inclusive");
+    expect(invoice.amount_tax_display).toBe("exclude_tax");
+    expect(invoice.footer).toBe(SELF_BILLING_FOOTER);
+    expect(itemTaxRates(invoice.id)).toEqual([
+      expect.objectContaining({ percentage: 21, inclusive: true }),
+    ]);
     expect(await payout(scenario.payoutId)).toMatchObject({
       selfBilledInvoice: expect.objectContaining({
         stripeInvoiceAmount: 50_000,
@@ -143,6 +161,31 @@ describe("retrying a self-billed invoice", () => {
       }),
     });
   });
+
+  it.each([50_000, 12_345, 3, 9])(
+    "issues %i cents to a Dutch VAT-registered creator with the VAT inside, so the total equals the transfer",
+    async (amountCents) => {
+      const scenario = await failedIssuance({
+        amountCents,
+        creator: { taxCountry: "NL", taxIdTypes: ["eu_vat"] },
+      });
+
+      await retry(scenario.payoutId);
+
+      const released = await payout(scenario.payoutId);
+      const [invoice] = selfBilledInvoices(scenario.payoutId);
+      expect(invoice.metadata.vat_treatment).toBe("nl_vat");
+      expect(itemTaxRates(invoice.id)).toEqual([
+        expect.objectContaining({ percentage: 21, inclusive: true }),
+      ]);
+      expect(released.selfBilledInvoice).toMatchObject({
+        stripeInvoiceAmount: released.stripeTransferAmount,
+        stripeInvoiceTax: Math.round(
+          ((released.stripeTransferAmount ?? 0) * 21) / 121,
+        ),
+      });
+    },
+  );
 
   it("prints the reverse charge statement for an EU business outside the Netherlands", async () => {
     const scenario = await failedIssuance({
@@ -209,26 +252,6 @@ describe("retrying a self-billed invoice", () => {
       expect(issuanceRequests()).toEqual([]);
     },
   );
-});
-
-describe("invariant: a Stripe failure leaves the database unchanged", () => {
-  it("keeps the payout failed and retryable when Stripe refuses the invoice again", async () => {
-    const scenario = await failedIssuance();
-    const before = await payoutState(scenario.payoutId);
-    await fake.client.failNext(STRIPE_ROUTES.createInvoice, { status: 400 });
-
-    const result = await retry(scenario.payoutId);
-
-    expect(result).toEqual({
-      serverError:
-        "Retry failed: the self-billed invoice could not be issued. Check Stripe and try again.",
-    });
-    expect(fake.services.requests(STRIPE_ROUTES.createInvoice)).toEqual([
-      expect.objectContaining({ injectedFailure: true }),
-    ]);
-    expect(await payoutState(scenario.payoutId)).toEqual(before);
-    expect(await prisma.selfBilledInvoice.count()).toBe(0);
-  });
 
   it("keeps the payout failed when the platform has no billing details, before any Stripe call", async () => {
     const scenario = await failedIssuance();
@@ -268,5 +291,25 @@ describe("invariant: a Stripe failure leaves the database unchanged", () => {
         stripeInvoiceStatus: "paid",
       }),
     });
+  });
+});
+
+describe("invariant: a Stripe failure leaves the database unchanged", () => {
+  it("keeps the payout failed and retryable when Stripe refuses the invoice again", async () => {
+    const scenario = await failedIssuance();
+    const before = await payoutState(scenario.payoutId);
+    await fake.client.failNext(STRIPE_ROUTES.createInvoice, { status: 400 });
+
+    const result = await retry(scenario.payoutId);
+
+    expect(result).toEqual({
+      serverError:
+        "Retry failed: the self-billed invoice could not be issued. Check Stripe and try again.",
+    });
+    expect(fake.services.requests(STRIPE_ROUTES.createInvoice)).toEqual([
+      expect.objectContaining({ injectedFailure: true }),
+    ]);
+    expect(await payoutState(scenario.payoutId)).toEqual(before);
+    expect(await prisma.selfBilledInvoice.count()).toBe(0);
   });
 });

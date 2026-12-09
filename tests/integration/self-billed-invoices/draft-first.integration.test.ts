@@ -1,0 +1,128 @@
+import { describe, expect, it } from "vitest";
+import {
+  draftForPayout,
+  finalizeForPayout,
+} from "@/features/self-billed-invoices/issue-for-payout";
+import { STRIPE_ROUTES } from "../../fakes";
+import { prisma } from "../../helpers/db";
+import { payout } from "../payouts/scenario";
+import { fake } from "../stripe";
+import { failedIssuance, selfBilledInvoices } from "./scenario";
+
+/** A payout whose transfer is linked and whose invoice a script will draft for review. */
+async function linkedPayout() {
+  const scenario = await failedIssuance();
+  await prisma.payout.update({
+    where: { id: scenario.payoutId },
+    data: { selfBillingStatus: "pending" },
+  });
+  return scenario;
+}
+
+describe("drafting a self-billed invoice for review, then finalizing it", () => {
+  it("stops at a draft on the creator's account and leaves the payout pending", async () => {
+    const scenario = await linkedPayout();
+
+    const result = await draftForPayout({ payoutId: scenario.payoutId });
+
+    const [invoice] = selfBilledInvoices(scenario.payoutId);
+    expect(result).toEqual({
+      stripeInvoiceId: invoice.id,
+      transferId: scenario.transferId,
+    });
+    expect(invoice).toMatchObject({ status: "draft", number: null });
+    expect(fake.services.requests(STRIPE_ROUTES.finalizeInvoice)).toEqual([]);
+    expect(await payout(scenario.payoutId)).toMatchObject({
+      selfBillingStatus: "pending",
+      selfBilledInvoice: expect.objectContaining({
+        stripeInvoiceId: invoice.id,
+        stripeInvoiceStatus: "draft",
+        stripeInvoiceNumber: null,
+        stripeInvoiceAmount: 50_000,
+      }),
+    });
+  });
+
+  it("finalizes and pays the reviewed draft, issues the payout and tags the transfer", async () => {
+    const scenario = await linkedPayout();
+    await draftForPayout({ payoutId: scenario.payoutId });
+
+    const result = await finalizeForPayout({ payoutId: scenario.payoutId });
+
+    const [invoice] = selfBilledInvoices(scenario.payoutId);
+    expect(result).toEqual({
+      stripeInvoiceId: invoice.id,
+      transferId: scenario.transferId,
+    });
+    expect(invoice).toMatchObject({ status: "paid", paid_out_of_band: true });
+    expect(await payout(scenario.payoutId)).toMatchObject({
+      selfBillingStatus: "issued",
+      selfBilledInvoice: expect.objectContaining({
+        stripeInvoiceStatus: "paid",
+        stripeInvoiceNumber: invoice.number,
+      }),
+    });
+    expect(
+      fake.services.stripe.store.transfers.get(scenario.transferId)?.metadata,
+    ).toMatchObject({ self_billed_invoice_id: invoice.id });
+  });
+
+  it("drafts one invoice when run twice", async () => {
+    const scenario = await linkedPayout();
+
+    const first = await draftForPayout({ payoutId: scenario.payoutId });
+    const second = await draftForPayout({ payoutId: scenario.payoutId });
+
+    expect(second).toEqual(first);
+    expect(selfBilledInvoices(scenario.payoutId)).toHaveLength(1);
+    expect(fake.services.requests(STRIPE_ROUTES.createInvoice)).toHaveLength(1);
+  });
+
+  it("sends nothing more when an issued invoice is finalized again", async () => {
+    const scenario = await linkedPayout();
+    await draftForPayout({ payoutId: scenario.payoutId });
+    await finalizeForPayout({ payoutId: scenario.payoutId });
+    fake.services.clearTraffic();
+
+    await finalizeForPayout({ payoutId: scenario.payoutId });
+
+    expect(
+      fake.services
+        .requests()
+        .filter((request) => request.path.startsWith("/v1/invoices")),
+    ).toEqual([]);
+  });
+
+  it("refuses to finalize a payout that has no draft", async () => {
+    const scenario = await linkedPayout();
+
+    await expect(
+      finalizeForPayout({ payoutId: scenario.payoutId }),
+    ).rejects.toThrow(
+      `Payout ${scenario.payoutId} has no self-billed invoice draft`,
+    );
+    expect(fake.services.requests()).toEqual([]);
+  });
+
+  it("refuses to draft or finalize for a payout without a transfer", async () => {
+    const scenario = await linkedPayout();
+    await prisma.payout.update({
+      where: { id: scenario.payoutId },
+      data: { stripeTransferId: null },
+    });
+
+    await expect(
+      draftForPayout({ payoutId: scenario.payoutId }),
+    ).rejects.toThrow(/has no stripeTransferId/);
+    await expect(
+      finalizeForPayout({ payoutId: scenario.payoutId }),
+    ).rejects.toThrow(/has no stripeTransferId/);
+    expect(fake.services.requests()).toEqual([]);
+  });
+
+  it("refuses to finalize a payout that does not exist", async () => {
+    await expect(
+      finalizeForPayout({ payoutId: "6b0000000000000000000000" }),
+    ).rejects.toThrow("Payout 6b0000000000000000000000 not found");
+  });
+});
