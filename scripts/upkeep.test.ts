@@ -3,8 +3,8 @@ import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { parse } from "yaml";
 import {
-  type Findings,
   auditHeld,
+  type Findings,
   heldAdvisories,
   parseOutput,
   publish,
@@ -220,7 +220,7 @@ describe("held audit", () => {
   it("exits 1 on a held advisory and 0 without one", () => {
     const effect = advisory("effect", [".>prisma>@prisma/config>effect"]);
     const failed = auditHeld((dir) => ({
-      advisories: dir === "." ? { "1": effect } : {},
+      advisories: Object.fromEntries(dir === "." ? [["1", effect]] : []),
     }));
     expect(failed.exitCode).toBe(1);
     expect(failed.message).toContain("- high: effect in .");
