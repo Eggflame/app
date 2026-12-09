@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { captureLogs } from "../logs";
 import { fake } from "../stripe";
 import {
   account,
@@ -114,20 +115,29 @@ describe("Connect account events", () => {
     expect((await creator(seeded.creatorId)).stripeVerified).toBe(true);
   });
 
-  it("keeps the creator's currency when the account has no default", async () => {
-    const seeded = await creatorWithAccount({ verified: true });
-    account(seeded.stripeAccountId).currency = "";
+  it.each([
+    ["an empty default currency", ""],
+    ["no default currency", undefined],
+  ])(
+    "keeps the creator's currency when the account has %s",
+    async (_, currency) => {
+      const seeded = await creatorWithAccount({ verified: true });
+      account(seeded.stripeAccountId).currency = currency as string;
 
-    await deliverAccountEvent(seeded.stripeAccountId);
+      await deliverAccountEvent(seeded.stripeAccountId);
 
-    expect(await creator(seeded.creatorId)).toMatchObject({
-      currency: "EUR",
-      stripeVerified: true,
-    });
-  });
+      expect(await creator(seeded.creatorId)).toMatchObject({
+        currency: "EUR",
+        stripeVerified: true,
+      });
+    },
+  );
 
   it("writes nothing when the account has not changed", async () => {
-    const seeded = await creatorWithAccount({ verified: true });
+    const seeded = await creatorWithAccount({
+      verified: true,
+      businessIdNumberTypes: ["de_hrn", "de_vat"],
+    });
     await deliverAccountEvent(seeded.stripeAccountId);
     const before = await creator(seeded.creatorId);
 
@@ -150,14 +160,22 @@ describe("Connect account events", () => {
   });
 
   it("ignores an account that belongs to no creator", async () => {
+    const bystander = await creatorWithAccount({ verified: true });
+    const before = await creator(bystander.creatorId);
     const stripeAccountId = await fake.client.seedConnectAccount({
       verified: true,
     });
+    const logged = captureLogs();
 
     const status = await deliverAccountEvent(stripeAccountId);
 
     expect(status).toBe(200);
     expect(fake.services.requests(GET_ACCOUNT)).toEqual([]);
+    expect(await creator(bystander.creatorId)).toEqual(before);
+    expect(logged()).toContain(
+      "Received Stripe account event for unknown creator",
+    );
+    expect(logged()).toContain(stripeAccountId);
   });
 
   it("fails so Stripe retries when the account cannot be read", async () => {
