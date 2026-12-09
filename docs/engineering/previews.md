@@ -1,6 +1,6 @@
 # PR previews
 
-Each pull request from a branch in this repo gets its own URL, `https://pr-<number>---preview-vklgc3kdxa-ew.a.run.app`. The run posts it as a comment on the PR. Pull requests from forks and from Dependabot never get a preview and never get the deploy credentials. `scripts/workflows.test.ts` enforces that rule.
+A pull request from a branch in this repo gets a preview when it has the `preview` label. Adding the label deploys the image that CI built for the PR's latest commit. When CI is still running, the deploy waits for it, and it fails when CI fails or built no app image. While the label stays, each push deploys again. Removing the label does not remove the preview; closing the PR does. Each preview has its own URL, `https://pr-<number>---preview-vklgc3kdxa-ew.a.run.app`. The run posts it as a comment on the PR. Pull requests from forks and from Dependabot never get a preview and never get the deploy credentials. `scripts/workflows.test.ts` enforces that rule.
 
 ## What a preview connects to
 

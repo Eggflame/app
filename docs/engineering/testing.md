@@ -45,7 +45,7 @@ House rules visible across the suite:
 
 ### Server action tests
 
-Every action test starts with `vi.mock("@/lib/safe-action")`, which swaps the three next-safe-action clients for the stubs in [`src/lib/__mocks__/safe-action.ts`](../../src/lib/__mocks__/safe-action.ts) (see [`src/features/invoices/actions/admin-void-invoice.test.ts`](../../src/features/invoices/actions/admin-void-invoice.test.ts)). The clients stay **distinguishable**, and each one:
+Every action test starts with `vi.mock("@/lib/safe-action")`, which swaps the three next-safe-action clients for the stubs in [`src/lib/__mocks__/safe-action.ts`](../../src/lib/__mocks__/safe-action.ts) (see [`src/features/auth/actions/login.test.ts`](../../src/features/auth/actions/login.test.ts)). The clients stay **distinguishable**, and each one:
 
 - applies its real guard first: `sessionActionClient` returns `{ serverError: "Unauthorized" }` for a signed-out actor, `adminActionClient` also for a non-admin one, `actionClient` guards nothing
 - runs the **real Zod schema** via `schema.parse`, returning `{ validationErrors }` on failure, so the validation boundary is tested for free
@@ -339,7 +339,7 @@ The Stripe account needs Connect enabled with Custom connected accounts in test 
 First run on 2026-12-03 against an NL sandbox on API `2026-11-18.endive`:
 
 - An NL platform cannot use the `recipient` service agreement for an NL connected account. The test account uses the full agreement with `card_payments` and `transfers`.
-- A transfer over the card charge with `source_transaction` is refused with `StripeInvalidRequestError`, status 400, no `code`, and the message "Transfers using this transaction as a source must not exceed the source amount of €10.00." The same amount without `source_transaction` succeeds. The fake refuses the same way, counting earlier transfers tied to the same charge.
+- A transfer over the card charge with `source_transaction` is refused with `StripeInvalidRequestError`, status 400, no `code`, and the message "Transfers using this transaction as a source must not exceed the source amount of €10.00." The same amount without `source_transaction` succeeds. When an earlier transfer already uses the charge, Stripe appends "(There is already a transfer using this source, amounting to €6.00.)". The app matches only the start of the message. The fake refuses the same way, counting earlier transfers tied to the same charge. The differential run of 2026-12-09 recorded this.
 - That refusal is stored under its idempotency key: the same request replays it with `idempotent-replayed: true`, and other parameters on the key get `idempotency_error`.
 - `pm_card_bypassPending` on a PaymentIntent did not reach the available EUR balance. A charge with `source: "tok_bypassPending"` did.
 

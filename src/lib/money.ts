@@ -3,7 +3,18 @@
  * the database stores Int cents. Cross the boundary only through these two
  * functions so a new money field can't silently skip the conversion.
  */
-export const MAX_AMOUNT_CENTS = 99_999_999;
+declare const centsBrand: unique symbol;
+declare const majorBrand: unique symbol;
 
-export const toCents = (major: number): number => Math.round(major * 100);
-export const toMajor = (cents: number): number => cents / 100;
+export type Cents = number & { readonly [centsBrand]: true };
+
+export type Major = number & { readonly [majorBrand]: true };
+
+export const MAX_AMOUNT_CENTS = 99_999_999 as Cents;
+
+export const toCents = (
+  major: number & { readonly [centsBrand]?: never },
+): Cents => Math.round(major * 100) as Cents;
+export const toMajor = (
+  cents: number & { readonly [majorBrand]?: never },
+): Major => (cents / 100) as Major;

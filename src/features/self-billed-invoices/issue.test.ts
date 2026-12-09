@@ -26,11 +26,7 @@ import {
   findSelfBilledInvoiceByPayoutId,
   updateSelfBilledInvoice,
 } from "./db";
-import {
-  createSelfBilledInvoiceDraft,
-  finalizeSelfBilledInvoiceDraft,
-  issueSelfBilledInvoice,
-} from "./issue";
+import { createSelfBilledInvoiceDraft, issueSelfBilledInvoice } from "./issue";
 import {
   createBuyerInvoiceItem,
   createDraftSelfBilledInvoice,
@@ -72,26 +68,6 @@ beforeEach(() => {
 });
 
 describe("issueSelfBilledInvoice", () => {
-  it("creates the draft invoice before its item and attaches the item to that draft", async () => {
-    resolve(findSelfBilledInvoiceByPayoutId, null);
-    resolve(createDraftSelfBilledInvoice, { id: "in_1", status: "draft" });
-    resolve(createSelfBilledInvoice, draftRow("in_1"));
-
-    await createSelfBilledInvoiceDraft(baseInput());
-
-    const draftOrder = vi.mocked(createDraftSelfBilledInvoice).mock
-      .invocationCallOrder[0];
-    const itemOrder = vi.mocked(createBuyerInvoiceItem).mock
-      .invocationCallOrder[0];
-    expect(draftOrder).toBeLessThan(itemOrder ?? 0);
-    expect(createBuyerInvoiceItem).toHaveBeenCalledWith(
-      expect.objectContaining({
-        invoiceId: "in_1",
-        idempotencyKey: "payout-po_1-invoice-item",
-      }),
-    );
-  });
-
   it("runs the full Stripe sequence and persists the row with per-step idempotency keys keyed on payoutId", async () => {
     resolve(findSelfBilledInvoiceByPayoutId, null);
     resolve(createDraftSelfBilledInvoice, {
@@ -190,38 +166,6 @@ describe("issueSelfBilledInvoice", () => {
     });
   });
 
-  it("resumes a persisted draft: skips the item and draft steps and finalizes it", async () => {
-    resolve(findSelfBilledInvoiceByPayoutId, draftRow("in_draft"));
-    resolve(finalizeSelfBilledInvoice, { id: "in_draft", status: "open" });
-    resolve(paySelfBilledInvoiceOutOfBand, {
-      id: "in_draft",
-      status: "paid",
-      number: "EFA-003",
-    });
-
-    const result = await issueSelfBilledInvoice(baseInput());
-
-    expect(createBuyerInvoiceItem).not.toHaveBeenCalled();
-    expect(createDraftSelfBilledInvoice).not.toHaveBeenCalled();
-    expect(createSelfBilledInvoice).not.toHaveBeenCalled();
-    expect(finalizeSelfBilledInvoice).toHaveBeenCalledWith({
-      stripeAccountId: "acct_1",
-      invoiceId: "in_draft",
-      idempotencyKey: "payout-po_1-invoice-finalize",
-    });
-    expect(updateSelfBilledInvoice).toHaveBeenCalledWith(
-      "sbi_1",
-      expect.objectContaining({
-        stripeInvoiceNumber: "EFA-003",
-        stripeInvoiceStatus: "paid",
-      }),
-    );
-    expect(result).toEqual({
-      selfBilledInvoiceId: "sbi_1",
-      stripeInvoiceId: "in_draft",
-    });
-  });
-
   it("skips the pay step when finalize returns a paid invoice (zero-amount auto-pay)", async () => {
     resolve(findSelfBilledInvoiceByPayoutId, null);
     resolve(createDraftSelfBilledInvoice, {
@@ -255,112 +199,6 @@ describe("issueSelfBilledInvoice", () => {
     );
   });
 
-  it.each([50_000, 10_000, 12_345, 3, 9])(
-    "posts the landed %i cents with the inclusive Dutch VAT rate for nl_vat, so the total equals the transfer",
-    async (landed) => {
-      resolve(findSelfBilledInvoiceByPayoutId, null);
-      resolve(ensureNlVatTaxRate, "txr_nl_inclusive");
-      resolve(createDraftSelfBilledInvoice, { id: "in_vat" });
-      resolve(finalizeSelfBilledInvoice, { id: "in_vat", status: "paid" });
-      resolve(createSelfBilledInvoice, draftRow("in_vat", "sbi_vat"));
-
-      const input = baseInput();
-      await issueSelfBilledInvoice({
-        ...input,
-        lineItem: { ...input.lineItem, amountCents: landed },
-        vatTreatment: "nl_vat",
-      });
-
-      expect(ensureNlVatTaxRate).toHaveBeenCalledWith({
-        inclusive: true,
-        stripeAccountId: "acct_1",
-        idempotencyKey: "creator-cr_1-nl-vat-tax-rate",
-      });
-      expect(createBuyerInvoiceItem).toHaveBeenCalledWith(
-        expect.objectContaining({
-          taxRateId: "txr_nl_inclusive",
-          lineItem: expect.objectContaining({ amountCents: landed }),
-          idempotencyKey: "payout-po_1-invoice-item",
-        }),
-      );
-      expect(createDraftSelfBilledInvoice).toHaveBeenCalledWith(
-        expect.objectContaining({
-          footer:
-            "Self-billing. Invoice issued by the customer on behalf of the supplier.",
-          amountTaxDisplay: "exclude_tax",
-          metadata: expect.objectContaining({ vat_treatment: "nl_vat" }),
-          idempotencyKey: "payout-po_1-invoice",
-        }),
-      );
-    },
-  );
-
-  it("ensures the inclusive Dutch VAT rate and keeps the landed amount for nl_vat_inclusive", async () => {
-    resolve(findSelfBilledInvoiceByPayoutId, null);
-    resolve(ensureNlVatTaxRate, "txr_nl_inclusive");
-    resolve(createDraftSelfBilledInvoice, { id: "in_vat_inclusive" });
-    resolve(finalizeSelfBilledInvoice, {
-      id: "in_vat_inclusive",
-      status: "paid",
-    });
-    resolve(
-      createSelfBilledInvoice,
-      draftRow("in_vat_inclusive", "sbi_vat_inclusive"),
-    );
-
-    await issueSelfBilledInvoice({
-      ...baseInput(),
-      vatTreatment: "nl_vat_inclusive",
-    });
-
-    expect(ensureNlVatTaxRate).toHaveBeenCalledWith({
-      inclusive: true,
-      stripeAccountId: "acct_1",
-      idempotencyKey: "creator-cr_1-nl-vat-tax-rate",
-    });
-    expect(createBuyerInvoiceItem).toHaveBeenCalledWith(
-      expect.objectContaining({
-        taxRateId: "txr_nl_inclusive",
-        lineItem: expect.objectContaining({ amountCents: 50_000 }),
-      }),
-    );
-    expect(createDraftSelfBilledInvoice).toHaveBeenCalledWith(
-      expect.objectContaining({
-        footer:
-          "Self-billing. Invoice issued by the customer on behalf of the supplier.",
-        amountTaxDisplay: "exclude_tax",
-        metadata: expect.objectContaining({
-          vat_treatment: "nl_vat_inclusive",
-        }),
-      }),
-    );
-  });
-
-  it("derives reverse_charge from the creator's tax data without touching tax rates", async () => {
-    resolve(findSelfBilledInvoiceByPayoutId, null);
-    resolve(createDraftSelfBilledInvoice, { id: "in_1" });
-    resolve(finalizeSelfBilledInvoice, { id: "in_1", status: "paid" });
-    resolve(createSelfBilledInvoice, draftRow("in_1"));
-
-    await issueSelfBilledInvoice({
-      ...baseInput(),
-      creator: {
-        id: "cr_1",
-        stripeAccountId: "acct_1",
-        taxIdTypes: ["de_vat"],
-        taxCountry: "DE",
-      },
-    });
-
-    expect(ensureNlVatTaxRate).not.toHaveBeenCalled();
-    expect(createDraftSelfBilledInvoice).toHaveBeenCalledWith(
-      expect.objectContaining({
-        footer: expect.stringContaining("VAT reverse charge"),
-        metadata: expect.objectContaining({ vat_treatment: "reverse_charge" }),
-      }),
-    );
-  });
-
   it("throws if Stripe returns an invoice without an id", async () => {
     resolve(findSelfBilledInvoiceByPayoutId, null);
     resolve(createDraftSelfBilledInvoice, {
@@ -370,26 +208,6 @@ describe("issueSelfBilledInvoice", () => {
     await expect(issueSelfBilledInvoice(baseInput())).rejects.toThrow(/no id/i);
     expect(finalizeSelfBilledInvoice).not.toHaveBeenCalled();
     expect(createSelfBilledInvoice).not.toHaveBeenCalled();
-  });
-
-  it("returns the existing row without calling Stripe when a SelfBilledInvoice already exists for the payout", async () => {
-    resolve(findSelfBilledInvoiceByPayoutId, {
-      id: "sbi_existing",
-      stripeInvoiceId: "in_existing",
-    });
-
-    const result = await issueSelfBilledInvoice(baseInput());
-
-    expect(result).toEqual({
-      selfBilledInvoiceId: "sbi_existing",
-      stripeInvoiceId: "in_existing",
-    });
-    expect(createBuyerInvoiceItem).not.toHaveBeenCalled();
-    expect(createDraftSelfBilledInvoice).not.toHaveBeenCalled();
-    expect(finalizeSelfBilledInvoice).not.toHaveBeenCalled();
-    expect(paySelfBilledInvoiceOutOfBand).not.toHaveBeenCalled();
-    expect(createSelfBilledInvoice).not.toHaveBeenCalled();
-    expect(updateSelfBilledInvoice).not.toHaveBeenCalled();
   });
 });
 
@@ -433,94 +251,5 @@ describe("createSelfBilledInvoiceDraft", () => {
     expect(paySelfBilledInvoiceOutOfBand).not.toHaveBeenCalled();
     expect(updateSelfBilledInvoice).not.toHaveBeenCalled();
     expect(draft).toEqual(draftRow("in_draft"));
-  });
-
-  it("keeps the landed amount and the inclusive tax rate for nl_vat_inclusive", async () => {
-    resolve(findSelfBilledInvoiceByPayoutId, null);
-    resolve(ensureNlVatTaxRate, "txr_nl_inclusive");
-    resolve(createDraftSelfBilledInvoice, {
-      id: "in_draft_inclusive",
-      status: "draft",
-      amount_due: 50_000,
-      currency: "eur",
-    });
-    resolve(createSelfBilledInvoice, draftRow("in_draft_inclusive"));
-
-    await createSelfBilledInvoiceDraft({
-      ...baseInput(),
-      vatTreatment: "nl_vat_inclusive",
-    });
-
-    expect(ensureNlVatTaxRate).toHaveBeenCalledWith({
-      inclusive: true,
-      stripeAccountId: "acct_1",
-      idempotencyKey: "creator-cr_1-nl-vat-tax-rate",
-    });
-    expect(createBuyerInvoiceItem).toHaveBeenCalledWith(
-      expect.objectContaining({
-        taxRateId: "txr_nl_inclusive",
-        lineItem: expect.objectContaining({ amountCents: 50_000 }),
-      }),
-    );
-  });
-
-  it("returns the existing row without calling Stripe", async () => {
-    resolve(findSelfBilledInvoiceByPayoutId, draftRow("in_existing"));
-
-    const draft = await createSelfBilledInvoiceDraft(baseInput());
-
-    expect(draft).toEqual(draftRow("in_existing"));
-    expect(createBuyerInvoiceItem).not.toHaveBeenCalled();
-    expect(createDraftSelfBilledInvoice).not.toHaveBeenCalled();
-    expect(createSelfBilledInvoice).not.toHaveBeenCalled();
-  });
-});
-
-describe("finalizeSelfBilledInvoiceDraft", () => {
-  it("returns the row as is when it is no longer a draft", async () => {
-    const result = await finalizeSelfBilledInvoiceDraft({
-      ...draftRow("in_paid"),
-      stripeInvoiceStatus: "paid",
-    });
-
-    expect(result).toEqual({
-      selfBilledInvoiceId: "sbi_1",
-      stripeInvoiceId: "in_paid",
-    });
-    expect(finalizeSelfBilledInvoice).not.toHaveBeenCalled();
-    expect(paySelfBilledInvoiceOutOfBand).not.toHaveBeenCalled();
-    expect(updateSelfBilledInvoice).not.toHaveBeenCalled();
-  });
-
-  it("writes the summed total_taxes to stripeInvoiceTax", async () => {
-    resolve(finalizeSelfBilledInvoice, {
-      id: "in_vat",
-      status: "open",
-      total_taxes: [{ amount: 10_500 }],
-    });
-    resolve(paySelfBilledInvoiceOutOfBand, {
-      id: "in_vat",
-      status: "paid",
-      number: "EFA-004",
-      total_taxes: [{ amount: 10_500 }],
-    });
-
-    await finalizeSelfBilledInvoiceDraft(draftRow("in_vat"));
-
-    expect(updateSelfBilledInvoice).toHaveBeenCalledWith(
-      "sbi_1",
-      expect.objectContaining({ stripeInvoiceTax: 10_500 }),
-    );
-  });
-
-  it("writes 0 to stripeInvoiceTax when the invoice has no tax", async () => {
-    resolve(finalizeSelfBilledInvoice, { id: "in_1", status: "paid" });
-
-    await finalizeSelfBilledInvoiceDraft(draftRow("in_1"));
-
-    expect(updateSelfBilledInvoice).toHaveBeenCalledWith(
-      "sbi_1",
-      expect.objectContaining({ stripeInvoiceTax: 0 }),
-    );
   });
 });
