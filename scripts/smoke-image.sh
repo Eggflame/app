@@ -49,4 +49,4 @@ status=$(curl -s -o /dev/null --max-time 10 -w '%{http_code}' \
 	-d '{"email":"nobody@example.com","password":"not-the-password"}' \
 	"$url/api/auth/sign-in/email")
 echo "sign-in with an unknown user: HTTP $status"
-[[ $status == 402 ]]
+[[ $status == 401 ]]
