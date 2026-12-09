@@ -336,6 +336,16 @@ describe("invariant: a campaign gets one brand invoice", () => {
     expect(await invoiceRows(seeded.campaign.campaignId)).toHaveLength(1);
   });
 
+  it("judges each campaign by its own invoices", async () => {
+    await activeCampaign({ lineAmounts: [30_000] });
+    const seeded = await activeCampaignWithoutInvoice();
+
+    const result = await retry(seeded.campaign.campaignId);
+
+    expect(result?.data?.id).toBeDefined();
+    expect(stripeInvoicesOf(seeded.customerId)).toHaveLength(1);
+  });
+
   it("refuses a retry on a campaign whose invoice is void", async () => {
     const scenario = await releasedThenVoided();
 

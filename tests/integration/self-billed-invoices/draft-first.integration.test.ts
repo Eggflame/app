@@ -145,4 +145,36 @@ describe("drafting a self-billed invoice for review, then finalizing it", () => 
     );
     expect(fake.services.requests()).toEqual([]);
   });
+
+  it("refuses to draft while the platform has no billing details, before any Stripe call", async () => {
+    const scenario = await linkedPayout();
+    await prisma.platform.deleteMany();
+
+    await expect(
+      draftForPayout({ payoutId: scenario.payoutId }),
+    ).rejects.toThrow(
+      "Platform settings missing; cannot issue self-billed invoice",
+    );
+    expect(fake.services.requests()).toEqual([]);
+  });
+
+  it("names the transfer when Stripe cannot give the creator's settlement, and stores nothing", async () => {
+    const scenario = await linkedPayout();
+    await prisma.payout.update({
+      where: { id: scenario.payoutId },
+      data: { creatorCurrencyAmount: null, creatorCurrency: null },
+    });
+    const before = await payout(scenario.payoutId);
+    await fake.client.failNext(STRIPE_ROUTES.getTransfer, { status: 400 });
+
+    await expect(
+      draftForPayout({ payoutId: scenario.payoutId }),
+    ).rejects.toThrow(
+      `Payout ${scenario.payoutId} is missing creator-side settlement amount/currency; could not read the creator settlement from Stripe transfer ${scenario.transferId}`,
+    );
+    const { updatedAt: _a, ...after } = await payout(scenario.payoutId);
+    const { updatedAt: _b, ...expected } = before;
+    expect(after).toEqual(expected);
+    expect(fake.services.requests(STRIPE_ROUTES.createInvoice)).toEqual([]);
+  });
 });
