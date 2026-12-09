@@ -27,13 +27,13 @@ async function signIn(email: string, password: string): Promise<string> {
   return cookies;
 }
 
-async function createUser(role: string): Promise<{ email: string; password: string }> {
+async function createUser(): Promise<{ email: string; password: string }> {
   const { auth } = await import("@/lib/auth");
   const { db } = await import("@/lib/prisma");
-  const email = `${role}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@example.com`;
+  const email = `user-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@example.com`;
   const password = "IntegrationPassword1!";
   await auth.api.createUser({
-    body: { name: `Integration ${role}`, email, password, role },
+    body: { name: "Integration user", email, password, role: "user" },
   });
   await db.user.updateMany({ where: { email }, data: { emailVerified: true } });
   return { email, password };
@@ -45,7 +45,7 @@ async function sessionCookie(role: string): Promise<string> {
   const credentials =
     role === "admin"
       ? { email: ADMIN_EMAIL, password: ADMIN_PASSWORD }
-      : await createUser(role);
+      : await createUser();
   const cookie = await signIn(credentials.email, credentials.password);
   cookieByRole.set(role, cookie);
   return cookie;

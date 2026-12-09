@@ -13,6 +13,7 @@
     "format": "biome format --write",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:integration": "vitest run --config vitest.integration.config.ts",
     "test:contract": "tsx tests/contract/run.ts",
     "test:mutation": "tsx scripts/mutation.ts",
     "test:e2e": "playwright test",

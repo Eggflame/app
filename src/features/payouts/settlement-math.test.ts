@@ -29,28 +29,52 @@ describe("netReceivedCents", () => {
     ).toBe(82);
   });
 
-  it("rejects non-integer, non-positive and net-above-gross inputs", () => {
+  it.each([
+    [{ receivedCents: 1.5 }, "netReceivedCents: amounts must be integer cents"],
+    [
+      { invoiceTotalCents: 99.5 },
+      "netReceivedCents: amounts must be integer cents",
+    ],
+    [
+      { invoiceTotalExcludingTaxCents: 0.5 },
+      "netReceivedCents: amounts must be integer cents",
+    ],
+    [
+      { invoiceTotalCents: 0, invoiceTotalExcludingTaxCents: 0 },
+      "netReceivedCents: invoiceTotalCents must be > 0, got 0",
+    ],
+    [{ receivedCents: -1 }, "netReceivedCents: invalid amount"],
+    [{ invoiceTotalExcludingTaxCents: -1 }, "netReceivedCents: invalid amount"],
+    [
+      { invoiceTotalExcludingTaxCents: 101 },
+      "netReceivedCents: invalid amount",
+    ],
+  ])("refuses %o", (input, message) => {
     expect(() =>
       netReceivedCents({
-        receivedCents: 1.5,
+        receivedCents: 100,
+        invoiceTotalCents: 100,
+        invoiceTotalExcludingTaxCents: 100,
+        ...input,
+      }),
+    ).toThrow(new Error(message));
+  });
+
+  it("accepts nothing received and an invoice that is all tax", () => {
+    expect(
+      netReceivedCents({
+        receivedCents: 0,
         invoiceTotalCents: 100,
         invoiceTotalExcludingTaxCents: 100,
       }),
-    ).toThrow("integer cents");
-    expect(() =>
-      netReceivedCents({
-        receivedCents: 100,
-        invoiceTotalCents: 0,
-        invoiceTotalExcludingTaxCents: 0,
-      }),
-    ).toThrow("must be > 0");
-    expect(() =>
+    ).toBe(0);
+    expect(
       netReceivedCents({
         receivedCents: 100,
         invoiceTotalCents: 100,
-        invoiceTotalExcludingTaxCents: 101,
+        invoiceTotalExcludingTaxCents: 0,
       }),
-    ).toThrow("invalid amount");
+    ).toBe(0);
   });
 });
 
@@ -187,34 +211,51 @@ describe("proportionalSplit", () => {
     ).toBe(200_000_000);
   });
 
-  it("throws on invalid inputs", () => {
+  it.each([
+    [
+      { receivedCents: 100.5 },
+      "proportionalSplit: amounts must be integer cents",
+    ],
+    [
+      { receivedCents: Number.NaN },
+      "proportionalSplit: amounts must be integer cents",
+    ],
+    [
+      { brandInvoiceTotalCents: 99.5 },
+      "proportionalSplit: amounts must be integer cents",
+    ],
+    [
+      { lineItemBrandAmountCents: 0.5 },
+      "proportionalSplit: amounts must be integer cents",
+    ],
+    [
+      { brandInvoiceTotalCents: 0 },
+      "proportionalSplit: brandInvoiceTotalCents must be > 0, got 0",
+    ],
+    [
+      { brandInvoiceTotalCents: -100 },
+      "proportionalSplit: brandInvoiceTotalCents must be > 0, got -100",
+    ],
+    [{ receivedCents: -1 }, "proportionalSplit: negative amount"],
+    [{ lineItemBrandAmountCents: -1 }, "proportionalSplit: negative amount"],
+  ])("refuses %o", (input, message) => {
     expect(() =>
       proportionalSplit({
         receivedCents: 100,
-        brandInvoiceTotalCents: 0,
+        brandInvoiceTotalCents: 100,
         lineItemBrandAmountCents: 50,
+        ...input,
       }),
-    ).toThrow();
-    expect(() =>
+    ).toThrow(new Error(message));
+  });
+
+  it("splits nothing received into nothing", () => {
+    expect(
       proportionalSplit({
-        receivedCents: Number.NaN,
+        receivedCents: 0,
         brandInvoiceTotalCents: 100,
         lineItemBrandAmountCents: 50,
       }),
-    ).toThrow();
-    expect(() =>
-      proportionalSplit({
-        receivedCents: 100,
-        brandInvoiceTotalCents: 100,
-        lineItemBrandAmountCents: -1,
-      }),
-    ).toThrow();
-    expect(() =>
-      proportionalSplit({
-        receivedCents: 100.5,
-        brandInvoiceTotalCents: 100,
-        lineItemBrandAmountCents: 50,
-      }),
-    ).toThrow();
+    ).toBe(0);
   });
 });

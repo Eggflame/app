@@ -13,7 +13,9 @@ export const DATABASE_URL = databaseUrlFor(inject("mongoUri"), DB_NAME);
 
 export const PLATFORM_WEBHOOK_SECRET = "whsec_platform_test";
 
-export function integrationEnv(fakeServicesUrl: string): Record<string, string> {
+export function integrationEnv(
+  fakeServicesUrl: string,
+): Record<string, string> {
   return {
     DATABASE_URL,
     TEST_DATABASE_URL: DATABASE_URL,
