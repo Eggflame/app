@@ -2,14 +2,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { parse } from "yaml";
-import {
-  type Findings,
-  HELD_MAJORS,
-  parseOutput,
-  publish,
-  report,
-  TITLE,
-} from "./upkeep";
+import { type Findings, parseOutput, publish, report, TITLE } from "./upkeep";
 
 const outdated = JSON.stringify({
   "@playwright/test": {
@@ -125,18 +118,26 @@ describe("upkeep report", () => {
     expect(report(nothing).body).toContain("Nothing to do.");
   });
 
-  it("holds the same majors as Dependabot", () => {
+  it("is the only place majors show up, because Dependabot opens none", () => {
     const config = parse(
       readFileSync(
         path.join(import.meta.dirname, "../.github/dependabot.yml"),
         "utf8",
       ),
     );
-    expect(
-      config.updates[0].ignore.map(
-        (rule: { "dependency-name": string }) => rule["dependency-name"],
-      ),
-    ).toEqual(HELD_MAJORS);
+    const npm = config.updates.filter(
+      (update: { "package-ecosystem": string }) =>
+        update["package-ecosystem"] === "npm",
+    );
+    expect(npm.length).toBeGreaterThan(0);
+    for (const update of npm) {
+      expect(update.ignore).toEqual([
+        {
+          "dependency-name": "*",
+          "update-types": ["version-update:semver-major"],
+        },
+      ]);
+    }
   });
 });
 

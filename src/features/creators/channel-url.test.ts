@@ -228,6 +228,16 @@ describe("parseChannelHandleInput", () => {
     });
   });
 
+  it.each(["https://open.substack.com/about", "https://open.substack.com/pub"])(
+    "reads no handle from %s, which names no publication",
+    (input) => {
+      expect(parseChannelHandleInput("substack", input)).toEqual({
+        handle: "open.substack.com",
+        url: input,
+      });
+    },
+  );
+
   it("keeps a custom domain as the link for a known platform", () => {
     expect(parseChannelHandleInput("substack", "arjancodes.com")).toEqual({
       handle: "arjancodes.com",
