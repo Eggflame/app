@@ -17,7 +17,11 @@ export function tabPanel(page: Page, tab: string): Locator {
 }
 
 /**
- * React attaches a `__reactFiber$` property to `<html>` once it hydrates.
+ * React attaches a `__reactFiber$` property to each element it hydrates.
+ * `<html>` gets it first, but a Suspense boundary such as a route's
+ * `loading.tsx` hydrates later, and a click, focus or fill that lands on its
+ * server-rendered controls before then is lost or overwritten. So this waits
+ * until every form control carries the property.
  * React also throttles the reveal of streamed Suspense content, so a hidden
  * server copy of the page can sit outside `main` until the deferred reveal
  * runs. Waiting for its streaming nodes to go keeps that copy out of lookups.
@@ -25,16 +29,19 @@ export function tabPanel(page: Page, tab: string): Locator {
  * `reload`.
  */
 export async function waitForHydration(page: Page): Promise<void> {
-  await page.waitForFunction(() =>
-    Object.keys(document.documentElement).some((key) =>
-      key.startsWith("__reactFiber$"),
-    ),
-  );
   await expect(
     page.locator(
       'div[hidden][id^="S:"], template[id^="B:"], template[id^="P:"]',
     ),
   ).toHaveCount(0);
+  await page.waitForFunction(() =>
+    [
+      document.documentElement,
+      ...document.querySelectorAll("input, button, select, textarea"),
+    ].every((element) =>
+      Object.keys(element).some((key) => key.startsWith("__reactFiber$")),
+    ),
+  );
 }
 
 export function searchInput(page: Page): Locator {
