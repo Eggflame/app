@@ -23,6 +23,7 @@ const jobsFor = (...files: string[]) =>
 
 const none = {
   app_checks: false,
+  integration: false,
   app_image: false,
   app_deploy: false,
   redirect: false,
@@ -32,6 +33,7 @@ const none = {
 
 const every = {
   app_checks: true,
+  integration: true,
   app_image: true,
   app_deploy: true,
   redirect: true,
@@ -45,16 +47,42 @@ it.each([
   [
     "app source",
     ["src/app/page.tsx"],
-    { ...none, codeql: true, app_checks: true, app_deploy: true, cache: true },
+    {
+      ...none,
+      integration: true,
+      codeql: true,
+      app_checks: true,
+      app_deploy: true,
+      cache: true,
+    },
   ],
   ["e2e specs", ["tests/e2e/login.spec.ts"], { ...none, app_checks: true }],
-  ["unit tests", ["src/lib/money.test.ts"], { ...none, app_checks: true }],
+  [
+    "integration tests",
+    ["tests/integration/payouts/release.integration.test.ts"],
+    { ...none, app_checks: true, integration: true },
+  ],
+  [
+    "unit tests",
+    ["src/lib/money.test.ts"],
+    { ...none, integration: true, app_checks: true },
+  ],
   [
     "shared mocks",
     ["src/lib/__mocks__/prisma.ts"],
-    { ...none, app_checks: true, app_deploy: true, cache: true },
+    {
+      ...none,
+      integration: true,
+      app_checks: true,
+      app_deploy: true,
+      cache: true,
+    },
   ],
-  ["lint config", ["biome.json"], { ...none, codeql: true, app_checks: true }],
+  [
+    "lint config",
+    ["biome.json"],
+    { ...none, integration: true, codeql: true, app_checks: true },
+  ],
   [
     "Dockerfile",
     ["Dockerfile"],
@@ -70,6 +98,7 @@ it.each([
     ["scripts/build-standalone.sh"],
     {
       ...none,
+      integration: true,
       codeql: true,
       app_checks: true,
       app_image: true,
@@ -80,12 +109,18 @@ it.each([
   [
     "image smoke test scripts",
     ["scripts/smoke-image.sh", "scripts/check-health.sh"],
-    { ...none, codeql: true, app_checks: true, app_image: true },
+    {
+      ...none,
+      integration: true,
+      codeql: true,
+      app_checks: true,
+      app_image: true,
+    },
   ],
   [
     "other scripts",
     ["scripts/deploy-production.sh"],
-    { ...none, codeql: true, app_checks: true },
+    { ...none, integration: true, codeql: true, app_checks: true },
   ],
   [
     "redirect service",
@@ -107,6 +142,7 @@ it.each([
     ["package.json", "pnpm-lock.yaml"],
     {
       ...none,
+      integration: true,
       codeql: true,
       app_checks: true,
       app_image: true,
@@ -119,6 +155,7 @@ it.each([
     ["prisma/schema.prisma", "next.config.ts"],
     {
       ...none,
+      integration: true,
       codeql: true,
       app_checks: true,
       app_image: true,
