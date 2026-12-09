@@ -8,7 +8,7 @@ const FORK_GUARD = [
   "github.event.pull_request.user.login != 'dependabot[bot]'",
 ];
 const NON_PR_EVENT =
-  /^github\.event_name == '(push|schedule|workflow_dispatch)'$/;
+  /^github\.event_name == '(push|schedule|workflow_dispatch|merge_group)'$/;
 
 type Job = {
   if?: string;
@@ -102,6 +102,9 @@ describe("blocksForks", () => {
     expect(blocksForks("github.event_name == 'push' && x == 'true'")).toBe(
       true,
     );
+    expect(
+      blocksForks("github.event_name == 'merge_group' && x == 'true'"),
+    ).toBe(true);
     expect(
       blocksForks(
         `github.event_name == 'workflow_dispatch' || (${FORK_GUARD.join(" && ")})`,
@@ -230,9 +233,10 @@ describe("workflows", () => {
 
     it("run in full on every deploy to the devserver and roll it back when they fail", () => {
       const after = jobs["e2e-after-deploy"];
-      expect(after.if).toBe(
-        "github.event_name == 'push' || github.event_name == 'workflow_dispatch'",
+      expect(after.if).toContain(
+        "(github.event_name == 'push' || github.event_name == 'workflow_dispatch')",
       );
+      expect(after.if).toContain("needs.app-deploy-check.result == 'success'");
       expect(after.needs).toContain("app-deploy-check");
       const [step] = shardSteps("e2e-after-deploy");
       expect(runsE2e("e2e-after-deploy")).toBe(true);

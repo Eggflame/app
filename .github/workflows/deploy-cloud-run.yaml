@@ -159,11 +159,11 @@ jobs:
                   secrets: ${{ inputs.secrets }}
                   revision_traffic: ${{ steps.serving.outputs.pinned == 'true' && 'LATEST=100' || '' }}
 
-            - name: Record the new revision
+            - name: Record the new revision, which a merge queue revision without traffic never replaces
               id: deployed
               if: inputs.rollback_point
               env:
                   SERVICE: ${{ inputs.service }}
               run: |
-                  gcloud run services describe "$SERVICE" --region "$REGION" --project "$PROJECT_ID" \
-                      --format 'value(status.latestReadyRevisionName)' | sed 's/^/revision=/' | tee -a "$GITHUB_OUTPUT"
+                  gcloud run services describe "$SERVICE" --region "$REGION" --project "$PROJECT_ID" --format json |
+                      .github/scripts/serving-revision.sh | grep '^revision=' | tee -a "$GITHUB_OUTPUT"

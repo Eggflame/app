@@ -15,7 +15,13 @@ const jobs = Object.fromEntries(
     .flatMap((part, i, parts) => (i % 2 ? [] : [[part, parts[i + 1]]])),
 );
 
-const NOT_CHECKS = ["gate", "e2e-report", "app-deploy-check", "preview"];
+const NOT_CHECKS = [
+  "gate",
+  "e2e-report",
+  "app-deploy-check",
+  "preview",
+  "queue-revision",
+];
 
 const runsOnChecks = (body: string) => {
   const condition = /^ {8}if: (.*)$/m.exec(body)?.[1] ?? "";

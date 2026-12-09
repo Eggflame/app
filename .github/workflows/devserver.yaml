@@ -120,6 +120,8 @@ jobs:
         if: (github.event_name == 'pull_request' || github.event_name == 'merge_group') && (needs.changes.outputs.app_checks == 'true' || needs.changes.outputs.app_image == 'true')
         runs-on: ubuntu-latest
         timeout-minutes: 20
+        outputs:
+            artifact: ${{ steps.pack.outputs.artifact }}
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
             - uses: ./.github/actions/setup-pnpm
@@ -296,9 +298,42 @@ jobs:
                   fi
                   echo "::notice::No tested image for tree $tree. The deploy builds from source."
 
-    app-deploy:
+    app-shift:
         needs: [changes, tested-image]
-        if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && needs.changes.outputs.app_deploy == 'true'
+        if: github.event_name == 'push' && needs.changes.outputs.app_deploy == 'true' && needs.tested-image.outputs.run_id != ''
+        runs-on: ubuntu-latest
+        timeout-minutes: 10
+        environment: devserver
+        concurrency:
+            group: deploy-devserver
+            cancel-in-progress: false
+        permissions:
+            contents: read
+            id-token: write
+            actions: read
+        outputs:
+            previous_revision: ${{ steps.shift.outputs.previous_revision }}
+            revision: ${{ steps.shift.outputs.revision }}
+        env:
+            PROJECT_ID: eggflame
+            REGION: europe-west1
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+            - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+              with:
+                  project_id: ${{ env.PROJECT_ID }}
+                  workload_identity_provider: ${{ secrets.WIF_PROVIDER }}
+                  service_account: ${{ vars.DEPLOY_SERVICE_ACCOUNT }}
+            - name: Send all traffic to the revision the merge queue deployed for this commit
+              id: shift
+              env:
+                  GH_TOKEN: ${{ github.token }}
+                  RUN_ID: ${{ needs.tested-image.outputs.run_id }}
+              run: .github/scripts/shift-traffic.sh devserver "$GITHUB_SHA" "$RUN_ID"
+
+    app-deploy:
+        needs: [changes, tested-image, app-shift]
+        if: ${{ !cancelled() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && needs.changes.outputs.app_deploy == 'true' && needs.tested-image.result == 'success' && needs.app-shift.result != 'cancelled' && needs.app-shift.outputs.revision == '' }}
         permissions:
             contents: "read"
             id-token: "write"
@@ -311,13 +346,13 @@ jobs:
             image_artifact: ${{ needs.tested-image.outputs.artifact }}
             rollback_point: true
             flags: --service-account=run-app-dev@eggflame.iam.gserviceaccount.com ${{ inputs.drill && format('--revision-suffix=drill-{0}-{1}', github.run_id, github.run_attempt) || '' }}
-            env_vars: |
+            env_vars: &devserver-env |
                 NODE_ENV=development
                 BETTER_AUTH_URL=https://app-dev.eggflame.com
                 NEXT_PUBLIC_APP_URL=https://app-dev.eggflame.com
                 NEXT_PUBLIC_API_URL=https://api-dev.eggflame.com
                 SHORT_LINK_BASE_URL=https://go-dev.eggflame.com
-            secrets: |
+            secrets: &devserver-secrets |
                 DATABASE_URL=projects/431240483292/secrets/DEV_MONGODB_DATABASE_URI:latest
                 BETTER_AUTH_SECRET=projects/431240483292/secrets/DEV_BETTER_AUTH_SECRET:latest
                 STRIPE_API_KEY=projects/431240483292/secrets/SANDBOX_STRIPE_API_KEY:latest
@@ -328,10 +363,65 @@ jobs:
                 SCW_DEFAULT_ORGANIZATION_ID=projects/431240483292/secrets/SCW_DEFAULT_ORGANIZATION_ID:latest
                 SCW_DEFAULT_PROJECT_ID=projects/431240483292/secrets/SCW_DEFAULT_PROJECT_ID:latest
 
+    queue-revision:
+        needs: [changes, app-image]
+        if: github.event_name == 'merge_group' && needs.changes.outputs.app_deploy == 'true'
+        runs-on: ubuntu-latest
+        timeout-minutes: 10
+        continue-on-error: true
+        environment: devserver
+        permissions:
+            contents: read
+            id-token: write
+            actions: read
+        env:
+            PROJECT_ID: eggflame
+            REGION: europe-west1
+            IMAGE: europe-west1-docker.pkg.dev/eggflame/app/devserver
+        steps:
+            - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+              with:
+                  name: ${{ needs.app-image.outputs.artifact }}
+            - id: auth
+              uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+              with:
+                  project_id: ${{ env.PROJECT_ID }}
+                  workload_identity_provider: ${{ secrets.WIF_PROVIDER }}
+                  service_account: ${{ vars.DEPLOY_SERVICE_ACCOUNT }}
+                  token_format: access_token
+            - name: Push the image this run tests
+              id: push
+              env:
+                  TOKEN: ${{ steps.auth.outputs.access_token }}
+              run: |
+                  digest=$(skopeo inspect --format '{{.Digest}}' oci-archive:app-image.tar)
+                  skopeo copy --quiet --preserve-digests --dest-creds "oauth2accesstoken:$TOKEN" \
+                      oci-archive:app-image.tar "docker://$IMAGE:$GITHUB_SHA"
+                  echo "image=$IMAGE@$digest" | tee -a "$GITHUB_OUTPUT"
+            - name: Deploy a devserver revision without traffic for the merge to shift to
+              uses: google-github-actions/deploy-cloudrun@2028e2d7d30a78c6910e0632e48dd561b064884d # v3.0.1
+              with:
+                  service: devserver
+                  region: ${{ env.REGION }}
+                  image: ${{ steps.push.outputs.image }}
+                  suffix: q${{ github.run_id }}-${{ github.run_attempt }}
+                  no_traffic: true
+                  flags: --service-account=run-app-dev@eggflame.iam.gserviceaccount.com
+                  env_vars: *devserver-env
+                  secrets: *devserver-secrets
+
     app-deploy-check:
-        needs: app-deploy
+        needs: [app-shift, app-deploy]
+        if: ${{ !cancelled() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && (needs.app-shift.outputs.revision != '' || needs.app-deploy.result == 'success') }}
         runs-on: ubuntu-latest
         timeout-minutes: 5
+        environment: devserver
+        permissions:
+            contents: read
+            id-token: write
+        env:
+            PROJECT_ID: eggflame
+            REGION: europe-west1
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
             - run: .github/scripts/drill.sh unhealthy
@@ -339,10 +429,17 @@ jobs:
                   DRILL: ${{ inputs.drill }}
             - name: Query the database through the deployed devserver
               run: scripts/check-health.sh https://app-dev.eggflame.com
+            - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+              with:
+                  project_id: ${{ env.PROJECT_ID }}
+                  workload_identity_provider: ${{ secrets.WIF_PROVIDER }}
+                  service_account: ${{ vars.DEPLOY_SERVICE_ACCOUNT }}
+            - name: Require all devserver traffic to serve this commit
+              run: .github/scripts/serving-commit.sh devserver "$GITHUB_SHA"
 
     e2e-after-deploy:
         needs: [tested-image, app-deploy-check]
-        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+        if: ${{ !cancelled() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && needs.app-deploy-check.result == 'success' }}
         runs-on: ubuntu-latest
         timeout-minutes: 20
         permissions:
@@ -367,8 +464,8 @@ jobs:
                   DRILL: ${{ inputs.drill }}
 
     app-rollback:
-        needs: [app-deploy, app-deploy-check, e2e-after-deploy]
-        if: ${{ !cancelled() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && needs.app-deploy.result == 'success' && (needs.app-deploy-check.result != 'success' || needs.e2e-after-deploy.result != 'success') }}
+        needs: [app-shift, app-deploy, app-deploy-check, e2e-after-deploy]
+        if: ${{ !cancelled() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && (needs.app-shift.outputs.revision != '' || needs.app-deploy.result == 'success') && (needs.app-deploy-check.result != 'success' || needs.e2e-after-deploy.result != 'success') }}
         runs-on: ubuntu-latest
         timeout-minutes: 5
         environment: devserver
@@ -387,8 +484,8 @@ jobs:
                   service_account: ${{ vars.DEPLOY_SERVICE_ACCOUNT }}
             - name: Send devserver traffic back to the revision that served before
               env:
-                  PREVIOUS: ${{ needs.app-deploy.outputs.previous_revision }}
-                  DEPLOYED: ${{ needs.app-deploy.outputs.revision }}
+                  PREVIOUS: ${{ needs.app-shift.outputs.previous_revision || needs.app-deploy.outputs.previous_revision }}
+                  DEPLOYED: ${{ needs.app-shift.outputs.revision || needs.app-deploy.outputs.revision }}
               run: .github/scripts/rollback-traffic.sh devserver "$PREVIOUS" "$DEPLOYED"
 
     redirect-deploy:
