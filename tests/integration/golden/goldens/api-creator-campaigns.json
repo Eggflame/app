@@ -1,0 +1,22 @@
+{
+  "status": 200,
+  "body": {
+    "data": [
+      {
+        "id": "<id-1>",
+        "name": "Golden Campaign",
+        "status": "completed",
+        "brand": {
+          "id": "<id-2>",
+          "name": "Golden Brand"
+        },
+        "currency": "EUR",
+        "brief": "Golden brief",
+        "createdAt": "<time>",
+        "activatedAt": "<time>",
+        "completedAt": "<time>"
+      }
+    ],
+    "nextCursor": null
+  }
+}

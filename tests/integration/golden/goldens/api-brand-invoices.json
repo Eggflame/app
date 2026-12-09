@@ -1,0 +1,27 @@
+{
+  "status": 200,
+  "body": {
+    "data": [
+      {
+        "id": "<id-1>",
+        "campaign": {
+          "id": "<id-2>",
+          "name": "Golden Campaign"
+        },
+        "status": "paid",
+        "number": null,
+        "currency": "EUR",
+        "amountDue": 50000,
+        "amountPaid": 50000,
+        "tax": null,
+        "hostedUrl": null,
+        "pdfUrl": null,
+        "dueDate": null,
+        "paidAt": "<time>",
+        "voidedAt": null,
+        "createdAt": "<time>"
+      }
+    ],
+    "nextCursor": null
+  }
+}

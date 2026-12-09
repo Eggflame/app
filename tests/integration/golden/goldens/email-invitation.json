@@ -1,0 +1,6 @@
+{
+  "to": "invited@golden.test",
+  "subject": "You have been invited to Eggflame",
+  "replyTo": "support@eggflame.com",
+  "text": "Sign in to Eggflame: http://127.0.0.1:3000/api/auth/magic-link/verify?token=<token>&callbackURL=%2F"
+}
