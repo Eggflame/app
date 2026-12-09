@@ -27,31 +27,19 @@ describe("the fake Stripe against the recorded Stripe results", () => {
     expect(recorded.apiVersion).toBe(STRIPE_API_VERSION);
     assertScrubbed(recorded.results);
     expect(Object.keys(recorded.results).sort()).toEqual(
-      SCENARIOS.filter((scenario) => !scenario.awaitingRecording)
-        .map((scenario) => scenario.name)
-        .sort(),
+      SCENARIOS.map((scenario) => scenario.name).sort(),
     );
   });
 
-  it.each(SCENARIOS.filter((scenario) => !scenario.awaitingRecording))(
-    "$name",
-    async (scenario) => {
-      const result = normalize(await scenario.run(fakeBackend(services)));
+  it.each(SCENARIOS)("$name", async (scenario) => {
+    const result = normalize(await scenario.run(fakeBackend(services)));
 
-      expect(
-        diffResults(
-          { [scenario.name]: recorded.results[scenario.name] },
-          { [scenario.name]: result },
-          { expected: "Stripe", actual: "the fake" },
-        ),
-      ).toEqual([]);
-    },
-  );
-
-  it.each(SCENARIOS.filter((scenario) => scenario.awaitingRecording))(
-    "$name runs on the fake while it awaits a recording",
-    async (scenario) => {
-      await expect(scenario.run(fakeBackend(services))).resolves.toBeTruthy();
-    },
-  );
+    expect(
+      diffResults(
+        { [scenario.name]: recorded.results[scenario.name] },
+        { [scenario.name]: result },
+        { expected: "Stripe", actual: "the fake" },
+      ),
+    ).toEqual([]);
+  });
 });

@@ -36,8 +36,6 @@ type Scenario = {
   name: string;
   /** Where the expected values come from, until a recorded run replaces them. */
   source: string;
-  /** True until a recorded sandbox run holds this scenario's results. */
-  awaitingRecording?: true;
   run(backend: StripeBackend): Promise<ScenarioResult>;
 };
 
@@ -489,9 +487,8 @@ export const SCENARIOS: Scenario[] = [
   },
   {
     name: "a tied transfer after a partial reversal",
-    awaitingRecording: true,
     source:
-      "Issue #927: the fake counts a reversed transfer at its full amount; Stripe is not verified to net it",
+      "Sandbox run of 2026-12-09: Stripe nets a reversal in the tied sum and counts the transfers in the refusal suffix",
     async run(backend) {
       const charge = await backend.paidCharge(CHARGE);
       const account = await backend.transferableAccount();
@@ -531,9 +528,8 @@ export const SCENARIOS: Scenario[] = [
   },
   {
     name: "a second tied transfer on a converted charge",
-    awaitingRecording: true,
     source:
-      "Issue #927: the fake caps by the settled balance transaction and words the refusal in its currency; Stripe is not verified",
+      "Sandbox run of 2026-12-09: Stripe caps a converted charge at its settled amount, and refuses a transfer in another currency than the settlement",
     async run(backend) {
       const charge = await backend.convertedCharge(CHARGE);
       const account = await backend.transferableAccount();

@@ -182,6 +182,77 @@
       "the including invoice": {
         "lines": ["pending-stray"]
       }
+    },
+    "a tied transfer after a partial reversal": {
+      "the first transfer after a reversal of 300": {
+        "ok": true,
+        "amount": 600,
+        "reversed": false,
+        "amount_reversed": 300
+      },
+      "500 more, 800 net of the reversal": {
+        "ok": true,
+        "id": "<tr#1>",
+        "amount": 500,
+        "currency": "eur",
+        "destination": "<acct#1>",
+        "source_transaction": "<ch#1>",
+        "reversed": false,
+        "amount_reversed": 0,
+        "payout_id": null,
+        "replayed": false
+      },
+      "201 more": {
+        "ok": false,
+        "error": {
+          "type": "StripeInvalidRequestError",
+          "statusCode": 400,
+          "code": null,
+          "message": "Transfers using this transaction as a source must not exceed the source amount of €10.00. (There are already 2 transfers using this source, amounting to €8.00.)"
+        }
+      }
+    },
+    "a second tied transfer on a converted charge": {
+      "the charge and its settlement": {
+        "charge_currency": "gbp",
+        "charge_amount": 1000,
+        "settled_currency": "eur",
+        "converted": true,
+        "settled_amount_differs": true
+      },
+      "60 percent of the settled amount": {
+        "ok": true,
+        "id": "<tr#1>",
+        "currency": "eur",
+        "destination": "<acct#1>",
+        "source_transaction": "<ch#1>",
+        "reversed": false,
+        "amount_reversed": 0,
+        "payout_id": null,
+        "replayed": false,
+        "amount_is_expected": true
+      },
+      "one cent over the rest": {
+        "ok": false,
+        "error": {
+          "type": "StripeInvalidRequestError",
+          "statusCode": 400,
+          "code": null,
+          "message": "Transfers using this transaction as a source must not exceed the source amount of <settled>. (There is already a transfer using this source, amounting to <first>.)"
+        }
+      },
+      "the rest": {
+        "ok": true,
+        "id": "<tr#2>",
+        "currency": "eur",
+        "destination": "<acct#1>",
+        "source_transaction": "<ch#1>",
+        "reversed": false,
+        "amount_reversed": 0,
+        "payout_id": null,
+        "replayed": false,
+        "amount_is_expected": true
+      }
     }
   }
 }
