@@ -9,7 +9,6 @@ This file holds what is true for everyone who works here, human or agent. Your o
 - Check command: `pnpm verify`. Work is done when it passes.
 - Money paths: `src/features/{payouts,invoices,self-billed-invoices,money-reconciler}/`, every `stripe.ts` and `webhooks.ts`, `src/app/api/stripe/`, `src/lib/money.ts`, `src/lib/stripe-idempotency.ts`, `src/config/stripe-api-version.ts`.
 - Deploys to production on merge: no. A merge to `main` deploys only the devserver. Production deploys only from a published GitHub release.
-- Ask the maintainer before you merge a change to a money path.
 
 ## Rules for everyone
 
