@@ -98,6 +98,7 @@ jobs:
             - uses: ./.github/actions/setup-pnpm
             - run: pnpm install --frozen-lockfile
             - uses: ./.github/actions/mongodb-binary
+            - uses: ./.github/actions/vitest-cache
             - run: pnpm db:generate
             - run: pnpm lint
             - run: pnpm typecheck
@@ -555,13 +556,23 @@ jobs:
               with:
                   path: ${{ steps.next.outputs.path }}
                   key: ${{ steps.next.outputs.key }}
+            - id: vitest
+              uses: ./.github/actions/vitest-cache
+              with:
+                  restore: false
+            - run: pnpm db:generate
+            - run: pnpm test
+            - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+              with:
+                  path: ${{ steps.vitest.outputs.path }}
+                  key: ${{ steps.vitest.outputs.key }}
             - name: Delete superseded caches
               env:
                   GH_TOKEN: ${{ github.token }}
-                  KEEP: ${{ steps.pnpm.outputs.store-key }} ${{ steps.tools.outputs.playwright-key }} ${{ steps.tools.outputs.mongodb-key }} ${{ steps.next.outputs.key }}
+                  KEEP: ${{ steps.pnpm.outputs.store-key }} ${{ steps.tools.outputs.playwright-key }} ${{ steps.tools.outputs.mongodb-key }} ${{ steps.next.outputs.key }} ${{ steps.vitest.outputs.key }}
               run: |
                   caches=$(gh cache list --ref "$GITHUB_REF" --limit 100 --json id,key \
-                      --jq '.[] | select(.key | test("^(pnpm-store|playwright-chromium|mongodb|next-build)-(Linux|macOS|Windows)-")) | "\(.id) \(.key)"')
+                      --jq '.[] | select(.key | test("^(pnpm-store|playwright-chromium|mongodb|next-build|vitest)-(Linux|macOS|Windows)-")) | "\(.id) \(.key)"')
                   for key in $KEEP; do
                       grep -q " $key$" <<< "$caches" || { echo "::warning::$key was not saved, so no cache is deleted"; exit 0; }
                   done

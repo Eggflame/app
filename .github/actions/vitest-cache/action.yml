@@ -1,0 +1,41 @@
+name: Restore the Vitest caches
+description: Restore the transformed modules and test durations that the main branch saves, so the unit tests start warm. Never saves a cache. Run after pnpm install.
+
+inputs:
+    restore:
+        description: Set to false to only compute the key and path, for the job that saves a fresh cache.
+        default: "true"
+
+outputs:
+    path:
+        value: ${{ steps.key.outputs.path }}
+    key:
+        value: ${{ steps.key.outputs.key }}
+    hit:
+        value: ${{ steps.restore.outputs.cache-hit }}
+
+runs:
+    using: composite
+    steps:
+        - id: key
+          shell: bash
+          env:
+              PREFIX: vitest-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml') }}-
+          run: |
+              {
+                  echo "path<<EOF"
+                  echo "node_modules/.vitest-cache"
+                  echo "node_modules/.vite/vitest"
+                  echo "EOF"
+                  echo "prefix=$PREFIX"
+                  echo "key=$PREFIX$GITHUB_SHA"
+              } >> "$GITHUB_OUTPUT"
+        - id: restore
+          if: inputs.restore == 'true'
+          uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+          with:
+              path: ${{ steps.key.outputs.path }}
+              key: ${{ steps.key.outputs.key }}
+              restore-keys: |
+                  ${{ steps.key.outputs.prefix }}
+                  vitest-${{ runner.os }}-${{ runner.arch }}-
