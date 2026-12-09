@@ -41,3 +41,30 @@ describe("version pairs", () => {
     },
   );
 });
+
+describe("MongoDB version", () => {
+  const version = JSON.parse(read("package.json")).config?.mongodbMemoryServer
+    ?.version as string;
+  const fix = `Change the MongoDB version in config.mongodbMemoryServer.version of package.json (${version}), docker-compose.yml and the preview MONGO_IMAGE together.`;
+
+  it("is pinned once, exactly, in package.json", () => {
+    expect(version, fix).toMatch(/^\d+\.\d+\.\d+$/);
+  });
+
+  it("runs every mongo image in docker-compose.yml on it", () => {
+    const images = [
+      ...read("docker-compose.yml").matchAll(/image: mongo:(\S+)/g),
+    ];
+    expect(images.length, fix).toBeGreaterThan(0);
+    for (const [, tag] of images) expect(tag, fix).toBe(version);
+  });
+
+  it("runs the preview database on it, pinned by digest", () => {
+    expect(
+      /MONGO_IMAGE: docker\.io\/library\/mongo:([^@\s]+)@sha256:[0-9a-f]{64}$/m.exec(
+        read(".github/workflows/preview.yaml"),
+      )?.[1],
+      fix,
+    ).toBe(version);
+  });
+});

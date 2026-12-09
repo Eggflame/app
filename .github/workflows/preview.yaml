@@ -76,7 +76,7 @@ jobs:
               env:
                   IMAGE: ${{ steps.push.outputs.image }}
                   SEED_FILE: ${{ runner.temp }}/seed.json
-                  MONGO_IMAGE: docker.io/library/mongo:8@sha256:a387ca714af4a646dc05ae2006998315875726f93be45fe83be5f7076b636afa
+                  MONGO_IMAGE: docker.io/library/mongo:8.2.6@sha256:9690b268c50317b2988a7f84f514a2cdcf4de6836e12c295b48f3a203731fce1
               run: .github/scripts/deploy-preview.sh
             - name: Sign in on the preview
               env:
