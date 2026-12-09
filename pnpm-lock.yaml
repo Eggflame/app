@@ -331,9 +331,6 @@ importers:
       server-only:
         specifier: ^0.0.1
         version: 0.0.1
-      shadcn:
-        specifier: ^4.23.1
-        version: 4.23.1
       sonner:
         specifier: ^2.0.8
         version: 2.0.8(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -404,6 +401,9 @@ importers:
       react-email:
         specifier: 6.11.18
         version: 6.11.18(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      shadcn:
+        specifier: ^4.23.1
+        version: 4.23.1
       tailwindcss:
         specifier: ^4.3.5
         version: 4.3.5
