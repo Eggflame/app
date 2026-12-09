@@ -1,0 +1,313 @@
+import { describe, expect, it } from "vitest";
+import { adminIssueReplacementInvoiceAction } from "@/features/invoices/actions/admin-issue-replacement-invoice";
+import { adminRetryCampaignInvoiceAction } from "@/features/invoices/actions/admin-retry-campaign-invoice";
+import { adminReleaseSinglePayoutAction } from "@/features/payouts/actions/admin-release-single-payout";
+import { STRIPE_ROUTES } from "../../fakes";
+import { prisma } from "../../helpers/db";
+import { activeCampaign, deliverWebhook } from "../payouts/scenario";
+import { fake } from "../stripe";
+import {
+  activeCampaignWithoutInvoice,
+  campaignState,
+  invoiceRows,
+  stripeInvoicesOf,
+  voidInStripe,
+} from "./scenario";
+
+const DAY_SECONDS = 24 * 60 * 60;
+
+const retry = (campaignId: string) =>
+  adminRetryCampaignInvoiceAction({ campaignId });
+
+const replace = (campaignId: string) =>
+  adminIssueReplacementInvoiceAction({ campaignId });
+
+function createInvoiceRequests() {
+  return fake.services.requests(STRIPE_ROUTES.createInvoice);
+}
+
+function daysUntilDue(dueDate: number | null) {
+  if (dueDate === null) return null;
+  return Math.round((dueDate - Date.now() / 1000) / DAY_SECONDS);
+}
+
+/** An active campaign whose payout left before the brand paid its open invoice. */
+async function releasedEarly() {
+  const scenario = await activeCampaign({ lineAmounts: [30_000] });
+  const released = await adminReleaseSinglePayoutAction({
+    payoutId: scenario.payoutIds[0],
+    allowUnpaidInvoice: true,
+  });
+  if (!released?.data) throw new Error(`Release: ${released?.serverError}`);
+  fake.services.clearTraffic();
+  const customer = fake.services.stripe.store.invoices.get(
+    scenario.stripeInvoiceId,
+  )?.customer;
+  if (!customer) throw new Error("The brand invoice has no customer");
+  return { ...scenario, customer };
+}
+
+/** The same campaign after its brand invoice was voided on Stripe and the webhook mirrored it. */
+async function releasedThenVoided() {
+  const scenario = await releasedEarly();
+  voidInStripe(scenario.stripeInvoiceId);
+  await deliverWebhook("invoice.voided", {
+    id: scenario.stripeInvoiceId,
+    object: "invoice",
+  });
+  fake.services.clearTraffic();
+  return scenario;
+}
+
+describe("retrying a campaign's brand invoice", () => {
+  it("creates, finalizes and sends one invoice for the campaign total and stores it open", async () => {
+    const seeded = await activeCampaignWithoutInvoice({
+      amounts: [20_000, 15_000],
+    });
+
+    const result = await retry(seeded.campaign.campaignId);
+
+    const [stored] = await invoiceRows(seeded.campaign.campaignId);
+    expect(result).toEqual({ data: { id: stored.id } });
+    const [invoice] = stripeInvoicesOf(seeded.customerId);
+    expect(stripeInvoicesOf(seeded.customerId)).toHaveLength(1);
+    expect(invoice).toMatchObject({
+      status: "open",
+      currency: "eur",
+      collection_method: "send_invoice",
+      sent_at: expect.any(Number),
+    });
+    expect(stored).toMatchObject({
+      stripeInvoiceId: invoice.id,
+      stripeInvoiceStatus: "open",
+      stripeInvoiceAmountDue: 35_000,
+      stripeInvoiceFinalizedAt: expect.any(Date),
+      currency: "EUR",
+    });
+    expect(fake.services.requests(STRIPE_ROUTES.finalizeInvoice)).toEqual([
+      expect.objectContaining({
+        idempotencyKey: `invoice-${stored.id}-finalize-finalize`,
+      }),
+    ]);
+  });
+
+  it("dates the invoice by the campaign's payment terms over the brand's", async () => {
+    const seeded = await activeCampaignWithoutInvoice({
+      brandPaymentTerms: 45,
+      campaignPaymentTerms: 7,
+    });
+
+    await retry(seeded.campaign.campaignId);
+
+    const [invoice] = stripeInvoicesOf(seeded.customerId);
+    expect(daysUntilDue(invoice.due_date)).toBe(7);
+  });
+
+  it("dates the invoice by the brand's payment terms when the campaign has none", async () => {
+    const seeded = await activeCampaignWithoutInvoice({
+      brandPaymentTerms: 45,
+    });
+
+    await retry(seeded.campaign.campaignId);
+
+    const [invoice] = stripeInvoicesOf(seeded.customerId);
+    expect(daysUntilDue(invoice.due_date)).toBe(45);
+  });
+
+  it("refuses a draft campaign and points to activation", async () => {
+    const seeded = await activeCampaignWithoutInvoice();
+    await prisma.campaign.update({
+      where: { id: seeded.campaign.campaignId },
+      data: { status: "draft", activatedAt: null },
+    });
+
+    expect(await retry(seeded.campaign.campaignId)).toEqual({
+      serverError: "Activate the campaign to create its invoice",
+    });
+    expect(fake.services.requests()).toEqual([]);
+  });
+
+  it.each([
+    ["cancelled", { status: "cancelled" as const }],
+    ["archived", { archivedAt: new Date() }],
+  ])("refuses a %s campaign", async (_name, data) => {
+    const seeded = await activeCampaignWithoutInvoice();
+    await prisma.campaign.update({
+      where: { id: seeded.campaign.campaignId },
+      data,
+    });
+
+    const result = await retry(seeded.campaign.campaignId);
+
+    expect(result?.serverError).toMatch(/cancelled or archived/i);
+    expect(fake.services.requests()).toEqual([]);
+    expect(await invoiceRows(seeded.campaign.campaignId)).toEqual([]);
+  });
+
+  it("refuses a campaign that does not exist", async () => {
+    expect(await retry("6b0000000000000000000000")).toEqual({
+      serverError: "Campaign not found",
+    });
+  });
+
+  it("surfaces why the invoice could not be issued", async () => {
+    const seeded = await activeCampaignWithoutInvoice();
+    await prisma.brand.update({
+      where: { id: seeded.brand.brandId },
+      data: { stripeCustomerId: null },
+    });
+
+    const result = await retry(seeded.campaign.campaignId);
+
+    expect(result?.serverError).toMatch(/stripe customer/i);
+    expect(await invoiceRows(seeded.campaign.campaignId)).toEqual([]);
+  });
+});
+
+describe("issuing a replacement invoice", () => {
+  it("bills the campaign total again once the released campaign's invoice is void, keeping the old row", async () => {
+    const scenario = await releasedThenVoided();
+
+    const result = await replace(scenario.campaign.campaignId);
+
+    const rows = await invoiceRows(scenario.campaign.campaignId);
+    expect(rows).toHaveLength(2);
+    const [old, replacement] = rows;
+    expect(result).toEqual({ data: { id: replacement.id } });
+    expect(old).toMatchObject({
+      stripeInvoiceId: scenario.stripeInvoiceId,
+      stripeInvoiceStatus: "void",
+    });
+    expect(replacement).toMatchObject({
+      stripeInvoiceStatus: "open",
+      stripeInvoiceAmountDue: 30_000,
+    });
+    const key = `campaign-${scenario.campaign.campaignId}-replacement-${old.id}`;
+    expect(
+      fake.services.requests().map((request) => request.idempotencyKey),
+    ).toEqual(
+      expect.arrayContaining([
+        `${key}-create`,
+        `${key}-item`,
+        `${key}-due-date`,
+        `${key}-finalize`,
+        `${key}-send`,
+      ]),
+    );
+  });
+
+  it("surfaces the gate's reason when no payout was released", async () => {
+    const scenario = await activeCampaign({ lineAmounts: [30_000] });
+    voidInStripe(scenario.stripeInvoiceId);
+
+    const result = await replace(scenario.campaign.campaignId);
+
+    expect(result).toEqual({
+      serverError:
+        "No payout was released yet. Void the invoice to return the campaign to draft instead.",
+    });
+    expect(createInvoiceRequests()).toEqual([]);
+  });
+
+  it("refuses an empty campaign id before it reads anything", async () => {
+    const result = await replace("");
+
+    expect(result?.validationErrors).toBeDefined();
+    expect(fake.services.requests()).toEqual([]);
+  });
+});
+
+describe("invariant: a campaign gets one brand invoice", () => {
+  it("refuses a second retry once the campaign has its invoice", async () => {
+    const seeded = await activeCampaignWithoutInvoice();
+    await retry(seeded.campaign.campaignId);
+    fake.services.clearTraffic();
+
+    const result = await retry(seeded.campaign.campaignId);
+
+    expect(result).toEqual({
+      serverError: "Campaign already has an invoice",
+    });
+    expect(fake.services.requests()).toEqual([]);
+    expect(stripeInvoicesOf(seeded.customerId)).toHaveLength(1);
+    expect(await invoiceRows(seeded.campaign.campaignId)).toHaveLength(1);
+  });
+
+  it("refuses a retry on a campaign whose invoice is void", async () => {
+    const scenario = await releasedThenVoided();
+
+    const result = await retry(scenario.campaign.campaignId);
+
+    expect(result).toEqual({
+      serverError: "Campaign already has an invoice",
+    });
+    expect(createInvoiceRequests()).toEqual([]);
+  });
+
+  it.each([
+    ["open", async () => undefined],
+    ["paid", async (id: string) => await fake.client.payInvoice(id)],
+  ])(
+    "refuses a replacement while the invoice is %s on Stripe",
+    async (status, settle) => {
+      const scenario = await releasedEarly();
+      await settle(scenario.stripeInvoiceId);
+
+      const result = await replace(scenario.campaign.campaignId);
+
+      expect(result).toEqual({
+        serverError: `The current invoice is ${status}. A replacement is only possible after it is void or uncollectible.`,
+      });
+      expect(createInvoiceRequests()).toEqual([]);
+      expect(stripeInvoicesOf(scenario.customer)).toHaveLength(1);
+      expect(await invoiceRows(scenario.campaign.campaignId)).toHaveLength(1);
+    },
+  );
+
+  it("refuses a second replacement while the first is live", async () => {
+    const scenario = await releasedThenVoided();
+    await replace(scenario.campaign.campaignId);
+    fake.services.clearTraffic();
+
+    const result = await replace(scenario.campaign.campaignId);
+
+    expect(result?.serverError).toMatch(/The current invoice is open/);
+    expect(createInvoiceRequests()).toEqual([]);
+    expect(stripeInvoicesOf(scenario.customer)).toHaveLength(2);
+    expect(
+      (await invoiceRows(scenario.campaign.campaignId)).map(
+        (row) => row.stripeInvoiceStatus,
+      ),
+    ).toEqual(["void", "open"]);
+  });
+});
+
+describe("invariant: a Stripe failure leaves the database unchanged", () => {
+  it("stores no invoice when Stripe refuses the draft on a retry", async () => {
+    const seeded = await activeCampaignWithoutInvoice();
+    const before = await campaignState(seeded.campaign.campaignId);
+    await fake.client.failNext(STRIPE_ROUTES.createInvoice, { status: 400 });
+
+    const result = await retry(seeded.campaign.campaignId);
+
+    expect(result?.serverError).toBeDefined();
+    expect(createInvoiceRequests()).toEqual([
+      expect.objectContaining({ injectedFailure: true }),
+    ]);
+    expect(await campaignState(seeded.campaign.campaignId)).toEqual(before);
+  });
+
+  it("stores no replacement when Stripe refuses to finalize it", async () => {
+    const scenario = await releasedThenVoided();
+    const before = await campaignState(scenario.campaign.campaignId);
+    await fake.client.failNext(STRIPE_ROUTES.finalizeInvoice, { status: 400 });
+
+    const result = await replace(scenario.campaign.campaignId);
+
+    expect(result?.serverError).toBeDefined();
+    expect(fake.services.requests(STRIPE_ROUTES.finalizeInvoice)).toEqual([
+      expect.objectContaining({ injectedFailure: true }),
+    ]);
+    expect(await campaignState(scenario.campaign.campaignId)).toEqual(before);
+  });
+});
