@@ -18,19 +18,24 @@ the repo has none by that name, answer the question yourself.
 1. **Shortest solution.** Can existing code, a shared component or the
    platform replace most of the new code?
 2. **Simpler.** Can code go without a loss of behavior: fewer branches,
-   states or layers? No options or abstractions "for later".
+   states or layers? No options or abstractions "for later". An
+   abstraction must hide something real.
 3. **One home.** Does each rule, format or constant live in one place, in
-   the file for its layer?
+   the file for its layer? Does new code call a data-access function once
+   per item in a loop or a map?
 4. **Money.** On a money path: can a retry, a webhook, or a failure between
    the payment provider call and the database write move money twice, or
-   leave money with no record? Does a test pin the idempotency key of each
-   new write to the provider?
+   leave money with no record? Does the flow keep the rules the repo's
+   domain docs set for it? Does a test pin the idempotency key of each new
+   write to the provider? If `AGENTS.md` names no money paths, treat any
+   code that moves money as one.
 5. **Misuse.** When the change touches roles, another tenant's data, an
    API, webhooks, auth or secrets: read it as a person who wants to misuse
    it. A query by a record id from the input also filters on the owner from
    the session.
 6. **Looks.** When the change alters what a person sees: compare it in the
-   running app with the nearest page of the same kind (`sandbox` skill).
+   running app with the nearest page of the same kind, in both themes and
+   at phone width (`sandbox` skill).
 7. **Tests.** Does each new test fail when the behavior it names breaks
    (`write-tests` skill)?
 8. **Rules.** Did the change state a rule in prose that a check could
@@ -47,7 +52,7 @@ Walk each layer. For each one, note what you fixed and what you filed.
    services sit in one place each?
 2. **Static analysis.** Which rule in a skill, `AGENTS.md` or a doc could
    a lint rule or a scan test decide (`add-check` skill)? Which allowlist
-   or suppression can go now? Which lint override passes without itself?
+   or suppression can go now? Which lint override can go because lint passes without it?
    What does lint miss, such as a query per item hidden behind a function
    call in a loop?
 3. **Tests.** Does the weight sit on tests that run the real code against
