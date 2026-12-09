@@ -77,6 +77,11 @@ export interface LineItemFormValue {
   creatorId: string;
 }
 
+export type LineItemsFormValues = FieldValues & {
+  lineItems?: { amount: Major }[];
+  platformFeeAmount?: Major;
+};
+
 interface EditableProps<T extends FieldValues> {
   // Only `control` is generic: that is what callers were casting before. It
   // accepts any parent's typed `form.control` with no cast at the call site.
@@ -351,7 +356,7 @@ function Th({
   );
 }
 
-export function CampaignLineItemsTableEditable<T extends FieldValues>(
+export function CampaignLineItemsTableEditable<T extends LineItemsFormValues>(
   props: EditableProps<T>,
 ) {
   const {

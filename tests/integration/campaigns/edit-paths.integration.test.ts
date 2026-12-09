@@ -7,6 +7,7 @@ import {
 } from "@/features/campaigns/actions/admin-campaign";
 import type { UpdateCampaignInput } from "@/features/campaigns/schema";
 import { BRAND_WITHOUT_STRIPE_CUSTOMER_MESSAGE } from "@/features/campaigns/stripe-customer-gate";
+import { asCents, toMajor } from "@/lib/money";
 import { major } from "@/test/helpers";
 import { prisma } from "../../helpers/db";
 import { seedBrand, seedCreatorWithVerifiedConnect } from "../../helpers/seed";
@@ -40,12 +41,12 @@ async function unchangedForm(draft: Draft): Promise<UpdateCampaignInput> {
     name: rows.name,
     brief: rows.brief,
     referenceId: rows.referenceId ?? "",
-    platformFeeAmount: major(rows.platformFeeAmount / 100),
+    platformFeeAmount: toMajor(asCents(rows.platformFeeAmount)),
     paymentTermsDays: rows.paymentTermsDays,
     lineItems: rows.lineItems.map((item) => ({
       id: item.id,
       description: item.description,
-      amount: major(item.amount / 100),
+      amount: toMajor(asCents(item.amount)),
       creatorId: item.creatorId,
     })),
   };
