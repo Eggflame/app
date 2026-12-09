@@ -15,19 +15,19 @@ const serving = (traffic: object[]) =>
     .trim()
     .split("\n");
 
-it("reads the latest revision as serving and not pinned", () => {
+it("reads the latest revision as serving", () => {
   expect(
     serving([{ revisionName: "rev-2", percent: 100, latestRevision: true }]),
-  ).toEqual(["revision=rev-2", "pinned=false"]);
+  ).toEqual(["revision=rev-2"]);
 });
 
-it("reads a rollback as pinned to the old revision", () => {
+it("reads a rollback as serving the old revision", () => {
   expect(
     serving([
       { revisionName: "rev-1", percent: 100 },
       { revisionName: "rev-2", tag: "candidate" },
     ]),
-  ).toEqual(["revision=rev-1", "pinned=true"]);
+  ).toEqual(["revision=rev-1"]);
 });
 
 it("ignores tags that carry no traffic", () => {
@@ -36,5 +36,5 @@ it("ignores tags that carry no traffic", () => {
       { revisionName: "rev-3", tag: "preview", latestRevision: true },
       { revisionName: "rev-2", percent: 100, latestRevision: true },
     ]),
-  ).toEqual(["revision=rev-2", "pinned=false"]);
+  ).toEqual(["revision=rev-2"]);
 });

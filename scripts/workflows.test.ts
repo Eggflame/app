@@ -257,6 +257,12 @@ describe("workflows", () => {
       expect(runsE2e("e2e-after-deploy")).toBe(true);
       expect(step.with).not.toHaveProperty("critical");
       expect(step.with).not.toHaveProperty("specs");
+      const shifted = "needs.app-shift.outputs.revision != ''";
+      expect(jobs["app-deploy"].if).toContain(
+        "needs.app-shift.outputs.revision == ''",
+      );
+      expect(jobs["app-deploy-check"].if).toContain(shifted);
+      expect(jobs["app-rollback"].if).toContain(shifted);
       expect(jobs["app-rollback"].needs).toContain("e2e-after-deploy");
       expect(jobs["app-rollback"].if).toContain(
         "needs.e2e-after-deploy.result != 'success'",

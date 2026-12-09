@@ -334,7 +334,7 @@ jobs:
 
     app-deploy:
         needs: [changes, tested-image, app-shift]
-        if: ${{ !cancelled() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && needs.changes.outputs.app_deploy == 'true' && needs.tested-image.result == 'success' && needs.app-shift.result != 'cancelled' && needs.app-shift.outputs.revision == '' }}
+        if: ${{ !cancelled() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && needs.changes.outputs.app_deploy == 'true' && needs.tested-image.result == 'success' && needs.app-shift.outputs.revision == '' }}
         permissions:
             contents: "read"
             id-token: "write"
@@ -346,7 +346,8 @@ jobs:
             image_run_id: ${{ needs.tested-image.outputs.run_id }}
             image_artifact: ${{ needs.tested-image.outputs.artifact }}
             rollback_point: true
-            flags: --service-account=run-app-dev@eggflame.iam.gserviceaccount.com ${{ inputs.drill && format('--revision-suffix=drill-{0}-{1}', github.run_id, github.run_attempt) || '' }}
+            revision_suffix: ${{ inputs.drill && format('drill-{0}-{1}', github.run_id, github.run_attempt) || '' }}
+            flags: --service-account=run-app-dev@eggflame.iam.gserviceaccount.com
             env_vars: &devserver-env |
                 NODE_ENV=development
                 BETTER_AUTH_URL=https://app-dev.eggflame.com

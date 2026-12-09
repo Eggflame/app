@@ -28,10 +28,15 @@ on:
                 type: string
                 default: ""
             rollback_point:
-                description: Record the serving and the new revision for a rollback, and route all traffic to the new one even after a rollback pinned it.
+                description: Record the serving and the new revision for a rollback, and route all traffic to the new revision by name, so a newer revision without traffic never takes it.
                 required: false
                 type: boolean
                 default: false
+            revision_suffix:
+                description: The suffix of the new revision's name when rollback_point is set. Defaults to one per run attempt.
+                required: false
+                type: string
+                default: ""
             env_vars:
                 required: true
                 type: string
@@ -62,7 +67,7 @@ jobs:
             cancel-in-progress: false
         outputs:
             previous_revision: ${{ steps.serving.outputs.revision }}
-            revision: ${{ steps.deployed.outputs.revision }}
+            revision: ${{ steps.serving.outputs.new }}
         permissions:
             contents: "read"
             id-token: "write"
@@ -139,14 +144,17 @@ jobs:
                   docker build --provenance=false --sbom=false --tag "$IMAGE:${{ github.sha }}" --tag "$IMAGE:latest" "$CONTEXT"
                   docker push --all-tags "$IMAGE"
 
-            - name: Record the revision that serves now
+            - name: Record the revision that serves now and name the new one
               id: serving
               if: inputs.rollback_point
               env:
                   SERVICE: ${{ inputs.service }}
+                  SUFFIX: ${{ inputs.revision_suffix || format('d{0}-{1}', github.run_id, github.run_attempt) }}
               run: |
                   gcloud run services describe "$SERVICE" --region "$REGION" --project "$PROJECT_ID" --format json |
-                      .github/scripts/serving-revision.sh | tee -a "$GITHUB_OUTPUT"
+                      .github/scripts/serving-revision.sh | grep '^revision=' | tee -a "$GITHUB_OUTPUT"
+                  echo "suffix=$SUFFIX" | tee -a "$GITHUB_OUTPUT"
+                  echo "new=$SERVICE-$SUFFIX" | tee -a "$GITHUB_OUTPUT"
 
             - name: Deploy to Cloud Run
               uses: google-github-actions/deploy-cloudrun@2028e2d7d30a78c6910e0632e48dd561b064884d # v3.0.1
@@ -157,13 +165,5 @@ jobs:
                   flags: ${{ inputs.flags }}
                   env_vars: ${{ inputs.env_vars }}
                   secrets: ${{ inputs.secrets }}
-                  revision_traffic: ${{ steps.serving.outputs.pinned == 'true' && 'LATEST=100' || '' }}
-
-            - name: Record the new revision, which a merge queue revision without traffic never replaces
-              id: deployed
-              if: inputs.rollback_point
-              env:
-                  SERVICE: ${{ inputs.service }}
-              run: |
-                  gcloud run services describe "$SERVICE" --region "$REGION" --project "$PROJECT_ID" --format json |
-                      .github/scripts/serving-revision.sh | grep '^revision=' | tee -a "$GITHUB_OUTPUT"
+                  suffix: ${{ steps.serving.outputs.suffix }}
+                  revision_traffic: ${{ steps.serving.outputs.new && format('{0}=100', steps.serving.outputs.new) || '' }}
