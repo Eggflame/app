@@ -48,13 +48,25 @@ const IDLE_MS = Number(process.env.SANDBOX_IDLE_MINUTES ?? 5) * 60_000;
 
 const log = (message: string) => console.log(`[sandbox] ${message}`);
 
+const terminate = (child: ChildProcess | undefined) =>
+  new Promise<void>((resolve) => {
+    if (!child || child.exitCode !== null || child.signalCode !== null) {
+      return resolve();
+    }
+    const timer = setTimeout(resolve, 5_000);
+    child.once("exit", () => {
+      clearTimeout(timer);
+      resolve();
+    });
+    child.kill("SIGTERM");
+  });
+
 const shutdown = async (code: number) => {
   if (shuttingDown) return;
   shuttingDown = true;
   log("stopping");
 
-  app?.kill("SIGTERM");
-  redirect?.kill("SIGTERM");
+  await Promise.all([terminate(app), terminate(redirect)]);
   await fakes?.stop();
   await dropDatabase(SANDBOX_DATABASE_URL);
 

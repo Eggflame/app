@@ -24,7 +24,7 @@ const main = async () => {
   const stop = async () => {
     if (stopping) return;
     stopping = true;
-    clearSharedMongo();
+    clearSharedMongo(process.pid);
     await replSet.stop();
     process.exit(0);
   };
@@ -33,6 +33,11 @@ const main = async () => {
     const leases = liveLeases();
     if (leases > 0) lastUsedAt = Date.now();
     else if (idleExpired(lastUsedAt, Date.now(), idleMs, leases)) {
+      clearSharedMongo(process.pid);
+      if (liveLeases() > 0) {
+        writeSharedMongo({ pid: process.pid, port });
+        return;
+      }
       console.log("[sandbox-mongo] idle, stopping");
       void stop();
     }
@@ -45,6 +50,5 @@ const main = async () => {
 
 main().catch((error) => {
   console.error("[sandbox-mongo] failed to start", error);
-  clearSharedMongo();
   process.exit(1);
 });

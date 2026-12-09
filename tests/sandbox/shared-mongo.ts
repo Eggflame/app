@@ -17,8 +17,8 @@ export const SHARED_MONGO_DIR =
   process.env.SANDBOX_MONGO_DIR ??
   path.join(homedir(), ".cache/eggflame-sandbox-mongo");
 
-const LOCK_STALE_MS = 60_000;
 const START_TIMEOUT_MS = 120_000;
+const LOCK_STALE_MS = START_TIMEOUT_MS + 30_000;
 
 type Options = { dir?: string };
 
@@ -83,8 +83,17 @@ export const writeSharedMongo = (
   { dir = SHARED_MONGO_DIR }: Options = {},
 ) => writeFileSync(stateFile(dir), JSON.stringify(state));
 
-export const clearSharedMongo = ({ dir = SHARED_MONGO_DIR }: Options = {}) =>
-  rmSync(stateFile(dir), { force: true });
+export const clearSharedMongo = (
+  pid: number,
+  { dir = SHARED_MONGO_DIR }: Options = {},
+) => {
+  try {
+    const state = JSON.parse(readFileSync(stateFile(dir), "utf8"));
+    if (state.pid === pid) rmSync(stateFile(dir), { force: true });
+  } catch {
+    return;
+  }
+};
 
 const tryLock = (lock: string) => {
   try {
@@ -97,6 +106,15 @@ const tryLock = (lock: string) => {
       rmSync(lock, { recursive: true, force: true });
     }
     return false;
+  }
+};
+
+const checkPort = (dir: string, port: number) => {
+  const state = readSharedMongo({ dir });
+  if (state && state.port !== port) {
+    throw new Error(
+      `the shared MongoDB runs on port ${state.port}, not ${port}; stop it first`,
+    );
   }
 };
 
@@ -113,10 +131,10 @@ export const ensureSharedMongo = async (
   const lock = path.join(dir, "start.lock");
   const deadline = Date.now() + START_TIMEOUT_MS;
   while (Date.now() < deadline) {
-    if (readSharedMongo({ dir })) return;
+    if (readSharedMongo({ dir })) return checkPort(dir, port);
     if (tryLock(lock)) {
       try {
-        if (readSharedMongo({ dir })) return;
+        if (readSharedMongo({ dir })) return checkPort(dir, port);
         const log = openSync(path.join(dir, "mongo.log"), "w");
         const daemon = spawn(
           process.execPath,
@@ -138,12 +156,8 @@ export const ensureSharedMongo = async (
         );
         daemon.unref();
         while (Date.now() < deadline) {
-          if (readSharedMongo({ dir })) return;
-          if (daemon.exitCode !== null) {
-            throw new Error(
-              `the shared MongoDB exited, see ${path.join(dir, "mongo.log")}`,
-            );
-          }
+          if (readSharedMongo({ dir })) return checkPort(dir, port);
+          if (daemon.exitCode !== null) break;
           await delay(200);
         }
       } finally {
@@ -152,5 +166,7 @@ export const ensureSharedMongo = async (
     }
     await delay(200);
   }
-  throw new Error("the shared MongoDB did not start in time");
+  throw new Error(
+    `the shared MongoDB did not start in time, see ${path.join(dir, "mongo.log")}`,
+  );
 };
