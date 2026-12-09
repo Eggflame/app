@@ -18,7 +18,7 @@ import path from "node:path";
 const ROOT = path.resolve(__dirname, "../..");
 
 /** Feature areas whose components may narrow. Every other source path runs the full suite. */
-const AREAS = [
+export const AREAS = [
   "brand-app",
   "brands",
   "campaigns",

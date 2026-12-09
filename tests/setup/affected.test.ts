@@ -1,7 +1,8 @@
+import { execFileSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { CORE_SPECS, scopeOf, specsFor } from "./affected";
+import { AREAS, CORE_SPECS, scopeOf, specsFor } from "./affected";
 import { onlySpecs } from "./shards";
 
 const PLAIN = "export const Bell = () => <span>Notifications</span>;";
@@ -137,5 +138,53 @@ describe("onlySpecs", () => {
 
   it("keeps every test for an empty list", () => {
     expect(onlySpecs(keys, [])).toEqual(keys);
+  });
+});
+
+describe("can-narrow.sh, the quick check that lets a full run skip the plan", () => {
+  const ROOT = path.resolve(import.meta.dirname, "../..");
+  const canNarrow = (files: string[]) =>
+    execFileSync("bash", [path.join(ROOT, ".github/scripts/can-narrow.sh")], {
+      input: files.join("\n"),
+      encoding: "utf8",
+    }).trim();
+
+  const shapes = [
+    "docs/a/b.txt",
+    ".vscode/settings.json",
+    "src/a/README.md",
+    "tests/e2e/x.spec.ts",
+    "tests/api/x.spec.ts",
+    "src/lib/x.test.ts",
+    "src/features/x/components/y.test.tsx",
+    ...AREAS.flatMap((area) => [
+      `src/features/${area}/components/x.tsx`,
+      `src/features/${area}/components/nested/x.ts`,
+    ]),
+  ];
+  const tracked = execFileSync("git", ["ls-files"], {
+    cwd: ROOT,
+    encoding: "utf8",
+  })
+    .split("\n")
+    .filter(Boolean);
+
+  it("says a change can narrow whenever affected.ts would narrow it", () => {
+    const narrowed = [...shapes, ...tracked].filter(
+      (file) => !scopeOf([file], () => PLAIN).full,
+    );
+    expect(narrowed.length).toBeGreaterThan(shapes.length);
+    expect(
+      canNarrow(narrowed),
+      "affected.ts narrows a path that .github/scripts/can-narrow.sh does not list. Add its pattern there.",
+    ).toBe("narrow=true");
+  });
+
+  it.each([
+    ["app source", ["src/app/page.tsx"]],
+    ["a money component", ["src/features/payouts/components/x.tsx"]],
+    ["a workflow", ["docs/x.md", ".github/workflows/devserver.yaml"]],
+  ])("says a change cannot narrow for %s", (_name, files) => {
+    expect(canNarrow(files)).toBe("narrow=false");
   });
 });

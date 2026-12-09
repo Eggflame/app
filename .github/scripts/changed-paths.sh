@@ -7,7 +7,7 @@ while IFS= read -r file || [[ -n $file ]]; do
 	[[ -z $file ]] && continue
 
 	case $file in
-	.github/workflows/* | .github/actions/* | .github/scripts/changed-paths.sh)
+	.github/workflows/* | .github/actions/* | .github/scripts/changed-paths.sh | .github/scripts/can-narrow.sh)
 		all=true
 		;;
 	esac

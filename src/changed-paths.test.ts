@@ -184,6 +184,7 @@ it.each([
   ["deploy workflow", [".github/workflows/deploy-cloud-run.yaml"], every],
   ["production workflow", [".github/workflows/production.yaml"], every],
   ["path script", [".github/scripts/changed-paths.sh"], every],
+  ["narrow check", [".github/scripts/can-narrow.sh"], every],
   ["composite action", [".github/actions/setup-pnpm/action.yml"], every],
 ])("%s", (_name, files, expected) => {
   expect(jobsFor(...files)).toEqual(expected);

@@ -209,7 +209,11 @@ describe("workflows", () => {
   });
 
   describe("end-to-end tests", () => {
-    type Step = { uses?: string; with?: Record<string, unknown> };
+    type Step = {
+      uses?: string;
+      with?: Record<string, unknown>;
+      env?: Record<string, string>;
+    };
     const jobs = workflows.find(({ name }) => name === "devserver.yaml")
       ?.workflow.jobs as Record<
       string,
@@ -242,7 +246,9 @@ describe("workflows", () => {
     });
 
     it("gate every pull request", () => {
-      expect(jobs.e2e.if).toMatch(/^github\.event_name == 'pull_request' && /);
+      expect(jobs.e2e.if).toMatch(
+        /^\$\{\{ !cancelled\(\) && github\.event_name == 'pull_request' && /,
+      );
       expect(runsE2e("e2e")).toBe(true);
     });
 
@@ -251,11 +257,27 @@ describe("workflows", () => {
         strategy: { matrix: { shard: unknown } };
       };
       const expression = (body: string) => `\${{ ${body} }}`;
-      expect(jobs["e2e-plan"].if).toBe(e2e.if);
+      const pullRequest =
+        "github.event_name == 'pull_request' && (needs.changes.outputs.app_checks == 'true' || needs.changes.outputs.app_image == 'true')";
+      expect(jobs["e2e-plan"].if).toBe(
+        `${pullRequest} && needs.changes.outputs.narrow == 'true' && needs.changes.outputs.hotfix != 'true'`,
+      );
+      expect(e2e.if).toBe(
+        expression(
+          `!cancelled() && ${pullRequest} && (needs.e2e-plan.result == 'success' || needs.e2e-plan.result == 'skipped')`,
+        ),
+      );
       expect(e2e.needs).toContain("e2e-plan");
       expect(e2e.strategy.matrix.shard).toBe(
-        expression("fromJSON(needs.e2e-plan.outputs.shards)"),
+        expression(
+          "fromJSON(needs.e2e-plan.outputs.shards || '[1, 2, 3, 4, 5, 6, 7]')",
+        ),
       );
+      const max = (jobs["e2e-plan"].steps ?? []).find((step) => step.env?.MAX)
+        ?.env?.MAX;
+      expect(Array.from({ length: Number(max) }, (_, i) => i + 1)).toEqual([
+        1, 2, 3, 4, 5, 6, 7,
+      ]);
       expect(shardSteps("e2e")[0].with?.total).toBe(
         expression("strategy.job-total"),
       );

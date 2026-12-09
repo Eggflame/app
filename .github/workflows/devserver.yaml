@@ -40,6 +40,7 @@ jobs:
             redirect: ${{ steps.paths.outputs.redirect }}
             cache: ${{ steps.paths.outputs.cache }}
             codeql: ${{ steps.paths.outputs.codeql }}
+            narrow: ${{ steps.paths.outputs.narrow }}
             hotfix: ${{ steps.hotfix.outputs.hotfix }}
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -78,7 +79,9 @@ jobs:
                       git diff --no-renames --name-only "$base" HEAD
                   else
                       echo .github/workflows/devserver.yaml
-                  fi | tee /dev/stderr | .github/scripts/changed-paths.sh | tee -a "$GITHUB_OUTPUT"
+                  fi | tee /dev/stderr > "$RUNNER_TEMP/changed.txt"
+                  .github/scripts/changed-paths.sh < "$RUNNER_TEMP/changed.txt" | tee -a "$GITHUB_OUTPUT"
+                  .github/scripts/can-narrow.sh < "$RUNNER_TEMP/changed.txt" | tee -a "$GITHUB_OUTPUT"
             - id: hotfix
               if: github.event_name == 'pull_request'
               env:
@@ -221,7 +224,7 @@ jobs:
 
     e2e-plan:
         needs: changes
-        if: github.event_name == 'pull_request' && (needs.changes.outputs.app_checks == 'true' || needs.changes.outputs.app_image == 'true')
+        if: github.event_name == 'pull_request' && (needs.changes.outputs.app_checks == 'true' || needs.changes.outputs.app_image == 'true') && needs.changes.outputs.narrow == 'true' && needs.changes.outputs.hotfix != 'true'
         runs-on: ubuntu-latest
         timeout-minutes: 10
         outputs:
@@ -238,14 +241,13 @@ jobs:
               id: count
               env:
                   MAX: "7"
-                  HOTFIX: ${{ needs.changes.outputs.hotfix }}
                   INTEGRATION: ${{ needs.changes.outputs.integration }}
               run: |
                   set -o pipefail
                   git diff --no-renames --name-only HEAD^1 HEAD > changed.txt
                   pnpm exec tsx tests/setup/affected.ts e2e < changed.txt | tee specs.txt
                   pnpm exec tsx tests/setup/affected.ts integration < changed.txt | tee integration.txt
-                  if [[ $HOTFIX == true || ($INTEGRATION == true && ! -s integration.txt) ]]; then
+                  if [[ $INTEGRATION == true && ! -s integration.txt ]]; then
                       count=$MAX
                   else
                       count=$(pnpm exec tsx tests/setup/shards.ts count "$MAX" specs.txt)
@@ -254,7 +256,7 @@ jobs:
 
     e2e:
         needs: [changes, e2e-plan]
-        if: github.event_name == 'pull_request' && (needs.changes.outputs.app_checks == 'true' || needs.changes.outputs.app_image == 'true')
+        if: ${{ !cancelled() && github.event_name == 'pull_request' && (needs.changes.outputs.app_checks == 'true' || needs.changes.outputs.app_image == 'true') && (needs.e2e-plan.result == 'success' || needs.e2e-plan.result == 'skipped') }}
         runs-on: ubuntu-latest
         timeout-minutes: 20
         permissions:
@@ -265,7 +267,7 @@ jobs:
         strategy:
             fail-fast: false
             matrix:
-                shard: ${{ fromJSON(needs.e2e-plan.outputs.shards) }}
+                shard: ${{ fromJSON(needs.e2e-plan.outputs.shards || '[1, 2, 3, 4, 5, 6, 7]') }}
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
               with:
