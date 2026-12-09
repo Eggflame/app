@@ -13,8 +13,8 @@ export function cn(...inputs: ClassValue[]) {
 }
 
 export function getInitials(name: string): string {
-  const parts = name.trim().split(/\s+/);
-  const first = parts[0]?.[0]?.toUpperCase() ?? "";
-  const last = parts[1]?.[0]?.toUpperCase() ?? "";
+  const words = name.trim().split(/\s+/);
+  const first = words[0]?.[0]?.toUpperCase() ?? "";
+  const last = words[1]?.[0]?.toUpperCase() ?? "";
   return first + last;
 }
