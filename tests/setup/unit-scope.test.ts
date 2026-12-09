@@ -57,9 +57,14 @@ describe("readsRepo", () => {
     "src/suppressions.test.ts",
     "src/docs.test.ts",
     "src/components/icons.test.ts",
-  ])("always runs %s, which reads source files it does not import", (file) => {
-    expect(readsRepo(read(file))).toBe(true);
-  });
+    "scripts/mutation.test.ts",
+    "src/rolled-back-release.test.ts",
+  ])(
+    "always runs %s, which reads or runs source files it does not import",
+    (file) => {
+      expect(readsRepo(read(file))).toBe(true);
+    },
+  );
 
   it("leaves a test that only imports its module to the module graph", () => {
     expect(readsRepo(read("src/lib/money.property.test.ts"))).toBe(false);
