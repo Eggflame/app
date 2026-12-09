@@ -19,13 +19,14 @@ vi.mock("@/lib/nl-vat-tax-rate", () => ({
 
 vi.mock("@/lib/logger");
 
+import { ensureNlVatTaxRate } from "@/lib/nl-vat-tax-rate";
 import { resolve } from "@/test/helpers";
 import {
   createSelfBilledInvoice,
   findSelfBilledInvoiceByPayoutId,
   updateSelfBilledInvoice,
 } from "./db";
-import { issueSelfBilledInvoice } from "./issue";
+import { createSelfBilledInvoiceDraft, issueSelfBilledInvoice } from "./issue";
 import {
   createBuyerInvoiceItem,
   createDraftSelfBilledInvoice,
@@ -207,5 +208,48 @@ describe("issueSelfBilledInvoice", () => {
     await expect(issueSelfBilledInvoice(baseInput())).rejects.toThrow(/no id/i);
     expect(finalizeSelfBilledInvoice).not.toHaveBeenCalled();
     expect(createSelfBilledInvoice).not.toHaveBeenCalled();
+  });
+});
+
+describe("createSelfBilledInvoiceDraft", () => {
+  it("stops after persisting the draft row, leaving finalize and pay untouched", async () => {
+    resolve(findSelfBilledInvoiceByPayoutId, null);
+    resolve(ensureNlVatTaxRate, "txr_nl");
+    resolve(createDraftSelfBilledInvoice, {
+      id: "in_draft",
+      status: "draft",
+      amount_due: 50_000,
+      currency: "eur",
+    });
+    resolve(createSelfBilledInvoice, draftRow("in_draft"));
+
+    const draft = await createSelfBilledInvoiceDraft({
+      ...baseInput(),
+      vatTreatment: "nl_vat",
+    });
+
+    expect(ensureNlVatTaxRate).toHaveBeenCalledWith({
+      inclusive: true,
+      stripeAccountId: "acct_1",
+      idempotencyKey: "creator-cr_1-nl-vat-tax-rate",
+    });
+    expect(createBuyerInvoiceItem).toHaveBeenCalledWith(
+      expect.objectContaining({
+        taxRateId: "txr_nl",
+        lineItem: expect.objectContaining({ amountCents: 50_000 }),
+      }),
+    );
+    expect(createSelfBilledInvoice).toHaveBeenCalledWith(
+      expect.objectContaining({
+        stripeInvoiceId: "in_draft",
+        stripeInvoiceStatus: "draft",
+        stripeInvoiceNumber: null,
+        stripeInvoiceHostedUrl: null,
+      }),
+    );
+    expect(finalizeSelfBilledInvoice).not.toHaveBeenCalled();
+    expect(paySelfBilledInvoiceOutOfBand).not.toHaveBeenCalled();
+    expect(updateSelfBilledInvoice).not.toHaveBeenCalled();
+    expect(draft).toEqual(draftRow("in_draft"));
   });
 });
