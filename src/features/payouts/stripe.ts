@@ -12,7 +12,7 @@ export async function createStripeTransfer({
   sourceTransactionId,
   idempotencyKey,
 }: {
-  amountCents: number;
+  amountCents: Cents;
   /** ISO 4217. Must match a currency Stripe holds on the platform balance. */
   currency: string;
   stripeAccountId: string;

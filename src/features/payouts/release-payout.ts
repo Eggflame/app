@@ -103,7 +103,7 @@ type Eligible = { kind: "continue"; payout: ValidatedPayout };
 type Prepared = {
   kind: "continue";
   payout: ValidatedPayout;
-  amountCents: number;
+  amountCents: Cents;
   /** Currency the Transfer should be created in. */
   currency: string;
   sourceTransactionId: string | null;
@@ -111,7 +111,7 @@ type Prepared = {
 type Transferred = {
   payout: ValidatedPayout;
   transferId: string;
-  amountCents: number | null;
+  amountCents: Cents | null;
   creatorAmountCents: Cents | null;
   creatorCurrency: string | null;
 };
@@ -369,7 +369,7 @@ async function tieToChargeIfItFits({
 }: {
   payoutId: string;
   campaignId: string;
-  amountCents: number;
+  amountCents: Cents;
   currency: string;
   sourceTransactionId: string | null;
   sourceAmountCents: Cents | null | undefined;
@@ -550,7 +550,7 @@ async function recordTransfer({
 }: {
   payout: ValidatedPayout;
   transfer: Awaited<ReturnType<typeof createStripeTransfer>>;
-  amountCents: number | null;
+  amountCents: Cents | null;
 }): Promise<Transferred> {
   const { creatorAmountCents, creatorCurrency } = await recordTransferOnPayout({
     payoutId: payout.id,

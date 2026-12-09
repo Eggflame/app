@@ -257,8 +257,8 @@ describe("settlement split", () => {
         const shares = lineAmounts.map((line) =>
           proportionalSplit({
             receivedCents: netReceived,
-            brandInvoiceTotalCents: net,
-            lineItemBrandAmountCents: line,
+            brandInvoiceTotalCents: asCents(net),
+            lineItemBrandAmountCents: asCents(line),
           }),
         );
 
@@ -281,9 +281,9 @@ describe("settlement split", () => {
       fc.property(settlement, ({ lineAmounts, net, received }) => {
         const shares = lineAmounts.map((line) =>
           proportionalSplit({
-            receivedCents: received,
-            brandInvoiceTotalCents: net,
-            lineItemBrandAmountCents: line,
+            receivedCents: asCents(received),
+            brandInvoiceTotalCents: asCents(net),
+            lineItemBrandAmountCents: asCents(line),
           }),
         );
         const leftover =
@@ -309,9 +309,9 @@ describe("settlement split", () => {
           const big = Math.min(Math.max(a, b), total);
           const split = (line: number) =>
             proportionalSplit({
-              receivedCents: received,
-              brandInvoiceTotalCents: total,
-              lineItemBrandAmountCents: line,
+              receivedCents: asCents(received),
+              brandInvoiceTotalCents: asCents(total),
+              lineItemBrandAmountCents: asCents(line),
             });
           expect(split(small)).toBeLessThanOrEqual(split(big));
         },

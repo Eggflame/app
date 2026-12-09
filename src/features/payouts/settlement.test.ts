@@ -1,5 +1,6 @@
 import type Stripe from "stripe";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { asCents } from "@/lib/money";
 
 vi.mock("@/lib/prisma");
 vi.mock("@/lib/stripe");
@@ -176,7 +177,7 @@ describe("resolveBrandSideSettlement", () => {
       payoutId: "po_eur",
       campaignId: "camp_eur",
       brandCurrency: "EUR",
-      lineItemBrandAmountCents: 321_400,
+      lineItemBrandAmountCents: asCents(321_400),
     });
 
     expect(result.kind).toBe("resolved");
@@ -204,7 +205,7 @@ describe("resolveBrandSideSettlement", () => {
       payoutId: "po_nl",
       campaignId: "camp_nl",
       brandCurrency: "EUR",
-      lineItemBrandAmountCents: 321_400,
+      lineItemBrandAmountCents: asCents(321_400),
     });
 
     expect(result.kind).toBe("resolved");
@@ -223,7 +224,7 @@ describe("resolveBrandSideSettlement", () => {
       payoutId: "po_nl_creator",
       campaignId: "camp_nl_creator",
       brandCurrency: "EUR",
-      lineItemBrandAmountCents: 181_500,
+      lineItemBrandAmountCents: asCents(181_500),
     });
 
     expect(result.kind).toBe("resolved");
@@ -239,7 +240,7 @@ describe("resolveBrandSideSettlement", () => {
       payoutId: "po_usd",
       campaignId: "camp_usd",
       brandCurrency: "USD",
-      lineItemBrandAmountCents: 321_400,
+      lineItemBrandAmountCents: asCents(321_400),
     });
 
     expect(result.kind).toBe("resolved");
@@ -256,7 +257,7 @@ describe("resolveBrandSideSettlement", () => {
       payoutId: "po_eur",
       campaignId: "camp_eur",
       brandCurrency: "EUR",
-      lineItemBrandAmountCents: 321_400,
+      lineItemBrandAmountCents: asCents(321_400),
     });
 
     expect(result).toEqual({
@@ -277,7 +278,7 @@ describe("resolveBrandSideSettlement", () => {
       payoutId: "po_eur",
       campaignId: "camp_eur",
       brandCurrency: "EUR",
-      lineItemBrandAmountCents: 321_400,
+      lineItemBrandAmountCents: asCents(321_400),
     });
 
     expect(result).toMatchObject({
@@ -293,7 +294,7 @@ describe("resolveBrandSideSettlement", () => {
       payoutId: "po_eur",
       campaignId: "camp_eur",
       brandCurrency: "EUR",
-      lineItemBrandAmountCents: 321_400,
+      lineItemBrandAmountCents: asCents(321_400),
     });
 
     expect(result).toMatchObject({
@@ -309,7 +310,7 @@ describe("resolveBrandSideSettlement", () => {
       payoutId: "po_gbp",
       campaignId: "camp_gbp",
       brandCurrency: "GBP",
-      lineItemBrandAmountCents: 321_400,
+      lineItemBrandAmountCents: asCents(321_400),
     });
 
     expect(result).toEqual({
@@ -335,7 +336,7 @@ describe("resolveBrandSideSettlement", () => {
       payoutId: "po_gbp",
       campaignId: "camp_gbp",
       brandCurrency: "GBP",
-      lineItemBrandAmountCents: 321_400,
+      lineItemBrandAmountCents: asCents(321_400),
     });
 
     expect(result.kind).toBe("resolved");
@@ -380,7 +381,7 @@ describe("resolveBrandSideSettlement", () => {
       payoutId: "po_gbp_vat",
       campaignId: "camp_gbp_vat",
       brandCurrency: "GBP",
-      lineItemBrandAmountCents: 10_000,
+      lineItemBrandAmountCents: asCents(10_000),
     });
 
     expect(result.kind).toBe("resolved");
@@ -400,7 +401,7 @@ describe("resolveBrandSideSettlement", () => {
       payoutId: "po_half",
       campaignId: "camp_half",
       brandCurrency: "GBP",
-      lineItemBrandAmountCents: 5_000,
+      lineItemBrandAmountCents: asCents(5_000),
     });
 
     expect(result.kind).toBe("resolved");
@@ -430,7 +431,7 @@ describe("resolveBrandSideSettlement", () => {
       payoutId: "po_vat",
       campaignId: "camp_vat",
       brandCurrency: "GBP",
-      lineItemBrandAmountCents: 242_000,
+      lineItemBrandAmountCents: asCents(242_000),
     });
 
     expect(result.kind).toBe("resolved");
@@ -450,7 +451,7 @@ describe("resolveBrandSideSettlement", () => {
       payoutId: "po_zero",
       campaignId: "camp_zero",
       brandCurrency: "GBP",
-      lineItemBrandAmountCents: 1,
+      lineItemBrandAmountCents: asCents(1),
     });
 
     expect(result).toEqual({
@@ -465,7 +466,7 @@ describe("resolveBrandSideSettlement", () => {
       payoutId: "po_3",
       campaignId: "camp_3",
       brandCurrency: "EUR",
-      lineItemBrandAmountCents: 0,
+      lineItemBrandAmountCents: asCents(0),
     });
     expect(result.kind).toBe("ineligible");
   });

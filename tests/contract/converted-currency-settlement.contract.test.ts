@@ -67,8 +67,8 @@ describe("converted currency settlement split", () => {
     });
     const creatorTotal = proportionalSplit({
       receivedCents: receivedNet,
-      brandInvoiceTotalCents: NET_AMOUNT,
-      lineItemBrandAmountCents: NET_AMOUNT,
+      brandInvoiceTotalCents: asCents(NET_AMOUNT),
+      lineItemBrandAmountCents: asCents(NET_AMOUNT),
     });
 
     const expectedNet = Math.floor(

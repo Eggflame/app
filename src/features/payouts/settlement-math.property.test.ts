@@ -37,8 +37,8 @@ describe("converted-currency settlement split", () => {
           const shares = lines.map((line) =>
             proportionalSplit({
               receivedCents: netReceived,
-              brandInvoiceTotalCents: net,
-              lineItemBrandAmountCents: line,
+              brandInvoiceTotalCents: asCents(net),
+              lineItemBrandAmountCents: asCents(line),
             }),
           );
           const total = shares.reduce((sum, n) => sum + n, 0);

@@ -96,9 +96,9 @@ describe("proportionalSplit", () => {
   it("matched-currency passthrough: received == brandTotal collapses to identity", () => {
     expect(
       proportionalSplit({
-        receivedCents: 10_000,
-        brandInvoiceTotalCents: 10_000,
-        lineItemBrandAmountCents: 3_333,
+        receivedCents: asCents(10_000),
+        brandInvoiceTotalCents: asCents(10_000),
+        lineItemBrandAmountCents: asCents(3_333),
       }),
     ).toBe(3_333);
   });
@@ -106,9 +106,9 @@ describe("proportionalSplit", () => {
   it("unmatched-currency, single line item: returns the full received amount", () => {
     expect(
       proportionalSplit({
-        receivedCents: 9_200,
-        brandInvoiceTotalCents: 10_000,
-        lineItemBrandAmountCents: 10_000,
+        receivedCents: asCents(9_200),
+        brandInvoiceTotalCents: asCents(10_000),
+        lineItemBrandAmountCents: asCents(10_000),
       }),
     ).toBe(9_200);
   });
@@ -116,16 +116,16 @@ describe("proportionalSplit", () => {
   it("unmatched-currency, multi-line: splits proportionally and rounds each part down", () => {
     expect(
       proportionalSplit({
-        receivedCents: 9_200,
-        brandInvoiceTotalCents: 10_000,
-        lineItemBrandAmountCents: 3_333,
+        receivedCents: asCents(9_200),
+        brandInvoiceTotalCents: asCents(10_000),
+        lineItemBrandAmountCents: asCents(3_333),
       }),
     ).toBe(3_066);
     expect(
       proportionalSplit({
-        receivedCents: 9_200,
-        brandInvoiceTotalCents: 10_000,
-        lineItemBrandAmountCents: 3_334,
+        receivedCents: asCents(9_200),
+        brandInvoiceTotalCents: asCents(10_000),
+        lineItemBrandAmountCents: asCents(3_334),
       }),
     ).toBe(3_067);
   });
@@ -133,9 +133,9 @@ describe("proportionalSplit", () => {
   it("rounds a half cent down, so the leftover cent stays on the platform", () => {
     expect(
       proportionalSplit({
-        receivedCents: 1,
-        brandInvoiceTotalCents: 2,
-        lineItemBrandAmountCents: 1,
+        receivedCents: asCents(1),
+        brandInvoiceTotalCents: asCents(2),
+        lineItemBrandAmountCents: asCents(1),
       }),
     ).toBe(0);
   });
@@ -144,19 +144,19 @@ describe("proportionalSplit", () => {
     const received = 9_201;
     const total = 9_999;
     const a = proportionalSplit({
-      receivedCents: received,
-      brandInvoiceTotalCents: total,
-      lineItemBrandAmountCents: 3_333,
+      receivedCents: asCents(received),
+      brandInvoiceTotalCents: asCents(total),
+      lineItemBrandAmountCents: asCents(3_333),
     });
     const b = proportionalSplit({
-      receivedCents: received,
-      brandInvoiceTotalCents: total,
-      lineItemBrandAmountCents: 3_333,
+      receivedCents: asCents(received),
+      brandInvoiceTotalCents: asCents(total),
+      lineItemBrandAmountCents: asCents(3_333),
     });
     const c = proportionalSplit({
-      receivedCents: received,
-      brandInvoiceTotalCents: total,
-      lineItemBrandAmountCents: 3_333,
+      receivedCents: asCents(received),
+      brandInvoiceTotalCents: asCents(total),
+      lineItemBrandAmountCents: asCents(3_333),
     });
     expect([a, b, c]).toEqual([3_067, 3_067, 3_067]);
     expect(a + b + c).toBe(9_201);
@@ -164,9 +164,9 @@ describe("proportionalSplit", () => {
 
   it("two equal lines and 80.01 received pay out 40.00 each, never 80.02", () => {
     const part = proportionalSplit({
-      receivedCents: 8_001,
-      brandInvoiceTotalCents: 10_000,
-      lineItemBrandAmountCents: 5_000,
+      receivedCents: asCents(8_001),
+      brandInvoiceTotalCents: asCents(10_000),
+      lineItemBrandAmountCents: asCents(5_000),
     });
     expect(part).toBe(4_000);
     expect(part + part).toBeLessThanOrEqual(8_001);
@@ -190,9 +190,9 @@ describe("proportionalSplit", () => {
       const received = next(2 * total);
       const parts = lines.map((line) =>
         proportionalSplit({
-          receivedCents: received,
-          brandInvoiceTotalCents: total,
-          lineItemBrandAmountCents: line,
+          receivedCents: asCents(received),
+          brandInvoiceTotalCents: asCents(total),
+          lineItemBrandAmountCents: asCents(line),
         }),
       );
       return { lines, fee, total, received, parts };
@@ -218,46 +218,49 @@ describe("proportionalSplit", () => {
   it("rounds down exactly when the product of two amounts is past float precision", () => {
     expect(
       proportionalSplit({
-        receivedCents: 200_000_002,
-        brandInvoiceTotalCents: 200_000_001,
-        lineItemBrandAmountCents: 200_000_000,
+        receivedCents: asCents(200_000_002),
+        brandInvoiceTotalCents: asCents(200_000_001),
+        lineItemBrandAmountCents: asCents(200_000_000),
       }),
     ).toBe(200_000_000);
   });
 
   it.each([
     [
-      { receivedCents: 100.5 },
+      { receivedCents: asCents(100.5) },
       "proportionalSplit: amounts must be integer cents",
     ],
     [
-      { receivedCents: Number.NaN },
+      { receivedCents: asCents(Number.NaN) },
       "proportionalSplit: amounts must be integer cents",
     ],
     [
-      { brandInvoiceTotalCents: 99.5 },
+      { brandInvoiceTotalCents: asCents(99.5) },
       "proportionalSplit: amounts must be integer cents",
     ],
     [
-      { lineItemBrandAmountCents: 0.5 },
+      { lineItemBrandAmountCents: asCents(0.5) },
       "proportionalSplit: amounts must be integer cents",
     ],
     [
-      { brandInvoiceTotalCents: 0 },
+      { brandInvoiceTotalCents: asCents(0) },
       "proportionalSplit: brandInvoiceTotalCents must be > 0, got 0",
     ],
     [
-      { brandInvoiceTotalCents: -100 },
+      { brandInvoiceTotalCents: asCents(-100) },
       "proportionalSplit: brandInvoiceTotalCents must be > 0, got -100",
     ],
-    [{ receivedCents: -1 }, "proportionalSplit: negative amount"],
-    [{ lineItemBrandAmountCents: -1 }, "proportionalSplit: negative amount"],
+    [{ receivedCents: asCents(-1) }, "proportionalSplit: negative amount"],
+    [
+      { lineItemBrandAmountCents: asCents(-1) },
+      "proportionalSplit: negative amount",
+    ],
   ])("refuses %o", (input, message) => {
     expect(() =>
       proportionalSplit({
-        receivedCents: 100,
-        brandInvoiceTotalCents: 100,
-        lineItemBrandAmountCents: 50,
+        receivedCents: asCents(100),
+        brandInvoiceTotalCents: asCents(100),
+        lineItemBrandAmountCents: asCents(50),
         ...input,
       }),
     ).toThrow(new Error(message));
@@ -266,9 +269,9 @@ describe("proportionalSplit", () => {
   it("splits nothing received into nothing", () => {
     expect(
       proportionalSplit({
-        receivedCents: 0,
-        brandInvoiceTotalCents: 100,
-        lineItemBrandAmountCents: 50,
+        receivedCents: asCents(0),
+        brandInvoiceTotalCents: asCents(100),
+        lineItemBrandAmountCents: asCents(50),
       }),
     ).toBe(0);
   });

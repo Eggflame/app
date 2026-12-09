@@ -51,10 +51,10 @@ export function proportionalSplit({
   brandInvoiceTotalCents,
   lineItemBrandAmountCents,
 }: {
-  receivedCents: number;
-  brandInvoiceTotalCents: number;
-  lineItemBrandAmountCents: number;
-}): number {
+  receivedCents: Cents;
+  brandInvoiceTotalCents: Cents;
+  lineItemBrandAmountCents: Cents;
+}): Cents {
   if (
     !Number.isSafeInteger(receivedCents) ||
     !Number.isSafeInteger(brandInvoiceTotalCents) ||
@@ -70,8 +70,9 @@ export function proportionalSplit({
   if (lineItemBrandAmountCents < 0 || receivedCents < 0) {
     throw new Error("proportionalSplit: negative amount");
   }
-  return Number(
-    (BigInt(receivedCents) * BigInt(lineItemBrandAmountCents)) /
-      BigInt(brandInvoiceTotalCents),
+  return splitCents(
+    receivedCents,
+    lineItemBrandAmountCents,
+    brandInvoiceTotalCents,
   );
 }

@@ -39,7 +39,7 @@ import { asCents, type Cents } from "@/lib/money";
 export type BrandSideSettlement =
   | {
       kind: "resolved";
-      amountCents: number;
+      amountCents: Cents;
       /** Currency the Transfer should be created in (the settlement currency). */
       currency: string;
       sourceTransactionId: string | null;
@@ -58,7 +58,7 @@ export async function resolveBrandSideSettlement({
   payoutId: string;
   campaignId: string;
   brandCurrency: string;
-  lineItemBrandAmountCents: number;
+  lineItemBrandAmountCents: Cents;
 }): Promise<BrandSideSettlement> {
   const brandInvoice = await getLatestInvoiceForCampaign(campaignId);
   if (!brandInvoice?.stripeInvoiceId) {
@@ -86,7 +86,7 @@ export async function resolveBrandSideSettlement({
 
   const brandCurrencyUpper = brandCurrency.toUpperCase();
   const invoicePaid = brandInvoice.stripeInvoiceStatus === "paid";
-  let receivedCents: number;
+  let receivedCents: Cents;
   let settlementCurrency: string;
   if (isStripeHeldSettlementCurrency(brandCurrencyUpper)) {
     receivedCents = brandInvoiceTotal;
