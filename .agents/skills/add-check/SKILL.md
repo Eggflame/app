@@ -22,7 +22,7 @@ Prose stays only for judgment no form above can make.
 ## A GritQL rule
 
 - One rule per file in `lint/`, named for what it forbids (`no-unbounded-find-many.grit`). Register it in `biome.json` under `plugins`, with `includes` when it applies only to part of the tree.
-- The message says what to do instead, and how to suppress the rule when a case is a deliberate exception. Read the existing rules in `lint/` for the shape.
+- The message says what to do instead. When the rule allows deliberate exceptions, it also names the `biome-ignore` to use, as `lint/no-unbounded-find-many.grit` does.
 - Prove it in `lint/rules.test.ts`: a fixture that the rule must flag, with the count of diagnostics, and a fixture of the right way that it must pass. Add the near misses you thought of to the passing fixture.
 - `pnpm lint` runs Biome with `--error-on-warnings`, so a rule that matches existing code fails the build at once.
 
@@ -42,4 +42,4 @@ Prose stays only for judgment no form above can make.
 
 - The check fails on the bad fixture and passes on the good one.
 - `pnpm verify` passes.
-- The prose the check replaces is gone.
+- The prose the check replaces is gone. When it was a group under "Until checked" in the `housekeeping` skill, remove the group and close its issue in the PR.
