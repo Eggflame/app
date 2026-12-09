@@ -12,6 +12,8 @@ import {
   type Release,
   type Run,
   refuseUnhealthy,
+  refuseUnverified,
+  verified,
 } from "./release";
 
 const LOGIN_URL = "https://app.eggflame.com/login";
@@ -49,6 +51,29 @@ const jobsOf = (run: Run): Job[] =>
 
 const productionRuns = (tag: string) =>
   listRuns("production.yaml", "--branch", tag);
+
+const appChanged = (from: string, to: string) =>
+  execFileSync("bash", [".github/scripts/changed-paths.sh"], {
+    encoding: "utf8",
+    input: `${git("diff", "--no-renames", "--name-only", from, to)}\n`,
+  }).includes("app_deploy=true");
+
+const firstVerified = (commits: string[]) => {
+  const runs = listRuns(
+    "devserver.yaml",
+    "--branch",
+    "main",
+    "--event",
+    "push",
+    "--limit",
+    "300",
+  );
+  return commits.find((sha) =>
+    runs
+      .filter((run) => run.headSha === sha && run.status === "completed")
+      .some((run) => verified({ ...run, jobs: jobsOf(run) })),
+  );
+};
 
 const section = (title: string, lines: string[]) =>
   console.log(
@@ -88,6 +113,9 @@ const prepare = (options: {
   }
 
   if (!hotfixBranch) {
+    const later = git("log", "--format=%H", "--reverse", `${sha}..origin/main`)
+      .split("\n")
+      .filter(Boolean);
     const runs = listRuns(
       "devserver.yaml",
       "--branch",
@@ -96,11 +124,17 @@ const prepare = (options: {
       "push",
       "--limit",
       "300",
-    ).filter((run) => commits.includes(run.headSha));
-    refuseUnhealthy(
+    )
+      .filter((run) => commits.includes(run.headSha))
+      .map((run) => ({ ...run, jobs: jobsOf(run) }));
+    refuseUnhealthy(commits, runs);
+    refuseUnverified({
       commits,
-      runs.map((run) => ({ ...run, jobs: jobsOf(run) })),
-    );
+      base: git("rev-parse", `${base}^{commit}`),
+      pushRuns: runs,
+      appChanged,
+      laterVerified: () => firstVerified(later),
+    });
   }
 
   const version = pickVersion({

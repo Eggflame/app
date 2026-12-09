@@ -140,6 +140,45 @@ export const refuseUnhealthy = (
   );
 };
 
+export const verified = (run: DevserverRun) => {
+  if (run.conclusion !== "success" || rolledBack(run.jobs)) return false;
+  if (passed(run.jobs, "e2e-after-deploy")) return true;
+  const ranE2e = run.jobs.some((job) => jobId(job) === "e2e-after-deploy");
+  return !ranE2e && passed(run.jobs, "app-deploy");
+};
+
+export const refuseUnverified = ({
+  commits,
+  base,
+  pushRuns,
+  appChanged,
+  laterVerified,
+}: {
+  commits: string[];
+  base: string;
+  pushRuns: DevserverRun[];
+  appChanged: (from: string, to: string) => boolean;
+  laterVerified: () => string | undefined;
+}) => {
+  const [target] = commits;
+  const nearest =
+    commits.find((sha) =>
+      pushRuns.some((run) => run.headSha === sha && verified(run)),
+    ) ?? base;
+  if (nearest === target || !appChanged(nearest, target)) return;
+  const ran = pushRuns
+    .filter((run) => run.headSha === target)
+    .map((run) => run.conclusion || run.status);
+  const later = laterVerified();
+  throw new Error(
+    `${target} changes what the devserver deploys, and its devserver runs on main (${ran.join(", ") || "none"}) never passed the full e2e suite after a deploy. ${
+      later
+        ? `Release ${later} instead: it is the nearest later commit that passed.`
+        : "No later commit has passed yet. Wait for one, then release it."
+    }`,
+  );
+};
+
 const addedLines = (diff: string) =>
   diff
     .split("\n")

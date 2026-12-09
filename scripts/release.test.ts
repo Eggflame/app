@@ -8,6 +8,7 @@ import {
   productionChanges,
   type Release,
   refuseUnhealthy,
+  refuseUnverified,
 } from "./release";
 
 const releases: Release[] = JSON.parse(
@@ -158,6 +159,101 @@ describe("refuseUnhealthy", () => {
     expect(() =>
       refuseUnhealthy(["a"], [push("a", "cancelled", [])]),
     ).not.toThrow();
+  });
+});
+
+describe("refuseUnverified", () => {
+  const cancelled = jobs(`changes\tsuccess
+tested-image\tskipped
+app-deploy\tskipped
+app-deploy-check\tskipped
+e2e-after-deploy\tskipped
+app-rollback\tskipped`);
+  const appChange = (_from: string, _to: string) => true;
+  const noAppChange = (_from: string, _to: string) => false;
+  const check = (
+    commits: string[],
+    pushRuns: ReturnType<typeof push>[],
+    appChanged = appChange,
+    laterVerified: () => string | undefined = () => "later",
+  ) =>
+    refuseUnverified({
+      commits,
+      base: "base",
+      pushRuns,
+      appChanged,
+      laterVerified,
+    });
+
+  it("refuses a commit whose only run was cancelled and names the later one", () => {
+    expect(() => check(["a"], [push("a", "cancelled", cancelled)])).toThrow(
+      "Release later instead",
+    );
+  });
+
+  it("refuses a commit that was cancelled before it ran any job", () => {
+    expect(() => check(["a"], [push("a", "cancelled", [])])).toThrow(
+      "never passed",
+    );
+  });
+
+  it("says so when no later commit has passed yet", () => {
+    expect(() =>
+      check(["a"], [push("a", "cancelled", [])], appChange, () => undefined),
+    ).toThrow("No later commit has passed");
+  });
+
+  it("refuses a commit with no run at all when the app changed", () => {
+    expect(() => check(["a"], [])).toThrow("none");
+  });
+
+  it("allows a commit whose push run passed the e2e suite", () => {
+    expect(() => check(["a"], [push("a", "success", deployed)])).not.toThrow();
+  });
+
+  it("refuses a successful run whose e2e suite did not run", () => {
+    const skipped = jobs(`app-deploy / deploy\tsuccess
+app-deploy-check\tsuccess
+e2e-after-deploy (1)\tskipped`);
+    expect(() => check(["a"], [push("a", "success", skipped)])).toThrow(
+      "never passed",
+    );
+  });
+
+  it("allows a commit that changes nothing the deploy uses", () => {
+    expect(() =>
+      check(["a"], [push("a", "cancelled", cancelled)], noAppChange),
+    ).not.toThrow();
+  });
+
+  it("measures the change from the nearest commit that passed", () => {
+    const seen: string[] = [];
+    check(["b", "a"], [push("a", "success", deployed)], (from, to) => {
+      seen.push(`${from}..${to}`);
+      return false;
+    });
+    expect(seen).toEqual(["a..b"]);
+  });
+
+  it("measures from the base when no commit passed", () => {
+    const seen: string[] = [];
+    check(["b", "a"], [], (from, to) => {
+      seen.push(`${from}..${to}`);
+      return false;
+    });
+    expect(seen).toEqual(["base..b"]);
+  });
+
+  it("never counts a rolled back run as a pass", () => {
+    expect(() =>
+      check(["a"], [push("a", "success", [...deployed, ...drillRollback])]),
+    ).toThrow("never passed");
+  });
+
+  it("accepts a legacy run that deployed before the e2e job existed", () => {
+    const legacy = jobs(`app-deploy / deploy\tsuccess
+app-deploy-check\tsuccess`);
+    expect(() => check(["a"], [push("a", "success", legacy)])).not.toThrow();
   });
 });
 
