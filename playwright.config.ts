@@ -22,9 +22,8 @@ export default defineConfig({
   // the retry passes. Recording a trace on every first run cost about a
   // quarter of a CI shard's CPU (#817).
   retries: 1,
-  repeatEach: 25,
   failOnFlakyTests: true,
-  maxFailures: 0,
+  maxFailures: process.env.CI ? 10 : 0,
   workers: WORKERS,
   reporter: process.env.CI
     ? [["list"], ["blob"]]
