@@ -1,4 +1,10 @@
 minimumReleaseAge: 10080
+trustPolicy: no-downgrade
+# Old releases published without provenance after a provenance release of the
+# same package. Exclude exact versions only, never a whole package.
+trustPolicyExclude:
+  - chokidar@4.0.3
+  - semver@6.3.1
 
 # Security fixes for transitive dependencies whose parents pin a vulnerable
 # version. Remove each once its parent moves past it (Prisma 7, a Better Auth

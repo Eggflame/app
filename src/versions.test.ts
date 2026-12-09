@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
@@ -38,6 +39,84 @@ describe("version pairs", () => {
         /\d+/.exec(dependencies(file)["@types/node"])?.[0],
         `Set @types/node in ${file} to the Node major of .node-version (${major}).`,
       ).toBe(major);
+    },
+  );
+});
+
+const FETCHES_PACKAGE =
+  /\b(?:npx|pnpx|bunx|pnpm dlx|yarn dlx|(?:npm (?:i|install)|pnpm add) (?:-g|--global))(?:\s+-[-\w]+)*\s+((?:\$\{\{[^}]*\}\}|[^\s$`'\"])+)/g;
+const EXACT_SPEC = /^(?:@[\w.-]+\/)?[\w.-]+@(?:\d+\.\d+\.\d+|\$\{\{[^}]+\}\})$/;
+const THIS_FILE = "src/versions.test.ts";
+
+const unpinnedFetches = (source: string) =>
+  [...source.matchAll(FETCHES_PACKAGE)]
+    .map((match) => match[1])
+    .filter((spec) => !EXACT_SPEC.test(spec));
+
+const trackedFiles = () =>
+  execFileSync(
+    "git",
+    ["ls-files", "--cached", "--others", "--exclude-standard"],
+    {
+      cwd: ROOT,
+      encoding: "utf8",
+    },
+  )
+    .split("\n")
+    .filter(
+      (file) => file && file !== THIS_FILE && !file.endsWith("pnpm-lock.yaml"),
+    );
+
+describe("release-age rule", () => {
+  it("finds a package fetched without an exact version", () => {
+    expect(
+      unpinnedFetches(
+        "pnpm dlx a@latest x\nnpx -y b@12 y\nnpx c\npnpm add -g f@next\n`npx g@1.2.3`\nnpm install -g d@1.2.3\nnpx --yes e@$" +
+          "{{ steps.v.outputs.version }}",
+      ),
+    ).toEqual(["a@latest", "b@12", "c", "f@next"]);
+  });
+
+  it("fetches every CLI at an exact version", () => {
+    const unpinned = trackedFiles().flatMap((file) => {
+      let source: string;
+      try {
+        source = read(file);
+      } catch {
+        return [];
+      }
+      return unpinnedFetches(source).map((spec) => `${file}: ${spec}`);
+    });
+
+    expect(
+      unpinned,
+      "npx, pnpm dlx and npm install -g skip the lockfile, so a tag or range installs a release younger than minimumReleaseAge. Name an exact version, at least 7 days old.",
+    ).toEqual([]);
+  });
+
+  it("runs the Better Auth CLI at the better-auth version", () => {
+    const manifest = JSON.parse(read("package.json"));
+    expect(
+      manifest.scripts["auth:generate"],
+      "The Better Auth CLI is the auth package. Set its version in the auth:generate script to the better-auth version.",
+    ).toBe(`pnpm dlx auth@${manifest.dependencies["better-auth"]} generate`);
+  });
+
+  it.each(["pnpm-workspace.yaml", "services/redirect/pnpm-workspace.yaml"])(
+    "refuses a provenance downgrade in %s",
+    (file) => {
+      const workspace = read(file);
+      expect(workspace, `Set trustPolicy: no-downgrade in ${file}.`).toMatch(
+        /^trustPolicy: no-downgrade$/m,
+      );
+      const excluded =
+        /^trustPolicyExclude:\n((?:\s+- .+\n)*)/m.exec(workspace)?.[1] ?? "";
+      for (const entry of excluded.split("\n").filter(Boolean)) {
+        expect(
+          entry.trim(),
+          `Exclude an exact version from trustPolicy in ${file}, never a whole package.`,
+        ).toMatch(/^- (?:@[\w.-]+\/)?[\w.-]+@\d+\.\d+\.\d+$/);
+      }
     },
   );
 });
