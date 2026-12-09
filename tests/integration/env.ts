@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { MongoClient } from "mongodb";
 import { inject } from "vitest";
 import { cloneDatabase } from "../setup/database";
+import { sandboxEnv } from "../setup/sandbox";
 import { databaseUrlFor, TEMPLATE_DB } from "./global-setup";
 
 /**
@@ -11,7 +12,8 @@ import { databaseUrlFor, TEMPLATE_DB } from "./global-setup";
 export const DB_NAME = `integration_${randomUUID().replace(/-/g, "").slice(0, 12)}`;
 export const DATABASE_URL = databaseUrlFor(inject("mongoUri"), DB_NAME);
 
-export const PLATFORM_WEBHOOK_SECRET = "whsec_platform_test";
+export const PLATFORM_WEBHOOK_SECRET =
+  sandboxEnv.STRIPE_PLATFORM_WEBHOOK_SECRET;
 
 export function integrationEnv(
   fakeServicesUrl: string,
@@ -20,12 +22,12 @@ export function integrationEnv(
     DATABASE_URL,
     TEST_DATABASE_URL: DATABASE_URL,
     DOTENV_CONFIG_PATH: "/dev/null",
-    BETTER_AUTH_SECRET: "integration-secret-integration-secret",
+    BETTER_AUTH_SECRET: sandboxEnv.BETTER_AUTH_SECRET,
     BETTER_AUTH_URL: "http://127.0.0.1:3000",
     NEXT_PUBLIC_APP_URL: "http://127.0.0.1:3000",
-    STRIPE_API_KEY: "sk_test_sandbox",
+    STRIPE_API_KEY: sandboxEnv.STRIPE_API_KEY,
     STRIPE_PLATFORM_WEBHOOK_SECRET: PLATFORM_WEBHOOK_SECRET,
-    STRIPE_CONNECT_WEBHOOK_SECRET: "whsec_connect_test",
+    STRIPE_CONNECT_WEBHOOK_SECRET: sandboxEnv.STRIPE_CONNECT_WEBHOOK_SECRET,
     STRIPE_API_BASE_URL: fakeServicesUrl,
     SHORT_LINK_BASE_URL: "http://127.0.0.1:3001",
     DISABLE_RATE_LIMIT: "true",

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   bulkReleasePayoutIdsSchema,
+  linkPayoutTransferSchema,
   releaseSinglePayoutSchema,
 } from "./schema";
 
@@ -53,5 +54,41 @@ describe("bulkReleasePayoutIdsSchema", () => {
     });
     expect(result.success).toBe(false);
     expect(result.error?.issues[0]?.path).toEqual(["payoutIds", 1]);
+  });
+});
+
+describe("linkPayoutTransferSchema", () => {
+  it("trims the transfer id and leaves VAT out by default", () => {
+    expect(
+      linkPayoutTransferSchema.parse({
+        payoutId: "po_1",
+        transferId: "  tr_1Ab  ",
+      }),
+    ).toEqual({
+      payoutId: "po_1",
+      transferId: "tr_1Ab",
+      amountIncludesVat: false,
+    });
+  });
+
+  it.each(["", "po_1", "xtr_1", "tr_1 x", "tr_", "tr_1-"])(
+    "rejects %j as a transfer id",
+    (transferId) => {
+      const result = linkPayoutTransferSchema.safeParse({
+        payoutId: "po_1",
+        transferId,
+      });
+      expect(result.error?.issues[0]?.message).toBe(
+        "Enter a Stripe transfer ID, like tr_123",
+      );
+    },
+  );
+
+  it("rejects an empty payout id", () => {
+    const result = linkPayoutTransferSchema.safeParse({
+      payoutId: "",
+      transferId: "tr_1",
+    });
+    expect(result.error?.issues[0]?.message).toBe("Payout ID is required");
   });
 });
