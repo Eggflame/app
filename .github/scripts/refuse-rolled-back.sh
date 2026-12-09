@@ -9,7 +9,7 @@ fail() {
 	exit 1
 }
 api() { gh api "$@" || fail "Could not read the devserver runs, so the release of $commit is unchecked."; }
-job_results() { api "repos/$repo/actions/runs/$1/jobs?per_page=100" --jq "$2"; }
+job_results() { api "repos/$repo/actions/runs/$1/jobs?filter=all&per_page=100" --jq "$2"; }
 
 runs=$(api "$workflow&head_sha=$commit" --jq '.workflow_runs[] | [.id, .status, .created_at] | @tsv')
 [[ -n $runs ]] || {

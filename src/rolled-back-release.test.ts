@@ -127,9 +127,10 @@ describe("refuse-rolled-back.sh", () => {
     expect(refuse([run(1, "bad", deployedJobs)], "bad", "jobs").status).toBe(1);
   });
 
-  it("counts only push runs on main, so a drill never blocks a release", () => {
+  it("counts only push runs on main and every attempt of a run", () => {
     const script = readFileSync(SCRIPT, "utf8");
     expect(script).toContain("event=push&branch=main");
+    expect(script).toContain("jobs?filter=all");
   });
 });
 
