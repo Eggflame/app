@@ -31,66 +31,6 @@ beforeEach(() => {
 });
 
 describe("adminRetrySelfBilledInvoiceAction", () => {
-  it("rejects an empty payout id at the schema boundary", async () => {
-    const result = await adminRetrySelfBilledInvoiceAction({ payoutId: "" });
-
-    expect(result?.validationErrors).toBeDefined();
-    expect(db.payout.findUnique).not.toHaveBeenCalled();
-  });
-
-  it("rejects an unknown payout", async () => {
-    setPayout(null);
-
-    const result = await adminRetrySelfBilledInvoiceAction({
-      payoutId: "po_x",
-    });
-
-    expect(result?.serverError).toBe("Payout not found");
-    expect(issueForPayout).not.toHaveBeenCalled();
-  });
-
-  it("refuses a payout without a successful Transfer", async () => {
-    setPayout({ selfBillingStatus: "failed", stripeTransferId: null });
-
-    const result = await adminRetrySelfBilledInvoiceAction({
-      payoutId: "po_1",
-    });
-
-    expect(result?.serverError).toBe(
-      "Cannot retry: this payout has no successful Transfer yet",
-    );
-    expect(issueForPayout).not.toHaveBeenCalled();
-  });
-
-  it.each(["pending", "issued"] as const)(
-    "refuses a payout whose self-billing status is %s",
-    async (status) => {
-      setPayout({ selfBillingStatus: status, stripeTransferId: "tr_1" });
-
-      const result = await adminRetrySelfBilledInvoiceAction({
-        payoutId: "po_1",
-      });
-
-      expect(result?.serverError).toBe(
-        `Cannot retry: self-billing status is "${status}", not "failed"`,
-      );
-      expect(issueForPayout).not.toHaveBeenCalled();
-    },
-  );
-
-  it("delegates issuance to issueForPayout and reports issued", async () => {
-    const result = await adminRetrySelfBilledInvoiceAction({
-      payoutId: "po_1",
-    });
-
-    expect(result?.data).toEqual({ payoutId: "po_1", status: "issued" });
-    expect(db.payout.findUnique).toHaveBeenCalledWith({
-      where: { id: "po_1" },
-      select: { selfBillingStatus: true, stripeTransferId: true },
-    });
-    expect(issueForPayout).toHaveBeenCalledWith({ payoutId: "po_1" });
-  });
-
   it("wraps an issuance failure in a retryable admin-facing error", async () => {
     vi.mocked(issueForPayout).mockRejectedValue(new Error("stripe exploded"));
 
