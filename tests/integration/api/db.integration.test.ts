@@ -91,6 +91,35 @@ describe("listCampaigns", () => {
     );
   });
 
+  it("pages through a creator's campaigns, each campaign once", async () => {
+    const book = await brandWithCampaigns();
+    const extra = await seedCampaign(book.brand.brandId, [
+      { creatorId: book.creator.creatorId },
+    ]);
+    await setCampaignStatus(extra.campaignId, "active");
+
+    const seen: string[] = [];
+    let cursor: string | undefined;
+    for (let page = 0; page < 10; page++) {
+      const { data, nextCursor } = await listCampaigns({
+        organizationId: book.creator.organizationId,
+        kind: "creator",
+        pageSize: 1,
+        cursor,
+      });
+      seen.push(...data.map((row) => row.id));
+      if (!nextCursor) break;
+      cursor = nextCursor;
+    }
+
+    expect(seen).toEqual(
+      [book.active, book.completed, extra]
+        .map((c) => c.campaignId)
+        .sort()
+        .reverse(),
+    );
+  });
+
   it("lists nothing for a brand organization with no campaigns", async () => {
     const brand = await seedBrand();
 
