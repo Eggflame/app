@@ -104,14 +104,12 @@ jobs:
             - name: MEASURE unit test variants (temporary)
               run: |
                   nproc
-                  d() { grep -E 'Duration' | sed 's/^/'"$1"' /'; }
-                  pnpm test 2>&1 | d cold
-                  pnpm test 2>&1 | d warm
-                  for s in 1/2 2/2 1/3 2/3 3/3; do
-                      rm -rf node_modules/.vitest-cache node_modules/.vite/vitest
-                      pnpm exec vitest run --shard=$s 2>&1 | d "shard-$s"
-                  done
-                  pnpm test 2>&1 | d warm-again
+                  d() { grep -E 'Duration' | sed "s|^|$1 |"; }
+                  cold() { rm -rf node_modules/.vitest-cache node_modules/.vite/vitest; }
+                  for i in 1 2 3; do cold; pnpm test 2>&1 | d cold; done
+                  for i in 1 2 3; do pnpm test 2>&1 | d warm; done
+                  for s in 1/2 2/2 1/3 2/3 3/3; do cold; pnpm exec vitest run --shard=$s 2>&1 | d "shard-$s"; done
+                  for i in 1 2; do cold; pnpm exec vitest run --maxWorkers=4 2>&1 | d cold-4w; done
 
     app-image:
         needs: changes
