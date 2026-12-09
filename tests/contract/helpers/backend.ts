@@ -32,7 +32,7 @@ export function sandboxBackend(): StripeBackend {
       const customer = await createCustomer();
       const draft = await createDraftInvoice({
         customer: customer.id,
-        currency: "usd",
+        currency: "gbp",
         items: [{ amount, description: "Differential converted charge" }],
       });
       await finalizeAndPay(draft.id, customer.id);

@@ -38,7 +38,7 @@ export function fakeBackend(services: FakeServices): StripeBackend {
       const invoice = await control.seedInvoice({
         customer,
         amountCents: amount,
-        currency: "usd",
+        currency: "gbp",
       });
       const { chargeId } = await control.payInvoice(invoice, {
         settledAmountCents: Math.round(amount * FAKE_RATE),

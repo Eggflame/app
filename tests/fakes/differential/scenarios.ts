@@ -16,8 +16,8 @@ export interface StripeBackend {
   /** A card charge on a paid invoice, for `amount` cents in `CURRENCY`. */
   paidCharge(amount: number): Promise<string>;
   /**
-   * A card charge for `amount` cents in USD on a paid invoice. Stripe converts
-   * it into the platform's EUR balance, so the charge and its balance
+   * A card charge for `amount` cents in GBP on a paid invoice. Stripe converts
+   * it into the platform's EUR balance (the platform holds EUR and USD), so the charge and its balance
    * transaction hold different currencies.
    */
   convertedCharge(amount: number): Promise<string>;
