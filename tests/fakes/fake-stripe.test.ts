@@ -691,9 +691,8 @@ describe("transfers and balance", () => {
       expect(first.source_transaction).toBe(chargeId);
       await expect(tiedTransfer(account, chargeId, 500)).rejects.toMatchObject({
         statusCode: 400,
-        message: expect.stringContaining(
-          "Transfers using this transaction as a source must not exceed the source amount",
-        ),
+        message:
+          "Transfers using this transaction as a source must not exceed the source amount of €10.00. (There is already a transfer using this source, amounting to €6.00.)",
       });
       await expect(tiedTransfer(account, chargeId, 400)).resolves.toMatchObject(
         { amount: 400 },
