@@ -1,12 +1,11 @@
 import { type ChildProcess, spawn } from "node:child_process";
 import { existsSync } from "node:fs";
 import path from "node:path";
-import { MongoMemoryReplSet } from "mongodb-memory-server";
 import { type FakeServices, startFakeServices } from "../fakes";
 import { ensureBuild } from "../setup/build-cache";
-import { MONGO_REPLICA_SET } from "../setup/sandbox";
 import { acquireSlot, SLOT_COUNT } from "../setup/slots";
 import { lastActivityAt } from "./activity";
+import { dropDatabase } from "./empty-database";
 import {
   SANDBOX_BASE_URL,
   SANDBOX_DATABASE_URL,
@@ -21,6 +20,7 @@ import { sourceFingerprint } from "./fingerprint";
 import { type Mode, writeState } from "./lifecycle";
 import { BUILD_DIST_DIR, ROOT_DIR } from "./paths";
 import { run, seedScenario, waitUntilAnswers } from "./process";
+import { acquireLease, ensureSharedMongo } from "./shared-mongo";
 
 const MODE: Mode = process.env.SANDBOX_MODE === "dev" ? "dev" : "build";
 
@@ -35,7 +35,6 @@ const NEXT_BIN = path.join(ROOT_DIR, "node_modules/.bin/next");
 
 const REDIRECT_SERVICE_DIR = "services/redirect";
 
-let replSet: MongoMemoryReplSet | undefined;
 let fakes: FakeServices | undefined;
 let redirect: ChildProcess | undefined;
 let app: ChildProcess | undefined;
@@ -49,27 +48,38 @@ const IDLE_MS = Number(process.env.SANDBOX_IDLE_MINUTES ?? 5) * 60_000;
 
 const log = (message: string) => console.log(`[sandbox] ${message}`);
 
+const terminate = (child: ChildProcess | undefined) =>
+  new Promise<void>((resolve) => {
+    if (!child || child.exitCode !== null || child.signalCode !== null) {
+      return resolve();
+    }
+    const timer = setTimeout(resolve, 5_000);
+    child.once("exit", () => {
+      clearTimeout(timer);
+      resolve();
+    });
+    child.kill("SIGTERM");
+  });
+
 const shutdown = async (code: number) => {
   if (shuttingDown) return;
   shuttingDown = true;
   log("stopping");
 
-  app?.kill("SIGTERM");
-  redirect?.kill("SIGTERM");
+  await Promise.all([terminate(app), terminate(redirect)]);
   await fakes?.stop();
-  await replSet?.stop();
+  await dropDatabase(SANDBOX_DATABASE_URL);
 
   process.exit(code);
 };
 
 const startDatabase = async () => {
-  log(`starting MongoDB replica set on port ${SANDBOX_MONGO_PORT}`);
-  replSet = await MongoMemoryReplSet.create({
-    replSet: { name: MONGO_REPLICA_SET, count: 1, dbName: SANDBOX_DB_NAME },
-    instanceOpts: [{ port: SANDBOX_MONGO_PORT }],
-  });
+  log(`using the shared MongoDB on port ${SANDBOX_MONGO_PORT}`);
+  const release = acquireLease();
+  process.on("exit", release);
+  await ensureSharedMongo(SANDBOX_MONGO_PORT);
 
-  log(`pushing the Prisma schema to ${SANDBOX_DATABASE_URL}`);
+  log(`pushing the Prisma schema to database ${SANDBOX_DB_NAME}`);
   await run("pnpm", ["exec", "prisma", "db", "push", "--skip-generate"], {
     cwd: ROOT_DIR,
     env,

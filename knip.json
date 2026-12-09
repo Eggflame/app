@@ -7,6 +7,7 @@
     "tests/isolation/vitest.config.ts",
     "tests/isolation/fixtures/*.leak.ts",
     "tests/sandbox/daemon.ts",
+    "tests/sandbox/mongo-daemon.ts",
     "tests/sandbox/seed.ts",
     "tests/sandbox/flow.ts",
     "tests/setup/seed-admin.ts",
@@ -14,6 +15,7 @@
     "tests/fakes/serve.ts",
     ".agents/skills/*/*.ts"
   ],
+  "vitest": { "config": ["vitest.config.ts", "vitest.integration.config.ts"] },
   "ignore": ["services/**"],
   "ignoreBinaries": ["agent-browser"],
   "ignoreDependencies": ["pino-pretty"],

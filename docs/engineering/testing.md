@@ -22,7 +22,7 @@ pnpm test:ci e2e [tests/e2e/<spec> tests/api/<spec>...]   # no spec runs the who
 pnpm test:ci shots [--persona admin|brand|creator] <route>...
 ```
 
-It tests the pushed HEAD of the current branch, so push first. It starts [`agent-checks.yaml`](../../.github/workflows/agent-checks.yaml), waits, prints the failing tests, and downloads the artifacts to `reports/ci/<run id>/`: for e2e a merged Playwright report with traces, for shots the PNGs. It exits 1 when the run fails or runs no test. A run uses at most 2 jobs, which [`agent-checks.test.ts`](../../scripts/agent-checks.test.ts) pins, because GitHub Free runs 20 jobs at a time and the merge queue needs about 9 per entry. The e2e run builds from source in each of its 2 shards, so the whole suite takes longer than in the merge queue. The local commands above still work for a person who watches.
+It tests the pushed HEAD of the current branch, so push first. It starts [`agent-checks.yaml`](../../.github/workflows/agent-checks.yaml), waits, prints the failing tests, and downloads the artifacts to `reports/ci/<run id>/`: for e2e a merged Playwright report with traces, for shots the PNGs. It exits 1 when the run fails or runs no test. A run uses at most 2 jobs, which [`agent-checks.test.ts`](../../scripts/agent-checks.test.ts) pins, because GitHub Free runs 20 jobs at a time and the merge queue needs about 9 per entry. The e2e run builds from source in each of its 2 shards, so the whole suite takes longer than in the merge queue. `pnpm test:integration`, `pnpm test:e2e` and `pnpm test:e2e:ui` refuse in an agent shell (`AI_AGENT` or `CLAUDECODE` set, `CI` unset) and print the matching `pnpm test:ci` command. They still work for a person and in CI. [`heavy-tests.test.ts`](../../scripts/heavy-tests.test.ts) pins this. Mutation testing and the sandbox do not go through them.
 
 CI ([`.github/workflows/devserver.yaml`](../../.github/workflows/devserver.yaml)) runs in parallel on every pull request that changes app files: `quality` (lint, typecheck, unit tests) and `e2e`, the Playwright suite split into 4 shards of 4 workers. Each shard first runs a quarter of the integration tests (`vitest --shard`), while `app-image` builds the image it waits for, so the integration tier costs no job of its own. [`tests/setup/shards.ts`](../../tests/setup/shards.ts) splits the tests by the durations in [`tests/setup/e2e-durations.json`](../../tests/setup/e2e-durations.json), because Playwright's `--shard` splits by test count and `campaigns.spec.ts` alone holds a quarter of the run. Refresh that file from a CI run after large changes to the suite: merge the shards' blob reports with `--reporter json`, then run `tsx tests/setup/shards.ts update <report.json>`. A test with no recorded duration counts as the median one. MongoDB keeps its data in `/dev/shm` (`E2E_MONGO_DB_PATH`). When a shard fails, `e2e-report` merges the shards' blob reports into one `playwright-report` artifact. `app-image` builds the app's Docker image once and uploads it as an artifact named after the commit's tree. The `e2e` shards load that image and test it, so no shard runs `next build`. Shard 1 first runs the image smoke check ([`scripts/smoke-image.sh`](../../scripts/smoke-image.sh)) against a MongoDB of its own. Each tier is its own step of the shard, `Integration tests`, `Smoke check of the app image` or `End-to-end tests`, so a failed run names the tier, and a failed tier does not stop the next. A merge to `main` deploys the same image when the merge queue run that built the landed commit has it, or else when a successful pull request run from this repository built it for the same tree at the merged pull request's final head commit; otherwise the deploy builds from source (see [releasing.md](releasing.md)).
 
@@ -146,7 +146,26 @@ pnpm test:mutation --update-baseline            # the default set, and rewrite t
 
 Stryker edits the files in the checkout and restores them at the end, because its copy mode needs a TypeScript API that TypeScript 7 does not have. So the command runs only in a linked git worktree or in GitHub Actions. Do not edit source while it runs. After a killed run, restore the files from `.stryker-tmp/backup-*`.
 
-[`mutation.yaml`](../../.github/workflows/mutation.yaml) runs the default set weekly and by hand, and uploads `reports/mutation/` as an artifact. It never runs on pull requests or in the merge queue, and no check depends on its score.
+A local run takes a machine-wide lock in the temp directory, so two runs started at once run one after the other. A run uses at most four workers (`MUTATION_CONCURRENCY` overrides). It keeps an incremental file in `reports/incremental/`, so a second run reruns only the mutants whose code or tests changed.
+
+### Run it in CI
+
+Prefer CI to your machine. The repository is public, so the runners cost nothing.
+
+```bash
+gh workflow run mutation.yaml --ref <branch> -f path="src/features/payouts src/lib/money.ts"
+gh workflow run mutation.yaml --ref <branch> -f since=origin/main   # only the files this branch changed
+gh workflow run mutation.yaml --ref main -f path="src/features/payouts"   # the same path on main, to compare
+gh run view <run-id> --log   # or the run summary page
+```
+
+[`mutation.yaml`](../../.github/workflows/mutation.yaml) has three kinds of job:
+
+- `plan` expands `path` (or the default set) into one shard per module. `since` keeps only the files that changed against that ref.
+- `shard` runs one module per job, in parallel, with MongoDB and the fake Stripe like the `integration` job. It starts from the incremental file of the last successful run on the same branch, or else on `main`.
+- `report` merges the shard reports. The run summary and the `mutation-report` artifact hold one score per file, and one per module for each module that the run covered whole. A module is never split between shards, so its score is the same as in one run.
+
+The workflow runs weekly and by hand. It never runs on pull requests or in the merge queue, and no check depends on its score. The weekly run on `main` uses the default set. Its artifacts `mutation-<module>` hold the incremental files that branch runs start from. They are artifacts and not a cache, because [`ci-caches.test.ts`](../../src/ci-caches.test.ts) forbids new caches. To compare a branch with `main`, read the `Baseline` column, or run the same `path` on `main` and compare the two summaries.
 
 The score is the share of mutants a test detected. [`tests/mutation/baseline.json`](../../tests/mutation/baseline.json) holds it per module and per file, and each run prints the current score next to it. [`tests/mutation/survivors.txt`](../../tests/mutation/survivors.txt) lists the undetected mutants, and [`tests/mutation/invariants.md`](../../tests/mutation/invariants.md) the ones that touch a money invariant. Property tests draw random inputs, so a mutant on a boundary can flip between runs.
 
@@ -175,7 +194,7 @@ To read a surviving mutant, open `reports/mutation/index.html` and find it in it
 
 [`tests/setup/sandbox.ts`](../../tests/setup/sandbox.ts) is the single source of truth for the sandbox: ports, database URL, admin credentials, and the dummy env the app boots with. Both the Playwright process and the web-server wrapper import it, which is why the ports are derived rather than random: the connection string must be derivable in both processes without passing state between them.
 
-The main checkout and CI use the fixed ports below. A linked git worktree (where `.git` is a file) gets its own block of 20 ports, picked from a hash of its path. The block starts at a multiple of 20 between 20000 and 33980, below the macOS ephemeral range. b2b-portal uses 34000 to 47980, so a worktree of each never shares a block. The e2e suite uses block+0 to block+3, in the order of the table, and block+4 to block+9 and block+14 to block+19 for the apps and services of its workers. The sandbox uses block+10 to block+13. An `E2E_*` variable still overrides a port.
+The main checkout and CI use the fixed ports below. A linked git worktree (where `.git` is a file) gets its own block of 20 ports, picked from a hash of its path. The block starts at a multiple of 20 between 20000 and 33980, below the macOS ephemeral range. b2b-portal uses 34000 to 47980, so a worktree of each never shares a block. The e2e suite uses block+0 to block+3, in the order of the table, and block+4 to block+9 and block+14 to block+19 for the apps and services of its workers. The sandbox uses block+11 to block+13. An `E2E_*` variable still overrides a port.
 
 | Port (main checkout) | What                                        | Override        |
 | -------------------- | ------------------------------------------- | --------------- |
@@ -255,7 +274,7 @@ pnpm sandbox stop             # stop everything and remove demo.json
 pnpm sandbox:shots --out <absolute dir> [--persona admin|brand|creator] [--record] [--stop] <route>...
 ```
 
-`start` spawns one detached daemon. It runs an in-memory MongoDB replica set, the fake services, the redirect service and the app. The app, the database and the redirect service boot at the same time. The daemon pid is in `.sandbox/daemon.pid`, its mode and build state in `.sandbox/daemon.json`, and its output in `.sandbox/sandbox.log`.
+`start` spawns one detached daemon. It runs the fake services, the redirect service and the app, and uses the machine's shared MongoDB (below). The app, the database and the redirect service boot at the same time. The daemon pid is in `.sandbox/daemon.pid`, its mode and build state in `.sandbox/daemon.json`, and its output in `.sandbox/sandbox.log`.
 
 By default the app is a production build: `next build` into `.sandbox/next`, then `next start`. Several worktrees run sandboxes at once, and `next dev` keeps compiling and holds over 1 GB per sandbox, while `next start` needs about 350 MB after one build of about 20 seconds. The build has its own `distDir` (`NEXT_DIST_DIR` in `next.config.ts`), because `next build` for the e2e suite writes `.next` with other ports inlined. `tsconfig.json` lists the type globs of that `distDir`, or every build rewrites it.
 
@@ -263,7 +282,7 @@ By default the app is a production build: `next build` into `.sandbox/next`, the
 
 The sandbox and the e2e suite share production builds across worktrees through a store in `~/.cache/eggflame-builds` ([`tests/setup/build-cache.ts`](../../tests/setup/build-cache.ts)). A build is stored under a key from everything that changes its output: the source fingerprint, the dist dir, the build env, the `.env*` files, the generated Prisma client, the installed packages and the Node version. Every worktree builds with the same env, with `NEXT_PUBLIC_APP_URL` set to a placeholder origin. A worktree that finds its key copies the build (a copy-on-write clone on APFS) and writes its own origin and path into the few files that hold them. The least recently used builds go when the store passes 3000 MB. `BUILD_CACHE_DIR` and `BUILD_CACHE_MAX_MB` change the place and the limit; CI does not use the store.
 
-`start --dev` runs `next dev --turbo` instead, so file changes hot reload. Use it when a person watches a page while you edit. A running build sandbox restarts in dev mode, with a fresh database.
+`start --dev` runs `next dev --turbo` instead, so file changes hot reload. Use it when a person watches a page while you edit. A running build sandbox restarts in dev mode, and reseeds its database.
 
 The sandbox stops itself after 5 minutes without use: no sandbox command and no `next dev` output. Set `SANDBOX_IDLE_MINUTES` to change that. `sandbox:shots --stop` stops it after the screenshots.
 
@@ -273,16 +292,18 @@ For a click-through, write a script in the git-ignored `.sandbox/flows/` and cal
 
 `open` needs the external `agent-browser` CLI. It signs in as the persona, opens the route, waits until the page is ready and prints the snapshot. It uses one browser session per sandbox.
 
-A sandbox in the main checkout uses the e2e ports plus 100, and MongoDB uses the e2e port plus 1. A linked worktree uses block+10 to block+13 of its own block, so two worktrees run at the same time with no setup.
+A sandbox in the main checkout uses the e2e ports plus 100. A linked worktree uses block+11 to block+13 of its own block, so two worktrees run at the same time with no setup.
+
+All sandboxes on a machine share one in-memory MongoDB replica set on port 19027, below the first port block. Each sandbox has its own database, `eggflame_sandbox_<hash of the worktree path>`, so `reset` and seeding touch only that sandbox. The MongoDB runs as its own detached process ([`tests/sandbox/mongo-daemon.ts`](../../tests/sandbox/mongo-daemon.ts)), started by the first sandbox that needs it, so stopping any sandbox leaves it for the others. Each running sandbox holds a lease file in `~/.cache/eggflame-sandbox-mongo/leases/` named after its pid. A lease of a dead pid does not count. The MongoDB stops after 5 minutes with no live lease (`SANDBOX_MONGO_IDLE_MINUTES`). A sandbox drops its database when it stops. [`tests/sandbox/shared-mongo.ts`](../../tests/sandbox/shared-mongo.ts) holds the lease and start logic.
 
 | Port (main checkout) | What                         |
 | -------------------- | ---------------------------- |
-| 27032                | MongoDB, db `eggflame_sandbox` |
+| 19027                | Shared MongoDB (every sandbox) |
 | 3210                 | App                          |
 | 3212                 | Fake external services       |
 | 3214                 | Redirect service             |
 
-In a worktree the order is block+10 MongoDB, block+11 app, block+12 fake services and block+13 redirect service. The `SANDBOX_MONGO_PORT`, `SANDBOX_APP_PORT`, `SANDBOX_FAKE_PORT` and `SANDBOX_SHORT_LINK_PORT` variables still override a port.
+In a worktree the order is block+11 app, block+12 fake services and block+13 redirect service. The `SANDBOX_MONGO_PORT`, `SANDBOX_APP_PORT`, `SANDBOX_FAKE_PORT` and `SANDBOX_SHORT_LINK_PORT` variables still override a port.
 
 The URLs use `127.0.0.1`, the same host the e2e fixtures sign in on. `next dev` blocks its dev resources for any host but `localhost`, so the sandbox sets `SANDBOX_DEV_ORIGIN=127.0.0.1` and `next.config.ts` passes it to `allowedDevOrigins`. Without it the page never hydrates. The e2e production build never sets it.
 

@@ -4,9 +4,18 @@ on:
     schedule:
         - cron: "17 2 * * 6"
     workflow_dispatch:
+        inputs:
+            path:
+                description: Files or directories to mutate, separated by spaces. Empty means the default set in stryker.config.json.
+                type: string
+                default: ""
+            since:
+                description: Mutate only the files that this branch changed since this ref, for example origin/main.
+                type: string
+                default: ""
 
 concurrency:
-    group: ${{ github.workflow }}-${{ github.ref }}
+    group: ${{ github.workflow }}-${{ github.ref }}-${{ inputs.path }}-${{ inputs.since }}
     cancel-in-progress: true
 
 permissions:
@@ -16,19 +25,112 @@ env:
     MONGOMS_DISABLE_POSTINSTALL: "1"
 
 jobs:
-    mutation:
+    plan:
         runs-on: ubuntu-latest
-        timeout-minutes: 90
+        timeout-minutes: 10
+        outputs:
+            matrix: ${{ steps.plan.outputs.matrix }}
+            count: ${{ steps.plan.outputs.count }}
+            complete: ${{ steps.plan.outputs.complete }}
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  fetch-depth: 0
+            - uses: ./.github/actions/setup-pnpm
+            - run: pnpm install --frozen-lockfile
+            - id: plan
+              env:
+                  PATHS: ${{ inputs.path }}
+                  SINCE: ${{ inputs.since }}
+              run: |
+                  # shellcheck disable=SC2086
+                  pnpm test:mutation:plan --since "$SINCE" $PATHS
+
+    shard:
+        needs: plan
+        if: needs.plan.outputs.count != '0'
+        runs-on: ubuntu-latest
+        timeout-minutes: 90
+        permissions:
+            contents: read
+            actions: read
+        strategy:
+            fail-fast: false
+            matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+        env:
+            MUTATION_INCREMENTAL_FILE: reports/incremental/${{ matrix.slug }}.json
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  fetch-depth: 0
             - uses: ./.github/actions/setup-pnpm
             - run: pnpm install --frozen-lockfile
             - run: pnpm db:generate
             - uses: ./.github/actions/mongodb-binary
-            - run: pnpm test:mutation
+            - name: Start from the last incremental file of this branch, or of main
+              env:
+                  GH_TOKEN: ${{ github.token }}
+                  BRANCH: ${{ github.ref_name }}
+                  SLUG: ${{ matrix.slug }}
+              run: |
+                  for branch in "$BRANCH" main; do
+                      run=$(gh run list --workflow mutation.yaml --branch "$branch" --status success --limit 20 --json databaseId --jq '.[].databaseId' | while read -r id; do
+                          if gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id/artifacts" --jq '.artifacts[] | select(.expired | not) | .name' | grep -qx "mutation-$SLUG"; then
+                              echo "$id"
+                              break
+                          fi
+                      done)
+                      if [[ -n $run ]]; then
+                          mkdir -p reports/previous
+                          gh run download "$run" --name "mutation-$SLUG" --dir reports/previous
+                          mkdir -p reports/incremental
+                          if [[ -f reports/previous/incremental/$SLUG.json ]]; then
+                              cp "reports/previous/incremental/$SLUG.json" "reports/incremental/$SLUG.json"
+                              echo "Incremental file from run $run on $branch."
+                              break
+                          fi
+                      fi
+                  done
+                  rm -rf reports/previous
+            - env:
+                  PATHS: ${{ matrix.files }}
+              run: |
+                  # shellcheck disable=SC2086
+                  pnpm test:mutation $PATHS
+            - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+              if: always()
+              with:
+                  name: mutation-${{ matrix.slug }}
+                  path: reports/
+                  retention-days: 90
+                  if-no-files-found: error
+
+    report:
+        needs: [plan, shard]
+        if: ${{ !cancelled() && needs.plan.outputs.count != '0' }}
+        runs-on: ubuntu-latest
+        timeout-minutes: 10
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+            - uses: ./.github/actions/setup-pnpm
+            - run: pnpm install --frozen-lockfile
+            - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+              with:
+                  pattern: mutation-*
+                  path: reports/shards
+            - env:
+                  COMPLETE: ${{ needs.plan.outputs.complete }}
+              run: |
+                  find reports/shards -maxdepth 3
+                  # shellcheck disable=SC2046
+                  pnpm test:mutation:merge --complete "$COMPLETE" $(find reports/shards -path '*/mutation/mutation.json')
             - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
               with:
                   name: mutation-report
                   path: reports/mutation/
                   retention-days: 90
                   if-no-files-found: error
+            - name: Fail when a shard failed, because its modules are missing from the report
+              env:
+                  RESULT: ${{ needs.shard.result }}
+              run: test "$RESULT" = success

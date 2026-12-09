@@ -72,6 +72,10 @@ describe("toMajor", () => {
     expect(toMajor(123456)).toBe(1234.56);
   });
 
+  it("keeps the largest allowed amount exact in major units", () => {
+    expect(toMajor(MAX_AMOUNT_CENTS)).toBe(999999.99);
+  });
+
   it("handles negative cents", () => {
     expect(toMajor(-1)).toBe(-0.01);
     expect(toMajor(-1250)).toBe(-12.5);

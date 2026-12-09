@@ -1,12 +1,17 @@
 import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import {
   appendFileSync,
   existsSync,
+  mkdirSync,
   readFileSync,
   rmSync,
   statSync,
   writeFileSync,
 } from "node:fs";
+import { availableParallelism } from "node:os";
+import { dirname } from "node:path";
+import { acquireLock } from "./mutation-lock";
 import {
   type Report,
   type Summary,
@@ -14,6 +19,7 @@ import {
   survivors,
   table,
 } from "./mutation-report";
+import { pathGlobs } from "./mutation-shards";
 
 const REPORT = "reports/mutation/mutation.json";
 const BASELINE = "tests/mutation/baseline.json";
@@ -41,22 +47,36 @@ if (writeBaseline && paths.length > 0) {
 }
 
 const globs = paths.flatMap((path) => {
-  const found = statSync(path, { throwIfNoEntry: false });
-  if (!found) fail(`No such path: ${path}`);
-  if (!found?.isDirectory()) return [path];
-  const dir = path.replace(/\/+$/, "");
-  return [
-    `${dir}/**/*.ts`,
-    `!${dir}/**/*.test.ts`,
-    `!${dir}/**/components/**`,
-    `!${dir}/**/__mocks__/**`,
-  ];
+  try {
+    return pathGlobs(path);
+  } catch (error) {
+    return fail((error as Error).message);
+  }
 });
 
+const concurrency =
+  Number(process.env.MUTATION_CONCURRENCY) ||
+  (process.env.GITHUB_ACTIONS === "true"
+    ? availableParallelism()
+    : Math.max(1, Math.min(4, Math.floor(availableParallelism() / 2))));
+const incrementalFile =
+  process.env.MUTATION_INCREMENTAL_FILE ??
+  `reports/incremental/${createHash("sha1").update(paths.join(" ")).digest("hex").slice(0, 12)}.json`;
+mkdirSync(dirname(incrementalFile), { recursive: true });
+
+if (process.env.GITHUB_ACTIONS !== "true") acquireLock();
 rmSync("reports/mutation", { recursive: true, force: true });
 const run = spawnSync(
   "stryker",
-  ["run", ...(globs.length ? ["--mutate", globs.join(",")] : [])],
+  [
+    "run",
+    "--concurrency",
+    String(concurrency),
+    "--incremental",
+    "--incrementalFile",
+    incrementalFile,
+    ...(globs.length ? ["--mutate", globs.join(",")] : []),
+  ],
   { stdio: "inherit" },
 );
 if (run.error) fail(`Stryker did not start: ${run.error.message}`);
