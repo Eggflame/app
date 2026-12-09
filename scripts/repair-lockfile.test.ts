@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { type Run, repair, youngPackages } from "./repair-lockfile";
+import {
+  type Run,
+  repair,
+  updatedDependencies,
+  youngPackages,
+} from "./repair-lockfile";
 
 const violation = `  × installing dependencies
   ╰─▶ 2 lockfile entries failed verification:
@@ -35,7 +40,7 @@ describe("youngPackages", () => {
 describe("repair", () => {
   it("leaves a lockfile that passes alone", () => {
     const { run, calls } = fake([{ status: 0, output: "" }]);
-    expect(repair(run, ".")).toEqual([]);
+    expect(repair(run, ".", ["mongodb"])).toEqual([]);
     expect(calls).toEqual([".: pnpm install --lockfile-only --ignore-scripts"]);
   });
 
@@ -45,7 +50,7 @@ describe("repair", () => {
       { status: 0, output: "" },
       { status: 0, output: "" },
     ]);
-    expect(repair(run, "services/redirect")).toEqual([
+    expect(repair(run, "services/redirect", ["mongodb"])).toEqual([
       "@mongodb-js/saslprep",
       "semver",
     ]);
@@ -62,11 +67,42 @@ describe("repair", () => {
       { status: 1, output: "" },
       { status: 1, output: violation },
     ]);
-    expect(() => repair(run, ".")).toThrow("@dependabot recreate");
+    expect(() => repair(run, ".", ["mongodb"])).toThrow("@dependabot recreate");
+  });
+
+  it("never undoes the update the PR is for", () => {
+    const { run, calls } = fake([{ status: 1, output: violation }]);
+    expect(() => repair(run, ".", ["semver"])).toThrow(
+      "semver in . is what this PR updates",
+    );
+    expect(calls).toHaveLength(1);
   });
 
   it("fails on an install error that is not about age", () => {
     const { run } = fake([{ status: 1, output: "ERR_PNPM_OUTDATED_LOCKFILE" }]);
-    expect(() => repair(run, ".")).toThrow("other than minimumReleaseAge");
+    expect(() => repair(run, ".", ["mongodb"])).toThrow(
+      "other than minimumReleaseAge",
+    );
+  });
+});
+
+describe("updatedDependencies", () => {
+  it("reads the names from a Dependabot commit message", () => {
+    const message = `Bumps the security group with 2 updates.
+
+---
+updated-dependencies:
+- dependency-name: mongodb
+  dependency-version: 7.8.0
+  dependency-type: direct:development
+  dependency-group: security
+- dependency-name: "@mongodb-js/saslprep"
+  dependency-version: 1.6.5
+...
+`;
+    expect(updatedDependencies(message)).toEqual([
+      "mongodb",
+      "@mongodb-js/saslprep",
+    ]);
   });
 });

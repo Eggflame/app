@@ -10,8 +10,13 @@ const SCRIPT = path.resolve(
 );
 
 let repo: string;
+const env = {
+  ...process.env,
+  GIT_CONFIG_GLOBAL: "/dev/null",
+  GIT_CONFIG_NOSYSTEM: "1",
+};
 const git = (...args: string[]) =>
-  execFileSync("git", args, { cwd: repo, encoding: "utf8" });
+  execFileSync("git", args, { cwd: repo, encoding: "utf8", env });
 
 const patchOf = (change: () => void) => {
   change();
@@ -25,7 +30,7 @@ const patchOf = (change: () => void) => {
 };
 
 const apply = (patch: string) =>
-  spawnSync("bash", [SCRIPT, patch], { cwd: repo, encoding: "utf8" });
+  spawnSync("bash", [SCRIPT, patch], { cwd: repo, encoding: "utf8", env });
 
 beforeEach(() => {
   repo = mkdtempSync(path.join(tmpdir(), "lockfile-patch-"));

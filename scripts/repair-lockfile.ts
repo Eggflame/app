@@ -1,4 +1,4 @@
-import { spawnSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import path from "node:path";
 
 const PACKAGES = [".", "services/redirect"];
@@ -17,13 +17,25 @@ export function youngPackages(output: string): string[] {
   return [...new Set(names)].sort();
 }
 
-export function repair(run: Run, dir: string): string[] {
+export function updatedDependencies(commitMessage: string): string[] {
+  return [...commitMessage.matchAll(/^- dependency-name: "?([^"\s]+)"?$/gm)]
+    .map((match) => match[1])
+    .filter((name): name is string => name !== undefined);
+}
+
+export function repair(run: Run, dir: string, targets: string[]): string[] {
   const first = run(dir, LOCKFILE_ONLY);
   if (first.status === 0) return [];
   const young = youngPackages(first.output);
   if (young.length === 0) {
     throw new Error(
       `\`pnpm install --lockfile-only\` failed in ${dir} for a reason other than minimumReleaseAge. Fix it in the PR.\n${first.output}`,
+    );
+  }
+  const targeted = young.filter((name) => targets.includes(name));
+  if (targeted.length) {
+    throw new Error(
+      `${targeted.join(", ")} in ${dir} is what this PR updates, and the new version is younger than minimumReleaseAge. Re-resolving it would undo the update. Wait until it is old enough, then comment \`@dependabot recreate\` on the PR.`,
     );
   }
   run(dir, ["update", ...young, "--lockfile-only", "--ignore-scripts"]);
@@ -47,8 +59,13 @@ const run: Run = (dir, args) => {
 };
 
 function main() {
+  const targets = updatedDependencies(
+    execFileSync("git", ["log", "-1", "--format=%B", "HEAD"], {
+      encoding: "utf8",
+    }),
+  );
   for (const dir of PACKAGES) {
-    const young = repair(run, dir);
+    const young = repair(run, dir, targets);
     if (young.length) {
       console.log(`${dir}: re-resolved ${young.join(", ")}`);
     }
