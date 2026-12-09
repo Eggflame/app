@@ -19,21 +19,15 @@ type Commit = {
   renamedFrom?: string[];
 };
 
-const find = (
-  commits: Record<string, Commit>,
-  images: Record<string, string>,
-  drill = "",
-) => {
+const stubs = (() => {
   const dir = mkdtempSync(path.join(tmpdir(), "find-tested-image-"));
   for (const script of ["find-tested-image.sh", "changed-paths.sh"]) {
     copyFileSync(path.join(SCRIPTS, script), path.join(dir, script));
   }
-  const answers = path.join(dir, "answers");
-  writeFileSync(answers, JSON.stringify({ commits, images }));
   writeFileSync(
     path.join(dir, "find-pr-image.sh"),
     `#!/usr/bin/env bash
-[[ $3 == merge_group ]] && jq -r --arg tree "$1" '.images[$tree] // ""' ${answers}
+[[ $3 == merge_group ]] && jq -r --arg tree "$1" '.images[$tree] // ""' "$ANSWERS"
 `,
   );
   writeFileSync(
@@ -42,7 +36,7 @@ const find = (
 url=$2 jq=$4
 [[ $url == */pulls ]] && { echo '[]' | jq -r "$jq"; exit; }
 sha=\${url##*/}
-answer=$(jq -c --arg sha "$sha" '.commits[$sha] // empty | {commit: {tree: {sha: .tree}}, parents: [.parents[] | {sha: .}], files: ([.files[] | {filename: .}] + [(.renamedFrom // [])[] | {filename: "docs/renamed.md", previous_filename: .}])}' ${answers})
+answer=$(jq -c --arg sha "$sha" '.commits[$sha] // empty | {commit: {tree: {sha: .tree}}, parents: [.parents[] | {sha: .}], files: ([.files[] | {filename: .}] + [(.renamedFrom // [])[] | {filename: "docs/renamed.md", previous_filename: .}])}' "$ANSWERS")
 [[ -n $answer ]] || exit 1
 jq -r "$jq" <<< "$answer"
 `,
@@ -50,14 +44,32 @@ jq -r "$jq" <<< "$answer"
   for (const file of ["find-tested-image.sh", "find-pr-image.sh", "gh"]) {
     chmodSync(path.join(dir, file), 0o755);
   }
+  return dir;
+})();
+
+let calls = 0;
+
+const find = (
+  commits: Record<string, Commit>,
+  images: Record<string, string>,
+  drill = "",
+) => {
+  const answers = path.join(stubs, `answers-${calls++}.json`);
+  writeFileSync(answers, JSON.stringify({ commits, images }));
   const result = spawnSync(
     "bash",
-    [path.join(dir, "find-tested-image.sh"), "head", commits.head.tree, drill],
+    [
+      path.join(stubs, "find-tested-image.sh"),
+      "head",
+      commits.head.tree,
+      drill,
+    ],
     {
       env: {
         ...process.env,
-        PATH: `${dir}:${process.env.PATH}`,
+        PATH: `${stubs}:${process.env.PATH}`,
         GITHUB_REPOSITORY: "Eggflame/app",
+        ANSWERS: answers,
       },
       encoding: "utf8",
     },
@@ -91,12 +103,9 @@ it("never uses an older image outside a drill", () => {
   ]);
 });
 
-it("stops at a commit that changes the image or the deploy", () => {
-  for (const file of [
-    "src/lib/money.ts",
-    "Dockerfile",
-    ".github/workflows/devserver.yaml",
-  ]) {
+it.each(["src/lib/money.ts", "Dockerfile", ".github/workflows/devserver.yaml"])(
+  "stops at a commit that changes the image or the deploy: %s",
+  (file) => {
     const commits = {
       head: { tree: "t2", parents: ["app"], files: [file] },
       app: { tree: "t1", parents: [], files: [] },
@@ -105,8 +114,8 @@ it("stops at a commit that changes the image or the deploy", () => {
       "run_id=",
       "artifact=app-image-t2",
     ]);
-  }
-});
+  },
+);
 
 it("stops at a commit that moves app code out of the app", () => {
   expect(
