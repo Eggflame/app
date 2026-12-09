@@ -329,6 +329,7 @@ jobs:
               env:
                   GH_TOKEN: ${{ github.token }}
                   RUN_ID: ${{ needs.tested-image.outputs.run_id }}
+                  IMAGE: europe-west1-docker.pkg.dev/eggflame/app/devserver
               run: .github/scripts/shift-traffic.sh devserver "$GITHUB_SHA" "$RUN_ID"
 
     app-deploy:
@@ -371,9 +372,7 @@ jobs:
         continue-on-error: true
         environment: devserver
         permissions:
-            contents: read
             id-token: write
-            actions: read
         env:
             PROJECT_ID: eggflame
             REGION: europe-west1

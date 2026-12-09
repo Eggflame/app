@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Sends all traffic of a Cloud Run service to the revision that merge queue run <run> deployed without traffic for <commit>. Writes no outputs when no such revision is ready, so the caller deploys a new one.
+# Sends all traffic of a Cloud Run service to the revision that merge queue run <run> deployed without traffic for <commit>, when it runs the image that $IMAGE:<commit> names, the tag a release promotes. Writes no outputs otherwise, so the caller deploys a new revision.
 set -euo pipefail
 service=$1
 commit=$2
@@ -16,12 +16,18 @@ for _ in $(seq 1 60); do
 	sleep 5
 done
 
-revision=$(gcloud run revisions list --service "$service" "${where[@]}" --filter "metadata.labels.commit-sha=$commit" --format json |
-	jq -r --arg prefix "$service-q$run-" '[.[] | select((.metadata.name | startswith($prefix))
-		and any(.status.conditions[]?; .type == "Ready" and .status == "True"))]
-		| sort_by(.metadata.creationTimestamp) | last | .metadata.name // ""')
+digest=$(gcloud artifacts docker images describe "${IMAGE:?}:$commit" --project "$PROJECT_ID" \
+	--format 'value(image_summary.digest)' 2>/dev/null) || digest=
+revision=
+if [[ -n $digest ]]; then
+	revision=$(gcloud run revisions list --service "$service" "${where[@]}" --filter "metadata.labels.commit-sha=$commit" --format json |
+		jq -r --arg prefix "$service-q$run-" --arg image "$IMAGE@$digest" '[.[] | select((.metadata.name | startswith($prefix))
+			and .spec.containers[0].image == $image
+			and any(.status.conditions[]?; .type == "Ready" and .status == "True"))]
+			| sort_by(.metadata.creationTimestamp) | last | .metadata.name // ""')
+fi
 if [[ -z $revision ]]; then
-	echo "::notice::No ready revision of $commit from merge queue run $run. The deploy makes a new revision."
+	echo "::notice::No ready revision of $commit from merge queue run $run runs $IMAGE:$commit (${digest:-no such tag}). The deploy makes a new revision."
 	exit 0
 fi
 previous=$(gcloud run services describe "$service" "${where[@]}" --format json |

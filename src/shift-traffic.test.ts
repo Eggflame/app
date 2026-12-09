@@ -9,7 +9,13 @@ const SCRIPT = path.resolve(
   "../.github/scripts/shift-traffic.sh",
 );
 
-type Revision = { name: string; commit: string; ready: boolean; at: string };
+type Revision = {
+  name: string;
+  commit: string;
+  ready: boolean;
+  at: string;
+  digest?: string;
+};
 
 const revision = (
   name: string,
@@ -28,6 +34,11 @@ const shift = (revisions: Revision[], jobs = ["completed"]) => {
     path.join(bin, "revisions.json"),
     JSON.stringify(
       revisions.map((r) => ({
+        spec: {
+          containers: [
+            { image: `registry/devserver@${r.digest ?? "sha256:d1"}` },
+          ],
+        },
         metadata: {
           name: r.name,
           creationTimestamp: r.at,
@@ -60,6 +71,8 @@ jq -r --argjson n "$calls" '.jobs |= map(.status = (if $n > 1 then "completed" e
     `#!/usr/bin/env bash
 echo "$*" >> ${calls}
 case "$2 $3" in
+"docker images")
+	[[ $5 == registry/devserver:c1 ]] && echo sha256:d1 ;;
 "revisions list")
 	commit=$(sed -n 's/.*commit-sha=\\([^ ]*\\).*/\\1/p' <<< "$*")
 	jq --arg c "$commit" '[.[] | select(.metadata.labels["commit-sha"] == $c)]' ${bin}/revisions.json ;;
@@ -77,6 +90,7 @@ esac
       REGION: "europe-west1",
       PROJECT_ID: "eggflame",
       GITHUB_REPOSITORY: "Eggflame/app",
+      IMAGE: "registry/devserver",
       GITHUB_OUTPUT: output,
       GITHUB_STEP_SUMMARY: "",
     },
@@ -107,6 +121,17 @@ it("shifts all traffic to the ready revision the queue run deployed", () => {
   expect(stdout).toMatch(/in \d+\.\ds\./);
 });
 
+it("takes the attempt that runs the image a release promotes", () => {
+  const { updates } = shift([
+    {
+      ...revision("devserver-q77-2", "c1", true, "2026-12-09T10:05:00Z"),
+      digest: "sha256:d2",
+    },
+    revision("devserver-q77-1", "c1", true, "2026-12-09T10:00:00Z"),
+  ]);
+  expect(updates[0]).toContain("--to-revisions devserver-q77-1=100");
+});
+
 it("takes the newest attempt of the queue run", () => {
   const { updates } = shift([
     revision("devserver-q77-2", "c1", true, "2026-12-09T10:05:00Z"),
@@ -122,6 +147,7 @@ it("leaves traffic alone when no revision matches the commit and run", () => {
     [revision("devserver-q770-1")],
     [revision("devserver-00002-xyz")],
     [revision("devserver-q77-1", "c1", false)],
+    [{ ...revision("devserver-q77-1"), digest: "sha256:d2" }],
   ]) {
     const { status, outputs, updates, stdout } = shift(revisions);
     expect(status).toBe(0);
