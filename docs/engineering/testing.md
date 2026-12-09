@@ -12,6 +12,18 @@ pnpm test:e2e          # Playwright (boots the whole sandbox)
 pnpm test:e2e:ui       # Playwright UI mode
 ```
 
+### Agents run the heavy tiers in CI
+
+The local loop is `pnpm verify`. An agent runs integration, end-to-end and screenshot checks on free CI runners, not on the shared machine:
+
+```bash
+pnpm test:ci integration [tests/integration/<path>...]
+pnpm test:ci e2e [tests/e2e/<spec> tests/api/<spec>...]   # no spec runs the whole suite
+pnpm test:ci shots [--persona admin|brand|creator] <route>...
+```
+
+It tests the pushed HEAD of the current branch, so push first. It starts [`agent-checks.yaml`](../../.github/workflows/agent-checks.yaml), waits, prints the failing tests, and downloads the artifacts to `reports/ci/<run id>/`: for e2e a merged Playwright report with traces, for shots the PNGs. It exits 1 when the run fails or runs no test. A run uses at most 2 jobs, which [`agent-checks.test.ts`](../../scripts/agent-checks.test.ts) pins, because GitHub Free runs 20 jobs at a time and the merge queue needs about 11 per entry. The e2e run builds from source in each of its 2 shards, so the whole suite takes longer than in the merge queue. The local commands above still work for a person who watches.
+
 CI ([`.github/workflows/devserver.yaml`](../../.github/workflows/devserver.yaml)) runs in parallel on every pull request that changes app files: `quality` (lint, typecheck, unit tests), `integration` (`pnpm test:integration`) and `e2e`, the Playwright suite split into 4 shards of 4 workers. [`tests/setup/shards.ts`](../../tests/setup/shards.ts) splits the tests by the durations in [`tests/setup/e2e-durations.json`](../../tests/setup/e2e-durations.json), because Playwright's `--shard` splits by test count and `campaigns.spec.ts` alone holds a quarter of the run. Refresh that file from a CI run after large changes to the suite: merge the shards' blob reports with `--reporter json`, then run `tsx tests/setup/shards.ts update <report.json>`. A test with no recorded duration counts as the median one. MongoDB keeps its data in `/dev/shm` (`E2E_MONGO_DB_PATH`). When a shard fails, `e2e-report` merges the shards' blob reports into one `playwright-report` artifact. `app-image` builds the app's Docker image once and uploads it as an artifact named after the commit's tree. The `e2e` shards and `app-image-smoke` load that image and test it, so no shard runs `next build`. A merge to `main` deploys the same image when the merge queue run that built the landed commit has it, or else when a successful pull request run from this repository built it for the same tree at the merged pull request's final head commit; otherwise the deploy builds from source (see [releasing.md](releasing.md)).
 
 On a pull request, [`tests/setup/affected.ts`](../../tests/setup/affected.ts) narrows the tests when every changed file is a component in one of its feature areas that names no money or auth term, or is a test: `quality` runs the unit tests related to the changed files plus the guard tests, and `e2e` runs the specs that mention the area, the changed specs and the money and auth core. Any other change runs everything. The merge queue (`merge_group`) always runs the full suite, so `main` only gets fully tested commits. The `gate` job is the one required check: it fails when any job it needs failed or was cancelled, and a skipped job counts as passed. The standalone redirect service has its own `redirect-quality` job in the same workflow, since the root install and root config do not reach it.

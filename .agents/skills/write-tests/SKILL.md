@@ -24,5 +24,6 @@ When two kinds fit, take the one higher in the table. A rule a machine can check
 ## Prove it
 
 - Run the test without the change and see it fail for the reason you expect, then with the change and see it pass. That failure is the proof a PR shows.
+- Run integration and end-to-end tests in CI with `pnpm test:ci integration|e2e [files]`, not on the shared machine. See [Agents run the heavy tiers in CI](../../../docs/engineering/testing.md#agents-run-the-heavy-tiers-in-ci).
 - For money code, [mutation testing](../../../docs/engineering/testing.md#mutation-testing) shows the changes no test catches. A surviving mutant that changes a result needs a test.
 - A test that guards no behavior goes (`prune-tests` skill).
