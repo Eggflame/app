@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { adminBulkReleasePayoutsAction } from "@/features/payouts/actions/admin-bulk-release-payouts";
+import { STRIPE_ROUTES } from "../../fakes";
 import { prisma } from "../../helpers/db";
 import { seedPayoutScenario } from "../../helpers/seed";
 import { fake } from "../stripe";
@@ -66,6 +67,39 @@ describe("releasing payouts in bulk", () => {
         },
       ],
     });
+  });
+
+  it("reports a payout whose self-billed invoice failed as not released, and still settles its campaign", async () => {
+    const { campaign, payoutIds, stripeInvoiceId } = await activeCampaign({
+      lineAmounts: [20_000, 30_000],
+    });
+    await payBrandInvoice(stripeInvoiceId);
+    await adminBulkReleasePayoutsAction({ payoutIds: [payoutIds[0]] });
+    await fake.client.failNext(STRIPE_ROUTES.createInvoice, { status: 400 });
+
+    const result = await adminBulkReleasePayoutsAction({
+      payoutIds: [payoutIds[1]],
+    });
+
+    expect(result?.data).toMatchObject({
+      attempted: 1,
+      succeeded: 0,
+      failed: [
+        {
+          payoutId: payoutIds[1],
+          reason: expect.stringMatching(/self-billed invoice/i),
+        },
+      ],
+    });
+    expect(createdTransfers(payoutIds[1])).toHaveLength(1);
+    expect(await payout(payoutIds[1])).toMatchObject({
+      selfBillingStatus: "failed",
+    });
+    expect(
+      await prisma.campaign.findUniqueOrThrow({
+        where: { id: campaign.campaignId },
+      }),
+    ).toMatchObject({ status: "completed" });
   });
 
   it("completes the campaign when its last payout is released", async () => {
