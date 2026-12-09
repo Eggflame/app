@@ -14,6 +14,7 @@
     "tests/fakes/serve.ts",
     ".agents/skills/*/*.ts"
   ],
+  "vitest": { "config": ["vitest.config.ts", "vitest.integration.config.ts"] },
   "ignore": ["services/**"],
   "ignoreBinaries": ["agent-browser"],
   "ignoreDependencies": ["pino-pretty"],
