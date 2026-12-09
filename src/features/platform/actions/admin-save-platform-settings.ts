@@ -30,7 +30,7 @@ export const adminSavePlatformSettingsAction = adminActionClient
     const platform = await getPlatform();
     if (!platform) {
       throw new ActionError(
-        "No Platform row exists. Run `pnpm script:migrate-admin-org-to-platform` first.",
+        "No Platform row exists. Run `pnpm script:seed-workspace` first.",
       );
     }
 

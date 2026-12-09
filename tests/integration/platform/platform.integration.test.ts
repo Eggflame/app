@@ -136,7 +136,7 @@ describe("adminSavePlatformSettingsAction", () => {
 
     expect(result).toEqual({
       serverError:
-        "No Platform row exists. Run `pnpm script:migrate-admin-org-to-platform` first.",
+        "No Platform row exists. Run `pnpm script:seed-workspace` first.",
     });
     expect(await prisma.platform.count()).toBe(0);
   });

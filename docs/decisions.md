@@ -7,6 +7,16 @@ work and the choices behind it.
 
 Add an entry when the plan changes: what was decided, why, and what moved.
 
+## 2026-12-09: One-off data scripts that ran are deleted
+
+The maintainer confirmed on 2026-12-09 that six one-off data scripts ran in
+production, with no exact run dates, so they are deleted:
+`backfill-brands-creators`, `backfill-live-brands`, `backfill-deliverables`,
+`migrate-admin-org-to-platform`, `rename-creator-invoice-collection` and
+`clear-verifications`. Their code stays in git history. A missing Platform
+row now points to `pnpm script:seed-workspace`, which creates it. Production
+runs MongoDB 8.2.x, so tests, compose and previews pin 8.2.6 (#867).
+
 ## 2026-12-09: Pull request runs use 7 e2e shards
 
 The `e2e` job of a pull request runs 7 shards, not 4, and Playwright records
