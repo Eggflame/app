@@ -14,9 +14,9 @@ fixes nothing.
 
 - The queue: the issues you were given, or else
   `gh issue list --state open --search "no:milestone" --limit 200`.
-- `gh label list`: the description says what each label is. Use one
-  `Type:` label and an `Area:` label for each part the work changes, at
-  least one. Never put a `PR:` label on an issue.
+- `gh label list`: use one `type:` label and an `area:` label for each
+  part the work changes, at least one. A label without a prefix is for
+  PRs only.
 - `gh api 'repos/{owner}/{repo}/milestones?state=open'`: each release
   milestone's description says what it holds and its rules. `Backlog` holds
   issues that are kept but not planned for a release.
@@ -30,8 +30,8 @@ Read the body, the comments and the linked issues and PRs. Then decide:
    Fixed: close it as completed and name the PR.
 2. **Duplicate?** Search open and closed issues with its domain words. Keep
    the one with the better spec and close the other with `--duplicate-of`.
-3. **Labels.** Fix the type and areas from step 1. Remove each `PR:` label
-   and each `Type:` label past the first one that fits.
+3. **Labels.** Fix the type and areas from step 1. Remove each label
+   without a prefix and each `type:` label past the first one that fits.
 4. **Milestone.** Put it in the open release milestone whose description
    fits, else in `Backlog`. A bug that can move money wrongly, leave money
    with no record, or let someone see another organization's data goes in

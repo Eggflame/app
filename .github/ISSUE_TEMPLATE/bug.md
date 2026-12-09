@@ -1,7 +1,7 @@
 ---
 name: Bug
 about: Something that does not work as it should. Use no real data.
-labels: bug
+labels: "type: bug"
 ---
 
 ## Problem

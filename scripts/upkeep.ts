@@ -163,7 +163,9 @@ export function publish(gh: Gh, { clean, body }: ReturnType<typeof report>) {
       "--title",
       TITLE,
       "--label",
-      "chore",
+      "type: chore",
+      "--label",
+      "area: tooling",
       "--body",
       body,
     ]);
