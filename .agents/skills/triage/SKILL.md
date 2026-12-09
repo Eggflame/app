@@ -16,8 +16,7 @@ fixes nothing.
   `gh issue list --state open --search "no:milestone" --limit 200`.
 - `gh label list`: the description says what each label is. Use one
   `Type:` label and an `Area:` label for each part the work changes, at
-  least one. Never
-  put a `PR:` label on an issue.
+  least one. Never put a `PR:` label on an issue.
 - `gh api 'repos/{owner}/{repo}/milestones?state=open'`: each release
   milestone's description says what it holds and its rules. `Backlog` holds
   issues that are kept but not planned for a release.
@@ -38,9 +37,9 @@ Read the body, the comments and the linked issues and PRs. Then decide:
    the earliest open release milestone.
 5. **Body.** The issue is a worker's spec. Add each missing section of its
    template in `.github/ISSUE_TEMPLATE/`: the bug template for a bug, the
-   other for the rest. Keep every fact. Set a missing parent or blocker with `gh issue edit`. Never edit
-   the body of an issue a workflow writes, such as the weekly upkeep issue:
-   comment instead.
+   other for the rest. Keep every fact. Set a missing parent or blocker
+   with `gh issue edit`. Never edit the body of an issue a workflow writes,
+   such as the weekly upkeep issue: comment instead.
 6. **Public repo.** Remove real data the issue holds (see `AGENTS.md`).
    A security bug states the impact, not the steps to exploit it.
 
