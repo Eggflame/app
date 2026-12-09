@@ -5,6 +5,7 @@ import {
   NL_VAT_RATE_PERCENT,
   vatCents,
 } from "@/features/campaigns/invoice-totals";
+import { platformFeeFromPercent } from "@/features/campaigns/platform-fee";
 import {
   netReceivedCents,
   proportionalSplit,
@@ -14,6 +15,8 @@ import { estimateInCreatorCurrency } from "@/lib/fx-estimate";
 import {
   asCents,
   MAX_AMOUNT_CENTS,
+  parseMajor,
+  roundedShareCents,
   splitCents,
   subtractCents,
   sumCents,
@@ -23,7 +26,9 @@ import {
 
 const RUNS = { numRuns: 200 };
 
-const cents = fc.integer({ min: 0, max: 10_000_000_000 });
+const cents = fc
+  .integer({ min: 0, max: 10_000_000_000 })
+  .map((n) => asCents(n));
 const treatment = fc.constantFrom<VatTreatment>(
   "nl_vat",
   "nl_vat_inclusive",
@@ -67,8 +72,46 @@ it("the migration changes no runtime value", () => {
         expect(splitCents(asCents(a), asCents(b), asCents(whole))).toBe(
           Number((BigInt(a) * BigInt(b)) / BigInt(whole)),
         );
+        expect(
+          Object.is(
+            roundedShareCents(asCents(a), b, whole),
+            Math.round((a * b) / whole),
+          ),
+        ).toBe(true);
       },
     ),
+    RUNS,
+  );
+  fc.assert(
+    fc.property(
+      cents,
+      fc.double({ min: 0, max: 100, noNaN: true }),
+      (net, percent) => {
+        expect(
+          Object.is(
+            vatCents(asCents(net), "nl_vat"),
+            Math.round((net * NL_VAT_RATE_PERCENT) / 100),
+          ),
+        ).toBe(true);
+        expect(
+          Object.is(
+            platformFeeFromPercent(asCents(net), percent),
+            Math.round((net * Math.round(percent * 100)) / 10_000),
+          ),
+        ).toBe(true);
+      },
+    ),
+    RUNS,
+  );
+  fc.assert(
+    fc.property(fc.stringMatching(/^\d*\.?\d{0,2}$/), (text) => {
+      expect(
+        Object.is(
+          parseMajor(text),
+          text === "" || text === "." ? 0 : Number(text),
+        ),
+      ).toBe(true);
+    }),
     RUNS,
   );
 });
@@ -198,7 +241,7 @@ describe("settlement split", () => {
     })
     .map(({ lines: lineAmounts, fee, treatment: vatTreatment, rate }) => {
       const net = lineAmounts.reduce((sum, n) => sum + n, 0) + fee;
-      const gross = grossCents(net, vatTreatment);
+      const gross = grossCents(asCents(net), vatTreatment);
       const received = Math.round(gross * rate);
       return { lineAmounts, net, gross, received };
     });

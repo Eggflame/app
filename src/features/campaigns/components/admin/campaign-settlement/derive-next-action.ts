@@ -2,6 +2,7 @@ import { canIssueReplacementInvoice } from "@/features/campaigns/replacement-gat
 import type { CampaignStatus } from "@/features/campaigns/status";
 import { isUnresolvableInvoiceStatus } from "@/features/campaigns/waiting-on";
 import { isInvoiceRefundedOrCredited } from "@/features/payouts/eligibility";
+import { type Cents, sumCents } from "@/lib/money";
 import { willAutoRelease } from "./derive-row-action";
 import { isRowPayoutReleased } from "./row-status";
 import type { InvoiceSummary, SettlementRow } from "./types";
@@ -16,7 +17,7 @@ export type NextAction =
       kind: "release-payouts";
       payoutIds: string[];
       creatorNames: string[];
-      sumCents: number;
+      sumCents: Cents;
     }
   | {
       kind: "approve-deliverables";
@@ -120,7 +121,7 @@ export function deriveNextAction({
       kind: "release-payouts",
       payoutIds: eligibleRows.map((r) => r.payout.id),
       creatorNames: eligibleRows.map((r) => r.creatorName),
-      sumCents: eligibleRows.reduce((acc, r) => acc + r.amountCents, 0),
+      sumCents: sumCents(...eligibleRows.map((r) => r.amountCents)),
     };
   }
 

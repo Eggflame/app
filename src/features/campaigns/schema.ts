@@ -5,7 +5,7 @@ import {
   lineItemsSubtotalCents,
 } from "@/features/campaigns/invoice-totals";
 import { platformFeeCents } from "@/features/campaigns/platform-fee";
-import { MAX_AMOUNT_CENTS, toCents, toMajor } from "@/lib/money";
+import { MAX_AMOUNT_CENTS, sumCents, toCents, toMajor } from "@/lib/money";
 import { NAME_MAX_LENGTH, NAME_TOO_LONG_MESSAGE } from "@/lib/name-length";
 
 export const CAMPAIGN_STATUSES = [
@@ -61,7 +61,7 @@ export function amountLimitMessage(
   const { subtotalCents, feeCents } = amountsInCents(data);
   return (
     platformFeeLimitMessage(data) ??
-    chargedLimitMessage(subtotalCents + feeCents, brandVatTreatment)
+    chargedLimitMessage(sumCents(subtotalCents, feeCents), brandVatTreatment)
   );
 }
 

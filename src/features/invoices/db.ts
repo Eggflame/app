@@ -3,6 +3,7 @@ import {
   invoiceLineFromLineItem,
 } from "@/features/campaigns/invoice-totals";
 import { creatorVatSelect } from "@/features/self-billed-invoices/vat-treatment";
+import { asCents } from "@/lib/money";
 import { db } from "@/lib/prisma";
 
 export type EnrichedInvoice = {
@@ -255,7 +256,7 @@ export function toEnrichedInvoice(
 ): EnrichedInvoice {
   const totals = campaignInvoiceTotals({
     lines: invoice.campaign.lineItems.map(invoiceLineFromLineItem),
-    platformFeeAmount: invoice.campaign.platformFeeAmount,
+    platformFeeAmount: asCents(invoice.campaign.platformFeeAmount),
   });
   return {
     id: invoice.id,

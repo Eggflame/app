@@ -16,6 +16,7 @@ import {
 } from "@/features/payouts/eligibility";
 import { isDeterministicRefusal } from "@/features/payouts/transfer-refusal";
 import type { VatTreatment } from "@/features/self-billed-invoices/vat-treatment";
+import { asCents } from "@/lib/money";
 import { stripeIdempotencyKey } from "@/lib/stripe-idempotency";
 
 type InvoiceStatus = "draft" | "open" | "paid" | "void" | "uncollectible";
@@ -103,7 +104,7 @@ class App {
           transferId: null,
           refusals: 0,
           attempted: false,
-          paidCents: grossCents(line.amount, line.vat),
+          paidCents: grossCents(asCents(line.amount), line.vat),
           keys: [],
         },
     );
@@ -417,7 +418,7 @@ function assertInvariants(spec: Spec, app: App) {
   const { lines, feeCents } = app.scenario;
   const total = lines.reduce((sum, line) => sum + line.amount, 0) + feeCents;
   const creatorVat = lines.reduce(
-    (sum, line) => sum + vatCents(line.amount, line.vat),
+    (sum, line) => sum + vatCents(asCents(line.amount), line.vat),
     0,
   );
   const released = app.payouts

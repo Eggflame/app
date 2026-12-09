@@ -319,7 +319,7 @@ async function prepareTransfer(
     campaignId: payout.campaignId,
     brandCurrency,
     lineItemBrandAmountCents: grossCents(
-      payout.lineItem.amount,
+      asCents(payout.lineItem.amount),
       deriveVatTreatment(payout.lineItem.creator),
     ),
   });

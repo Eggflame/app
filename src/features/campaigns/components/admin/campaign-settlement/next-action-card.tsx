@@ -36,6 +36,7 @@ import {
 } from "@/features/payouts/eligibility";
 import { RetrySelfBilledInvoiceButton } from "@/features/self-billed-invoices/components/admin/retry-button";
 import { formatCurrency, formatDate } from "@/lib/format";
+import { type Cents, sumCents } from "@/lib/money";
 import { whenSucceeded } from "@/lib/when-succeeded";
 import { deriveNextAction } from "./derive-next-action";
 import { RailCard, type Tone, ToneEyebrow } from "./rail-card";
@@ -62,7 +63,7 @@ interface NextActionCardProps {
     details?: React.ReactNode;
   };
   /** Platform available balance in the invoice currency, or null when not read. */
-  availableBalanceCents: number | null;
+  availableBalanceCents: Cents | null;
   /** Dashboard URL for the platform balance, computed server-side. */
   stripeBalanceUrl: string;
   /** Voided invoices raised before the current one, newest first. */
@@ -154,7 +155,7 @@ type RenderContext = {
   currency: string;
   totalLabel: string;
   rows: SettlementRow[];
-  availableBalanceCents: number | null;
+  availableBalanceCents: Cents | null;
   stripeBalanceUrl: string;
 };
 
@@ -193,7 +194,7 @@ function renderContent(
   const paidCreators = new Set(released.map((r) => r.creatorOrganizationId))
     .size;
   const paidTo = `${formatCurrency(
-    released.reduce((sum, r) => sum + r.amountCents, 0),
+    sumCents(...released.map((r) => r.amountCents)),
     currency,
   )} paid to ${paidCreators} creator${paidCreators === 1 ? "" : "s"}`;
 

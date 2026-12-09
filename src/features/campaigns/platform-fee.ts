@@ -1,5 +1,11 @@
 import { lineItemsSubtotalCents } from "@/features/campaigns/invoice-totals";
-import { toCents, toMajor } from "@/lib/money";
+import {
+  type Cents,
+  roundedShareCents,
+  sumCents,
+  toCents,
+  toMajor,
+} from "@/lib/money";
 
 export const DEFAULT_PLATFORM_FEE_PERCENT = 25;
 
@@ -12,11 +18,12 @@ export function percentFromText(text: string): number | null {
 }
 
 export function platformFeeFromPercent(
-  subtotalCents: number,
+  subtotalCents: Cents,
   percent: number,
-): number {
+): Cents {
   // biome-ignore lint/plugin: percent to basis points, not a unit conversion
-  return Math.round((subtotalCents * Math.round(percent * 100)) / 10_000);
+  const basisPoints = Math.round(percent * 100);
+  return roundedShareCents(subtotalCents, basisPoints, 10_000);
 }
 
 export function platformFeeFieldsDisabled({
@@ -24,7 +31,7 @@ export function platformFeeFieldsDisabled({
   amountCents,
 }: {
   percent: number | null;
-  amountCents: number;
+  amountCents: Cents;
 }): { percent: boolean; amount: boolean } {
   return {
     percent: percent === null && amountCents > 0,
@@ -34,9 +41,9 @@ export function platformFeeFieldsDisabled({
 
 export function platformFeeAmountAfterPercentChange(
   percent: number | null,
-  amountCents: number,
-): number {
-  return percent === null ? 0 : amountCents;
+  amountCents: Cents,
+): Cents {
+  return percent === null ? sumCents() : amountCents;
 }
 
 export function platformFeeCents({
@@ -44,10 +51,10 @@ export function platformFeeCents({
   platformFeePercent,
   platformFeeAmount,
 }: {
-  subtotalCents: number;
+  subtotalCents: Cents;
   platformFeePercent: number | null | undefined;
-  platformFeeAmount: number;
-}): number {
+  platformFeeAmount: Cents;
+}): Cents {
   return typeof platformFeePercent === "number"
     ? platformFeeFromPercent(subtotalCents, platformFeePercent)
     : platformFeeAmount;
@@ -66,9 +73,9 @@ export function withPlatformFeeFromPercent<
   },
 >(
   data: T,
-  stored: { platformFeePercent: number | null; subtotalCents: number } = {
+  stored: { platformFeePercent: number | null; subtotalCents: Cents } = {
     platformFeePercent: null,
-    subtotalCents: 0,
+    subtotalCents: sumCents(),
   },
 ): T {
   const touchesFee =

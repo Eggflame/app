@@ -3,20 +3,26 @@ import {
   deriveVatTreatment,
   type VatTreatment,
 } from "@/features/self-billed-invoices/vat-treatment";
-import { MAX_AMOUNT_CENTS, toMajor } from "@/lib/money";
+import {
+  asCents,
+  type Cents,
+  MAX_AMOUNT_CENTS,
+  roundedShareCents,
+  sumCents,
+  toMajor,
+} from "@/lib/money";
 
 export const NL_VAT_RATE_PERCENT = 21;
 
 export const NL_VAT_INCLUSIVE_LABEL = `incl. ${NL_VAT_RATE_PERCENT}% VAT`;
 
-export function vatCents(netCents: number, treatment: VatTreatment): number {
-  if (treatment !== "nl_vat") return 0;
-  // biome-ignore lint/plugin: VAT percentage of a cents amount, not a unit conversion
-  return Math.round((netCents * NL_VAT_RATE_PERCENT) / 100);
+export function vatCents(netCents: Cents, treatment: VatTreatment): Cents {
+  if (treatment !== "nl_vat") return sumCents();
+  return roundedShareCents(netCents, NL_VAT_RATE_PERCENT, 100);
 }
 
-export function grossCents(netCents: number, treatment: VatTreatment): number {
-  return netCents + vatCents(netCents, treatment);
+export function grossCents(netCents: Cents, treatment: VatTreatment): Cents {
+  return sumCents(netCents, vatCents(netCents, treatment));
 }
 
 export function invoiceIncludesVat(invoice: {
@@ -26,14 +32,14 @@ export function invoiceIncludesVat(invoice: {
 }
 
 export type InvoiceLine = {
-  amountCents: number;
+  amountCents: Cents;
   vatTreatment: VatTreatment;
 };
 
 export type CampaignInvoiceTotals = {
-  subtotal: number;
-  platformFee: number;
-  total: number;
+  subtotal: Cents;
+  platformFee: Cents;
+  total: Cents;
 };
 
 export function invoiceLineFromLineItem(item: {
@@ -41,15 +47,13 @@ export function invoiceLineFromLineItem(item: {
   creator: { taxIdTypes: string[]; taxCountry: string | null } | null;
 }): InvoiceLine {
   return {
-    amountCents: item.amount,
+    amountCents: asCents(item.amount),
     vatTreatment: deriveVatTreatment(item.creator ?? {}),
   };
 }
 
-export function lineItemsSubtotalCents(
-  lines: { amountCents: number }[],
-): number {
-  return lines.reduce((sum, line) => sum + line.amountCents, 0);
+export function lineItemsSubtotalCents(lines: { amountCents: Cents }[]): Cents {
+  return sumCents(...lines.map((line) => line.amountCents));
 }
 
 export function campaignInvoiceTotals({
@@ -57,13 +61,13 @@ export function campaignInvoiceTotals({
   platformFeeAmount,
 }: {
   lines: InvoiceLine[];
-  platformFeeAmount: number;
+  platformFeeAmount: Cents;
 }): CampaignInvoiceTotals {
   const subtotal = lineItemsSubtotalCents(lines);
   return {
     subtotal,
     platformFee: platformFeeAmount,
-    total: subtotal + platformFeeAmount,
+    total: sumCents(subtotal, platformFeeAmount),
   };
 }
 
@@ -74,13 +78,13 @@ export function invoiceTotalLimitMessage(campaign: {
 }): string | null {
   const { total } = campaignInvoiceTotals({
     lines: campaign.lineItems.map(invoiceLineFromLineItem),
-    platformFeeAmount: campaign.platformFeeAmount,
+    platformFeeAmount: asCents(campaign.platformFeeAmount),
   });
   return chargedLimitMessage(total, deriveBrandVatTreatment(campaign.brand));
 }
 
 export function chargedLimitMessage(
-  netTotalCents: number,
+  netTotalCents: Cents,
   treatment: VatTreatment,
 ): string | null {
   return grossCents(netTotalCents, treatment) > MAX_AMOUNT_CENTS

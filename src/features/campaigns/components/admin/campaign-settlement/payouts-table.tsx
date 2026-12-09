@@ -12,6 +12,7 @@ import {
 import { useTabPanelActive } from "@/components/ui/animated-tabs";
 import { useDataTable } from "@/hooks/use-data-table";
 import { formatCurrency } from "@/lib/format";
+import { sumCents } from "@/lib/money";
 import type { ExtendedColumnSort } from "@/types/data-table";
 import { createPayoutColumns, releaseGate } from "./payouts-columns";
 import { useSettlementActions } from "./settlement-actions-provider";
@@ -60,7 +61,7 @@ export function PayoutsTable({
 
   const selected = table.getSelectedRowModel().rows.map((r) => r.original);
   const sumLabel = formatCurrency(
-    selected.reduce((acc, row) => acc + row.amountCents, 0),
+    sumCents(...selected.map((row) => row.amountCents)),
     currency,
   );
 

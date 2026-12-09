@@ -1,3 +1,4 @@
+import { asCents } from "@/lib/money";
 import type { InvoiceSummary, SettlementRow } from "./types";
 
 export function makeInvoice(
@@ -38,7 +39,7 @@ export function makeSettlementRow(
   return {
     lineItemId: "li_1",
     brief: "Post a reel",
-    amountCents: 10_000,
+    amountCents: asCents(10_000),
     vatTreatment: "none",
     estimatedCents: null,
     creatorOrganizationId: "org_cr_1",

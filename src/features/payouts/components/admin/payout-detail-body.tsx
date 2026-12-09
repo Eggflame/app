@@ -17,6 +17,7 @@ import { LinkTransferForm } from "@/features/payouts/components/admin/link-trans
 import type { getPayoutById } from "@/features/payouts/db";
 import { RetrySelfBilledInvoiceButton } from "@/features/self-billed-invoices/components/admin/retry-button";
 import { formatCurrency, formatDate, formatDateTime } from "@/lib/format";
+import { asCents, sumCents } from "@/lib/money";
 
 type Payout = NonNullable<Awaited<ReturnType<typeof getPayoutById>>>;
 
@@ -33,7 +34,7 @@ export function PayoutDetailBody({
   const line = payout.lineItem
     ? invoiceLineFromLineItem(payout.lineItem)
     : null;
-  const lineItemAmount = line?.amountCents ?? 0;
+  const lineItemAmount = line?.amountCents ?? sumCents();
   const lineItemVatTreatment = line?.vatTreatment ?? "none";
   const lineItemVat = vatCents(lineItemAmount, lineItemVatTreatment);
   const currency = payout.currency || payout.campaign.currency || "EUR";
@@ -45,7 +46,7 @@ export function PayoutDetailBody({
   const brandVatTreatment = deriveBrandVatTreatment(payout.campaign.brand);
   const { invoiceTotal: shownInvoiceTotal } = buildSettlementTotals(
     payout.campaign.lineItems.map(invoiceLineFromLineItem),
-    payout.campaign.platformFeeAmount,
+    asCents(payout.campaign.platformFeeAmount),
     invoice,
     brandVatTreatment,
   );

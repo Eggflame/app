@@ -35,6 +35,7 @@ import { snapshotPayoutCurrency } from "@/features/payouts/currency-snapshot";
 import { ensurePayoutRecords } from "@/features/payouts/db";
 import type { Invoice } from "@/generated/prisma/client";
 import { logger } from "@/lib/logger";
+import { asCents, type Cents } from "@/lib/money";
 import { stripeIdempotencyKey } from "@/lib/stripe-idempotency";
 
 type ActivatedCampaign = NonNullable<
@@ -172,7 +173,7 @@ async function checkInvoiceStillDraft(
 
 async function runClaimedActivation(
   campaign: CampaignWithRelations,
-  totalAmountCents: number,
+  totalAmountCents: Cents,
   opts: { dueDate: Date },
 ): Promise<ActivationResult> {
   const verification = await verifyCreators(campaign.lineItems);
@@ -246,7 +247,7 @@ export type CampaignWithRelations = NonNullable<
 export function checkPreconditions(
   campaign: CampaignWithRelations,
 ):
-  | { kind: "continue"; totalAmountCents: number; stripeCustomerId: string }
+  | { kind: "continue"; totalAmountCents: Cents; stripeCustomerId: string }
   | { kind: "failed"; reason: string } {
   const stripeCustomerId = campaign.brand.stripeCustomerId;
   if (!stripeCustomerId) {
@@ -263,7 +264,7 @@ export function checkPreconditions(
   }
   const totalAmountCents = campaignInvoiceTotals({
     lines: campaign.lineItems.map(invoiceLineFromLineItem),
-    platformFeeAmount: campaign.platformFeeAmount,
+    platformFeeAmount: asCents(campaign.platformFeeAmount),
   }).total;
   if (totalAmountCents <= 0) {
     return { kind: "failed", reason: "Total amount must be greater than 0" };

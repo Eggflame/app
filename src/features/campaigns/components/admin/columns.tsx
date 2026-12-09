@@ -23,6 +23,7 @@ import {
 import type { CampaignStatus } from "@/features/campaigns/status";
 import type { TableCreator } from "@/features/campaigns/table-creators";
 import type { WaitingOn } from "@/features/campaigns/waiting-on";
+import type { Cents } from "@/lib/money";
 import type { ColumnDef } from "@/lib/table-features";
 
 export type CampaignRow = {
@@ -35,7 +36,7 @@ export type CampaignRow = {
   waitingOn: WaitingOn;
   lastActivity: Date | null;
   createdAt: Date;
-  totalCents: number;
+  totalCents: Cents;
   currency: string;
   archived: boolean;
 };

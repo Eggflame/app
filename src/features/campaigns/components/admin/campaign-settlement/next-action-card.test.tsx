@@ -1,5 +1,6 @@
 import { renderToString } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
+import { asCents, type Cents } from "@/lib/money";
 import { basePayout, makeInvoice, makeSettlementRow } from "./fixtures";
 import { NextActionCard } from "./next-action-card";
 import type { InvoiceSummary, SettlementRow } from "./types";
@@ -28,7 +29,7 @@ const approved = (overrides: Partial<SettlementRow> = {}) =>
   });
 
 const released = (
-  amountCents: number,
+  amountCents: Cents,
   amountReversed: number | null,
   id: string,
 ) =>
@@ -109,14 +110,14 @@ describe("NextActionCard", () => {
 
   it('a fully reversed transfer is not counted in "paid to"', () => {
     const html = card(paid(), [
-      released(10_000, null, "a"),
-      released(20_000, 20_000, "b"),
+      released(asCents(10_000), null, "a"),
+      released(asCents(20_000), 20_000, "b"),
     ]);
     expect(html).toContain("€100.00 paid to 1 creator.");
   });
 
   it('a partly reversed transfer is counted once in "paid to" at its line amount', () => {
-    const row = released(20_000, 5_000, "a");
+    const row = released(asCents(20_000), 5_000, "a");
     const withVat = {
       ...row,
       payout: row.payout && { ...row.payout, transferAmount: 24_200 },
@@ -126,7 +127,7 @@ describe("NextActionCard", () => {
   });
 
   it("a campaign whose only transfer is fully reversed does not say Fully settled; it says the payout was reversed", () => {
-    const html = card(paid(), [released(20_000, 20_000, "a")]);
+    const html = card(paid(), [released(asCents(20_000), 20_000, "a")]);
     expect(html).not.toContain("Fully settled");
     expect(html).toContain("Payout reversed");
     expect(html).not.toContain("paid to");
@@ -134,8 +135,8 @@ describe("NextActionCard", () => {
 
   it('mixed rows: one released and one blocked payout is payouts-blocked, and "paid to" counts only the released one', () => {
     const html = card(paid({ amountCredited: 1_000 }), [
-      released(10_000, null, "a"),
-      approved({ amountCents: 20_000 }),
+      released(asCents(10_000), null, "a"),
+      approved({ amountCents: asCents(20_000) }),
     ]);
     expect(html).toContain("Payout blocked");
     expect(html).toContain("€100.00 paid to 1 creator.");
@@ -143,7 +144,7 @@ describe("NextActionCard", () => {
 
   it("all payouts released, then a refund: the settled card shows the refunded amount", () => {
     const html = card(paid({ amountRefunded: 500 }), [
-      released(10_000, null, "a"),
+      released(asCents(10_000), null, "a"),
     ]);
     expect(html).toContain("Fully settled");
     expect(html).toContain("€5.00 refunded");

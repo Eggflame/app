@@ -60,6 +60,7 @@ import { requireAdmin } from "@/lib/auth-helpers";
 import { formatDate } from "@/lib/format";
 import { getRatesForBase } from "@/lib/fx";
 import { getLocale, getTimeZone } from "@/lib/locale";
+import { asCents } from "@/lib/money";
 import { whenObjectId } from "@/lib/object-id";
 
 const loadCampaign = cache(whenObjectId(getAdminCampaignWithRelations));
@@ -172,7 +173,7 @@ export default async function CampaignDetailPage({
       buildSettlementRow({
         lineItemId: li.id,
         brief: li.description,
-        amountCents: li.amount,
+        amountCents: asCents(li.amount),
         vatTreatment: deriveVatTreatment(li.creator),
         campaignCurrency: campaign.currency,
         creatorOrganizationId: li.creator.organizationId,
@@ -193,7 +194,7 @@ export default async function CampaignDetailPage({
 
     const draftTotals = buildSettlementTotals(
       draftRows,
-      campaign.platformFeeAmount,
+      asCents(campaign.platformFeeAmount),
       null,
       brandVatTreatment,
     );
@@ -264,7 +265,7 @@ export default async function CampaignDetailPage({
       lineItemId: li.id,
       brief: li.description,
       createdAt: li.deliverable?.createdAt,
-      amountCents: li.amount,
+      amountCents: asCents(li.amount),
       vatTreatment: deriveVatTreatment(li.creator),
       campaignCurrency: campaign.currency,
       creatorOrganizationId: li.creator.organizationId,
@@ -303,7 +304,7 @@ export default async function CampaignDetailPage({
 
   const { subtotal, invoiceTotal } = buildSettlementTotals(
     rows,
-    campaign.platformFeeAmount,
+    asCents(campaign.platformFeeAmount),
     invoice,
     brandVatTreatment,
   );

@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { asCents } from "@/lib/money";
 import { buildSettlementRow } from "./build-settlement-row";
 
 afterEach(() => {
@@ -8,7 +9,7 @@ afterEach(() => {
 const baseInput = {
   lineItemId: "li_1",
   brief: "Post a reel",
-  amountCents: 10_000,
+  amountCents: asCents(10_000),
   vatTreatment: "none",
   campaignCurrency: "usd",
   creatorOrganizationId: "org_cr_1",
@@ -120,7 +121,7 @@ describe("buildSettlementRow", () => {
 
     const withRate = buildSettlementRow({
       ...baseInput,
-      amountCents: 10_000,
+      amountCents: asCents(10_000),
       campaignCurrency: "usd",
       creatorCurrency: "eur",
       fxRate: 0.9,

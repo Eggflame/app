@@ -74,7 +74,7 @@ export async function resolveBrandSideSettlement({
   const campaignData = await getCampaignLineItemsForInvoiceTotals(campaignId);
   const brandInvoiceTotal = campaignInvoiceTotals({
     lines: (campaignData?.lineItems ?? []).map(invoiceLineFromLineItem),
-    platformFeeAmount: campaignData?.platformFeeAmount ?? 0,
+    platformFeeAmount: asCents(campaignData?.platformFeeAmount ?? 0),
   }).total;
 
   if (brandInvoiceTotal <= 0) {

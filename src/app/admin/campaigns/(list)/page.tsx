@@ -12,6 +12,7 @@ import {
 } from "@/features/campaigns/table-creators";
 import { deriveWaitingOn } from "@/features/campaigns/waiting-on";
 import { requireAdmin } from "@/lib/auth-helpers";
+import { asCents, sumCents } from "@/lib/money";
 
 export const metadata: Metadata = { title: "Campaigns" };
 
@@ -46,9 +47,10 @@ export default async function CampaignsPage() {
       }),
       lastActivity: deriveCampaignLastActivity(campaign),
       createdAt: campaign.createdAt,
-      totalCents:
-        campaign.lineItems.reduce((sum, li) => sum + li.amount, 0) +
-        campaign.platformFeeAmount,
+      totalCents: sumCents(
+        ...campaign.lineItems.map((li) => asCents(li.amount)),
+        asCents(campaign.platformFeeAmount),
+      ),
       currency: campaign.currency,
       archived: campaign.archivedAt != null,
     };

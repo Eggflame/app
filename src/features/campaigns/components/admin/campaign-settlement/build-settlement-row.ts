@@ -13,13 +13,14 @@ import {
 } from "@/features/payouts/eligibility";
 import type { VatTreatment } from "@/features/self-billed-invoices/vat-treatment";
 import { estimateInCreatorCurrency } from "@/lib/fx-estimate";
+import type { Cents } from "@/lib/money";
 import type { SettlementRow } from "./types";
 
 export interface BuildSettlementRowInput {
   lineItemId: string;
   brief: string;
   createdAt?: Date;
-  amountCents: number;
+  amountCents: Cents;
   vatTreatment: VatTreatment;
   campaignCurrency: string;
   creatorOrganizationId: string;

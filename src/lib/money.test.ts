@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   asCents,
   MAX_AMOUNT_CENTS,
+  parseMajor,
+  roundedShareCents,
   splitCents,
   subtractCents,
   sumCents,
@@ -185,5 +187,24 @@ describe("splitCents", () => {
     expect(() =>
       splitCents(asCents(amount), asCents(part), asCents(whole)),
     ).toThrow(new RangeError("splitCents: amounts must not be negative"));
+  });
+});
+
+describe("roundedShareCents", () => {
+  it("multiplies before it divides, and rounds half up", () => {
+    expect(roundedShareCents(asCents(10), 3, 4)).toBe(8);
+    expect(roundedShareCents(asCents(1), 1, 3)).toBe(0);
+    expect(roundedShareCents(asCents(100), 2, 3)).toBe(67);
+    expect(roundedShareCents(asCents(50), 21, 100)).toBe(11);
+    expect(roundedShareCents(asCents(150), 1, 100)).toBe(2);
+  });
+});
+
+describe("parseMajor", () => {
+  it("reads typed text as major units, and empty text or a lone dot as 0", () => {
+    expect(parseMajor("12.5")).toBe(12.5);
+    expect(parseMajor("0.01")).toBe(0.01);
+    expect(parseMajor("")).toBe(0);
+    expect(parseMajor(".")).toBe(0);
   });
 });

@@ -19,6 +19,10 @@ export const toMajor = (
   cents: number & { readonly [majorBrand]?: never },
 ): Major => (cents / 100) as Major;
 
+/** Reads an amount a person typed, already checked to be digits and a dot. */
+export const parseMajor = (text: string): Major =>
+  (text === "" || text === "." ? 0 : Number(text)) as Major;
+
 /**
  * Marks an amount read from the database or from Stripe, which is already in
  * cents. Never use it on a computed or typed value: compute with the helpers
@@ -47,3 +51,13 @@ export const splitCents = (amount: Cents, part: Cents, whole: Cents): Cents => {
   }
   return Number((BigInt(amount) * BigInt(part)) / BigInt(whole)) as Cents;
 };
+
+/**
+ * `amount * part / whole`, rounded half up, for a percentage of an amount
+ * such as VAT or a fee. Use `splitCents` where a share must round down.
+ */
+export const roundedShareCents = (
+  amount: Cents,
+  part: number,
+  whole: number,
+): Cents => Math.round((amount * part) / whole) as Cents;

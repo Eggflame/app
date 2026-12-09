@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { asCents } from "@/lib/money";
 import {
   percentFromText,
   platformFeeAmountAfterPercentChange,
@@ -11,9 +12,9 @@ import type { UpdateCampaignInput } from "./schema";
 
 describe("platformFeeFromPercent", () => {
   it("rounds to the nearest cent", () => {
-    expect(platformFeeFromPercent(10_001, 25)).toBe(2_500);
-    expect(platformFeeFromPercent(10_002, 25)).toBe(2_501);
-    expect(platformFeeFromPercent(333, 12.5)).toBe(42);
+    expect(platformFeeFromPercent(asCents(10_001), 25)).toBe(2_500);
+    expect(platformFeeFromPercent(asCents(10_002), 25)).toBe(2_501);
+    expect(platformFeeFromPercent(asCents(333), 12.5)).toBe(42);
   });
 
   it.each([
@@ -25,13 +26,13 @@ describe("platformFeeFromPercent", () => {
   ])(
     "rounds the half-cent tie of %i at %s%% up to %i",
     (subtotal, percent, expected) => {
-      expect(platformFeeFromPercent(subtotal, percent)).toBe(expected);
+      expect(platformFeeFromPercent(asCents(subtotal), percent)).toBe(expected);
     },
   );
 
   it("returns 0 for an empty subtotal or a 0% fee", () => {
-    expect(platformFeeFromPercent(0, 25)).toBe(0);
-    expect(platformFeeFromPercent(50_000, 0)).toBe(0);
+    expect(platformFeeFromPercent(asCents(0), 25)).toBe(0);
+    expect(platformFeeFromPercent(asCents(50_000), 0)).toBe(0);
   });
 });
 
@@ -39,9 +40,9 @@ describe("platformFeeCents", () => {
   it("computes the fee from the percentage when one is set", () => {
     expect(
       platformFeeCents({
-        subtotalCents: 40_000,
+        subtotalCents: asCents(40_000),
         platformFeePercent: 25,
-        platformFeeAmount: 1,
+        platformFeeAmount: asCents(1),
       }),
     ).toBe(10_000);
   });
@@ -49,9 +50,9 @@ describe("platformFeeCents", () => {
   it("uses the fixed amount when the percentage is null", () => {
     expect(
       platformFeeCents({
-        subtotalCents: 40_000,
+        subtotalCents: asCents(40_000),
         platformFeePercent: null,
-        platformFeeAmount: 1_500,
+        platformFeeAmount: asCents(1_500),
       }),
     ).toBe(1_500);
   });
@@ -61,7 +62,7 @@ describe("withPlatformFeeFromPercent", () => {
   it("replaces the submitted amount with the percentage of the line items", () => {
     const result = withPlatformFeeFromPercent({
       platformFeePercent: 25,
-      platformFeeAmount: 999,
+      platformFeeAmount: asCents(999),
       lineItems: [{ amount: 100 }, { amount: 50.5 }],
     });
     expect(result.platformFeeAmount).toBe(37.63);
@@ -70,7 +71,7 @@ describe("withPlatformFeeFromPercent", () => {
   it("uses the fallback subtotal when no line items are submitted", () => {
     const result = withPlatformFeeFromPercent(
       { platformFeePercent: 10, platformFeeAmount: 0 },
-      { platformFeePercent: null, subtotalCents: 20_000 },
+      { platformFeePercent: null, subtotalCents: asCents(20_000) },
     );
     expect(result.platformFeeAmount).toBe(20);
   });
@@ -78,7 +79,7 @@ describe("withPlatformFeeFromPercent", () => {
   it("uses the stored percentage when the request leaves it out", () => {
     const result = withPlatformFeeFromPercent<UpdateCampaignInput>(
       { lineItems: [{ creatorId: "crt_1", amount: 400 }] },
-      { platformFeePercent: 25, subtotalCents: 10_000 },
+      { platformFeePercent: 25, subtotalCents: asCents(10_000) },
     );
     expect(result.platformFeeAmount).toBe(100);
     expect(result).not.toHaveProperty("platformFeePercent");
@@ -93,7 +94,7 @@ describe("withPlatformFeeFromPercent", () => {
     expect(
       withPlatformFeeFromPercent(data, {
         platformFeePercent: 25,
-        subtotalCents: 10_000,
+        subtotalCents: asCents(10_000),
       }),
     ).toBe(data);
   });
@@ -103,7 +104,7 @@ describe("withPlatformFeeFromPercent", () => {
     expect(
       withPlatformFeeFromPercent(data, {
         platformFeePercent: 25,
-        subtotalCents: 10_000,
+        subtotalCents: asCents(10_000),
       }),
     ).toBe(data);
   });
@@ -144,7 +145,7 @@ describe("platformFeeFieldsDisabled", () => {
     expect(
       platformFeeFieldsDisabled({
         percent: 25,
-        amountCents: 10_000,
+        amountCents: asCents(10_000),
       }),
     ).toEqual({ percent: false, amount: true });
   });
@@ -153,7 +154,7 @@ describe("platformFeeFieldsDisabled", () => {
     expect(
       platformFeeFieldsDisabled({
         percent: 0,
-        amountCents: 0,
+        amountCents: asCents(0),
       }),
     ).toEqual({ percent: false, amount: true });
   });
@@ -162,7 +163,7 @@ describe("platformFeeFieldsDisabled", () => {
     expect(
       platformFeeFieldsDisabled({
         percent: null,
-        amountCents: 4_000,
+        amountCents: asCents(4_000),
       }),
     ).toEqual({ percent: true, amount: false });
   });
@@ -171,7 +172,7 @@ describe("platformFeeFieldsDisabled", () => {
     expect(
       platformFeeFieldsDisabled({
         percent: null,
-        amountCents: 0,
+        amountCents: asCents(0),
       }),
     ).toEqual({ percent: false, amount: false });
   });
@@ -179,6 +180,6 @@ describe("platformFeeFieldsDisabled", () => {
 
 describe("platformFeeAmountAfterPercentChange", () => {
   it("empties the amount when the percentage is cleared", () => {
-    expect(platformFeeAmountAfterPercentChange(null, 5_000)).toBe(0);
+    expect(platformFeeAmountAfterPercentChange(null, asCents(5_000))).toBe(0);
   });
 });

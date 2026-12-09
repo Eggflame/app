@@ -12,7 +12,7 @@ import {
   InputGroupAddon,
   InputGroupInput,
 } from "@/components/ui/input-group";
-import { MAX_AMOUNT_CENTS, toCents } from "@/lib/money";
+import { MAX_AMOUNT_CENTS, type Major, parseMajor, toCents } from "@/lib/money";
 import { cn } from "@/lib/utils";
 
 const MONEY_TEXT = /^\d*\.?\d{0,2}$/;
@@ -34,8 +34,8 @@ function groupThousands(raw: string) {
 }
 
 interface MoneyInputProps {
-  value: number;
-  onChange: (value: number) => void;
+  value: Major;
+  onChange: (value: Major) => void;
   onBlur?: () => void;
   name?: string;
   ref?: React.Ref<HTMLInputElement>;
@@ -78,7 +78,7 @@ export function MoneyInput({
           if (cents > MAX_AMOUNT_CENTS && cents > toCents(Number(raw) || 0))
             return;
           setRaw(next);
-          onChange(next === "" || next === "." ? 0 : Number(next));
+          onChange(parseMajor(next));
         }}
         onFocus={() => setFocused(true)}
         onBlur={() => {

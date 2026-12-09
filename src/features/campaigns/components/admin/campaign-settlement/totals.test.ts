@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { asCents } from "@/lib/money";
 import { makeInvoice } from "./fixtures";
 import { buildSettlementTotals } from "./totals";
 
@@ -6,8 +7,8 @@ describe("buildSettlementTotals", () => {
   it("adds the platform fee to the subtotal when there is no invoice", () => {
     expect(
       buildSettlementTotals(
-        [{ amountCents: 10_000, vatTreatment: "none" }],
-        1_500,
+        [{ amountCents: asCents(10_000), vatTreatment: "none" }],
+        asCents(1_500),
         null,
         "none",
       ),
@@ -17,8 +18,8 @@ describe("buildSettlementTotals", () => {
   it("prefers Stripe's amount_due once it is positive", () => {
     expect(
       buildSettlementTotals(
-        [{ amountCents: 10_000, vatTreatment: "none" }],
-        1_500,
+        [{ amountCents: asCents(10_000), vatTreatment: "none" }],
+        asCents(1_500),
         makeInvoice({ stripeInvoiceAmountDue: 99_999 }),
         "none",
       ),
@@ -28,8 +29,8 @@ describe("buildSettlementTotals", () => {
   it("falls back to subtotal + fee when amount_due is 0 (unfinalized draft)", () => {
     expect(
       buildSettlementTotals(
-        [{ amountCents: 10_000, vatTreatment: "none" }],
-        1_500,
+        [{ amountCents: asCents(10_000), vatTreatment: "none" }],
+        asCents(1_500),
         makeInvoice({ stripeInvoiceAmountDue: 0 }),
         "none",
       ),
@@ -39,8 +40,8 @@ describe("buildSettlementTotals", () => {
   it("falls back to subtotal + fee when amount_due is null", () => {
     expect(
       buildSettlementTotals(
-        [{ amountCents: 10_000, vatTreatment: "none" }],
-        1_500,
+        [{ amountCents: asCents(10_000), vatTreatment: "none" }],
+        asCents(1_500),
         makeInvoice({ stripeInvoiceAmountDue: null }),
         "none",
       ),
@@ -50,8 +51,8 @@ describe("buildSettlementTotals", () => {
   it("falls back to subtotal + fee for a negative amount_due", () => {
     expect(
       buildSettlementTotals(
-        [{ amountCents: 10_000, vatTreatment: "none" }],
-        0,
+        [{ amountCents: asCents(10_000), vatTreatment: "none" }],
+        asCents(0),
         makeInvoice({ stripeInvoiceAmountDue: -500 }),
         "none",
       ),
@@ -61,11 +62,11 @@ describe("buildSettlementTotals", () => {
   it("keeps the subtotal independent of the invoice amount", () => {
     const totals = buildSettlementTotals(
       [
-        { amountCents: 1, vatTreatment: "none" },
-        { amountCents: 2, vatTreatment: "none" },
-        { amountCents: 3, vatTreatment: "none" },
+        { amountCents: asCents(1), vatTreatment: "none" },
+        { amountCents: asCents(2), vatTreatment: "none" },
+        { amountCents: asCents(3), vatTreatment: "none" },
       ],
-      0,
+      asCents(0),
       makeInvoice({ stripeInvoiceAmountDue: 50_000 }),
       "none",
     );
@@ -76,8 +77,8 @@ describe("buildSettlementTotals", () => {
   it("adds 21% brand VAT to the fallback total for a Dutch brand", () => {
     expect(
       buildSettlementTotals(
-        [{ amountCents: 10_000, vatTreatment: "none" }],
-        1_500,
+        [{ amountCents: asCents(10_000), vatTreatment: "none" }],
+        asCents(1_500),
         null,
         "nl_vat",
       ),

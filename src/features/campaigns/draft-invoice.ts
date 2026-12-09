@@ -28,6 +28,7 @@ import {
   syncStripeDraftInvoice,
 } from "@/features/invoices/stripe";
 import type { Invoice } from "@/generated/prisma/client";
+import { asCents } from "@/lib/money";
 import { ensureNlVatTaxRate } from "@/lib/nl-vat-tax-rate";
 
 /** Wraps a Stripe failure encountered while saving a draft invoice, so callers can tell it apart from a DB error. */
@@ -58,7 +59,7 @@ export async function buildStripeInvoiceSpec(
 ): Promise<StripeDraftInvoiceSpec> {
   const total = campaignInvoiceTotals({
     lines: campaign.lineItems.map(invoiceLineFromLineItem),
-    platformFeeAmount: campaign.platformFeeAmount,
+    platformFeeAmount: asCents(campaign.platformFeeAmount),
   }).total;
   const vatTreatment = deriveBrandVatTreatment(campaign.brand);
   const taxRateId =

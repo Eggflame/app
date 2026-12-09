@@ -60,7 +60,7 @@ import {
 } from "@/features/invoices/stripe";
 import { countPayoutsByCampaignId } from "@/features/payouts/db";
 import { logger } from "@/lib/logger";
-import { toCents } from "@/lib/money";
+import { asCents, toCents } from "@/lib/money";
 import { ActionError, adminActionClient } from "@/lib/safe-action";
 import { stripeIdempotencyKey } from "@/lib/stripe-idempotency";
 
@@ -352,7 +352,9 @@ export const adminUpdateCampaignAction = adminActionClient
     const data = withPlatformFeeFromPercent(parsedInput.data, {
       platformFeePercent: existing.platformFeePercent,
       subtotalCents: lineItemsSubtotalCents(
-        existing.lineItems.map((item) => ({ amountCents: item.amount })),
+        existing.lineItems.map((item) => ({
+          amountCents: asCents(item.amount),
+        })),
       ),
     });
 

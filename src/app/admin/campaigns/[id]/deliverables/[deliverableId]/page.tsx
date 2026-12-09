@@ -22,6 +22,7 @@ import { requireAdmin } from "@/lib/auth-helpers";
 import { formatCurrency } from "@/lib/format";
 import { getRatesForBase } from "@/lib/fx";
 import { getLocale } from "@/lib/locale";
+import { asCents } from "@/lib/money";
 import { whenObjectId } from "@/lib/object-id";
 
 const loadDeliverable = cache(whenObjectId(getAdminDeliverableDetail));
@@ -108,7 +109,7 @@ export default async function AdminDeliverableDetailPage({
     lineItemId: lineItem.id,
     brief: title,
     createdAt: deliverable.createdAt,
-    amountCents: lineItem.amount,
+    amountCents: asCents(lineItem.amount),
     vatTreatment: deriveVatTreatment(creator),
     campaignCurrency: campaign.currency,
     creatorOrganizationId: creator.organizationId,

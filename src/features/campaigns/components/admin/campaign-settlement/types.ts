@@ -4,6 +4,7 @@ import type { DeliverableStatus } from "@/features/deliverables/status";
 import type { TrackedLinkSummary } from "@/features/deliverables/tracked-link";
 import type { DeliverableClicks } from "@/features/deliverables/tracked-link-clicks";
 import type { VatTreatment } from "@/features/self-billed-invoices/vat-treatment";
+import type { Cents } from "@/lib/money";
 
 export type InvoiceSummary = {
   id: string;
@@ -27,7 +28,7 @@ export type SettlementRow = {
   /** Deliverable brief (falls back to the line item description pre-activation). */
   brief: string;
   createdAt?: Date;
-  amountCents: number;
+  amountCents: Cents;
   vatTreatment: VatTreatment;
   /** Estimate in creator currency; null when same currency or rate unavailable. */
   estimatedCents: number | null;
