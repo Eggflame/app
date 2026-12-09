@@ -55,7 +55,7 @@ Walk each layer. For each one, note what you fixed and what you filed.
 3. **Tests.** Does the weight sit on integration and end-to-end tests
    (`write-tests` skill)? Which unit tests only check which functions were
    called (`prune-tests` skill)? Which surviving mutants on the money paths
-   in the latest weekly mutation report have no issue yet?
+   in the latest weekly mutation report (`mutation.yaml`) have no issue yet?
 4. **Runtime.** Which money or access invariant has no check in the
    running app, such as a guard that refuses the bad state or the
    devserver health check? Does the reconciler

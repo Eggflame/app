@@ -3,6 +3,7 @@ import { reconcileCampaign } from "@/features/campaigns/reconcile";
 import { emitAdminEvent } from "@/features/notifications/admin";
 import { formatCurrency } from "@/lib/format";
 import { logger } from "@/lib/logger";
+import { asCents } from "@/lib/money";
 import { stripe } from "@/lib/stripe";
 import {
   getCampaignIdsWithAvailableFunds,
@@ -103,8 +104,8 @@ export async function handleTransferReversed(transferId: string) {
   }
 
   const transfer = await stripe.transfers.retrieve(transferId);
-  const previous = payout.transferAmountReversed ?? 0;
-  const current = transfer.amount_reversed;
+  const previous = asCents(payout.transferAmountReversed ?? 0);
+  const current = asCents(transfer.amount_reversed);
   if (payout.transferAmountReversed === current) return;
 
   await updatePayoutTransferReversal(payout.id, {

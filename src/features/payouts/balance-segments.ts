@@ -3,6 +3,7 @@ import {
   settlementCurrencyFor,
 } from "@/features/payouts/settlement-currency";
 import { formatCurrency } from "@/lib/format";
+import { type Major, toMajor } from "@/lib/money";
 
 export type CurrencySegments = {
   currency: string;
@@ -49,7 +50,7 @@ export function computeCurrencySegments({
 export type BalanceSegment = {
   amountLabel: string;
   /** Major units of the row's currency, what the chart stacks. */
-  amount: number;
+  amount: Major;
 };
 
 export type BalanceRow = {
@@ -194,8 +195,7 @@ function toBalanceRow(
 ): BalanceRow {
   const segment = (cents: number): BalanceSegment => ({
     amountLabel: formatCurrency(cents, segments.currency),
-    // biome-ignore lint/plugin: existing case, see #884
-    amount: cents / 100,
+    amount: toMajor(cents),
   });
 
   return {

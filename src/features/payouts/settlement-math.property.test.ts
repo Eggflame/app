@@ -1,5 +1,6 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
+import { asCents } from "@/lib/money";
 import { netReceivedCents, proportionalSplit } from "./settlement-math";
 
 const lineAmounts = fc.array(fc.integer({ min: 1, max: 5_000_000 }), {
@@ -29,9 +30,9 @@ describe("converted-currency settlement split", () => {
           const gross = net + tax;
           const received = Math.round(gross * rate);
           const netReceived = netReceivedCents({
-            receivedCents: received,
-            invoiceTotalCents: gross,
-            invoiceTotalExcludingTaxCents: net,
+            receivedCents: asCents(received),
+            invoiceTotalCents: asCents(gross),
+            invoiceTotalExcludingTaxCents: asCents(net),
           });
           const shares = lines.map((line) =>
             proportionalSplit({

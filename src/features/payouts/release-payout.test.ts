@@ -1,5 +1,6 @@
 import type Stripe from "stripe";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { asCents } from "@/lib/money";
 
 vi.mock("@/features/self-billed-invoices/issue-for-payout", () => ({
   issueForPayout: vi.fn(),
@@ -136,7 +137,7 @@ function happyPathSetup() {
     created: 0,
   } as unknown as Stripe.Transfer as never);
   resolve(readCreatorSettlement, {
-    creatorAmountCents: 49_500,
+    creatorAmountCents: asCents(49_500),
     creatorCurrency: "eur",
   });
   resolve(getPlatform, {
@@ -438,7 +439,7 @@ describe("releasePayout", () => {
         message: "Insufficient funds in your platform account",
         statusCode: 400,
       });
-      vi.mocked(getStripeAvailableBalance).mockResolvedValue(20_000);
+      vi.mocked(getStripeAvailableBalance).mockResolvedValue(asCents(20_000));
 
       const result = await releasePayout({
         payoutId: "po_1",
@@ -790,7 +791,7 @@ describe("releasePayout", () => {
       requestId: "req_xyz",
       statusCode: 400,
     });
-    vi.mocked(getStripeAvailableBalance).mockResolvedValue(20_000);
+    vi.mocked(getStripeAvailableBalance).mockResolvedValue(asCents(20_000));
 
     const result = await releasePayout({ payoutId: "po_1" });
 
@@ -820,7 +821,7 @@ describe("releasePayout", () => {
 
     beforeEach(() => {
       happyPathSetup();
-      vi.mocked(getStripeAvailableBalance).mockResolvedValue(20_000);
+      vi.mocked(getStripeAvailableBalance).mockResolvedValue(asCents(20_000));
     });
 
     it("uses the bare payout key for the first attempt and records nothing on success", async () => {
@@ -1250,7 +1251,9 @@ describe("releasePayout", () => {
 
     it("keeps source_transaction and the bare key when the payout fits in the charge", async () => {
       resolve(getPayoutForRelease, buildPayout());
-      vi.mocked(getReleasedTransferTotalCents).mockResolvedValue(50_000);
+      vi.mocked(getReleasedTransferTotalCents).mockResolvedValue(
+        asCents(50_000),
+      );
 
       await releasePayout({ payoutId: "po_1" });
 
@@ -1272,7 +1275,9 @@ describe("releasePayout", () => {
 
     it("sends the last payout without source_transaction when it would exceed the charge", async () => {
       resolve(getPayoutForRelease, buildPayout());
-      vi.mocked(getReleasedTransferTotalCents).mockResolvedValue(50_001);
+      vi.mocked(getReleasedTransferTotalCents).mockResolvedValue(
+        asCents(50_001),
+      );
 
       const result = await releasePayout({ payoutId: "po_1" });
 
@@ -1290,7 +1295,9 @@ describe("releasePayout", () => {
 
     it("advances the key on a source-amount refusal and retries without source_transaction", async () => {
       resolve(getPayoutForRelease, buildPayout());
-      vi.mocked(getReleasedTransferTotalCents).mockResolvedValue(50_000);
+      vi.mocked(getReleasedTransferTotalCents).mockResolvedValue(
+        asCents(50_000),
+      );
       vi.mocked(createStripeTransfer).mockRejectedValueOnce(
         sourceAmountRefusal,
       );
@@ -1304,7 +1311,9 @@ describe("releasePayout", () => {
       );
 
       resolve(getPayoutForRelease, buildPayout({ transferRefusals: 1 }));
-      vi.mocked(getReleasedTransferTotalCents).mockResolvedValue(60_000);
+      vi.mocked(getReleasedTransferTotalCents).mockResolvedValue(
+        asCents(60_000),
+      );
       vi.mocked(createStripeTransfer).mockClear();
 
       const retried = await releasePayout({ payoutId: "po_1" });

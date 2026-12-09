@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { asCents } from "@/lib/money";
 
 vi.mock("@/lib/prisma");
 
@@ -572,11 +573,14 @@ describe("recordPayoutTransferRefusal", () => {
 
 describe("claimPayoutTransfer", () => {
   const transferFields = {
-    stripeTransferAmount: 50_000,
+    stripeTransferAmount: asCents(50_000),
     stripeTransferCurrency: "eur",
     stripeTransferCreatedAt: TRANSFERRED_AT,
   };
-  const fxFields = { creatorCurrency: "eur", creatorCurrencyAmount: 50_000 };
+  const fxFields = {
+    creatorCurrency: "eur",
+    creatorCurrencyAmount: asCents(50_000),
+  };
   const claim = () =>
     claimPayoutTransfer("po_1", "tr_1", transferFields, fxFields);
 

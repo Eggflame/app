@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { EnrichedPayout } from "@/features/payouts/db";
 import { formatCurrency } from "@/lib/format";
+import { asCents } from "@/lib/money";
 import { buildCampaignActivity, voidedInvoicesForActivity } from "./activity";
 import { makeInvoice } from "./fixtures";
 
@@ -59,7 +60,7 @@ function makePayout(overrides: Partial<EnrichedPayout> = {}): EnrichedPayout {
     transfer: {
       id: "tr_1",
       amountReversed: null,
-      amount: 10_000,
+      amount: asCents(10_000),
       currency: "eur",
       created: TRANSFER_AT,
     },

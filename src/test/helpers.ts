@@ -10,14 +10,16 @@ type DeepPartial<T> = T extends (...args: never[]) => unknown
     ? T
     : T extends string
       ? string
-      : T extends Array<infer U>
-        ? Array<DeepPartial<U>>
-        : T extends object
-          ? { [K in keyof T]?: DeepPartial<T[K]> | null } & Record<
-              string,
-              unknown
-            >
-          : T;
+      : T extends number
+        ? T
+        : T extends Array<infer U>
+          ? Array<DeepPartial<U>>
+          : T extends object
+            ? { [K in keyof T]?: DeepPartial<T[K]> | null } & Record<
+                string,
+                unknown
+              >
+            : T;
 
 type AsyncFn = (...args: never[]) => Promise<unknown>;
 

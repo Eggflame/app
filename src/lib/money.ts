@@ -18,3 +18,32 @@ export const toCents = (
 export const toMajor = (
   cents: number & { readonly [majorBrand]?: never },
 ): Major => (cents / 100) as Major;
+
+/**
+ * Marks an amount read from the database or from Stripe, which is already in
+ * cents. Never use it on a computed or typed value: compute with the helpers
+ * below, and convert a typed value with `toCents`.
+ */
+export function asCents(stored: number): Cents;
+export function asCents(stored: number | null): Cents | null;
+export function asCents(stored: number | null): Cents | null {
+  return stored as Cents | null;
+}
+
+export const sumCents = (...amounts: Cents[]): Cents =>
+  amounts.reduce((sum, amount) => sum + amount, 0) as Cents;
+
+export const subtractCents = (from: Cents, amount: Cents): Cents =>
+  (from - amount) as Cents;
+
+/**
+ * `amount * part / whole`, rounded down, without float error. Refuses a
+ * negative amount or part and a whole of 0 or less, where BigInt division
+ * would round toward zero instead.
+ */
+export const splitCents = (amount: Cents, part: Cents, whole: Cents): Cents => {
+  if (amount < 0 || part < 0 || whole <= 0) {
+    throw new RangeError("splitCents: amounts must not be negative");
+  }
+  return Number((BigInt(amount) * BigInt(part)) / BigInt(whole)) as Cents;
+};

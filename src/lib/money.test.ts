@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { MAX_AMOUNT_CENTS, toCents, toMajor } from "./money";
+import {
+  asCents,
+  MAX_AMOUNT_CENTS,
+  splitCents,
+  subtractCents,
+  sumCents,
+  toCents,
+  toMajor,
+} from "./money";
 
 describe("toCents", () => {
   it("converts whole and simple decimal major units", () => {
@@ -123,5 +131,59 @@ describe("amount limit", () => {
     expect(MAX_AMOUNT_CENTS).toBe(99_999_999);
     expect(toMajor(MAX_AMOUNT_CENTS)).toBe(999_999.99);
     expect(toCents(toMajor(MAX_AMOUNT_CENTS))).toBe(MAX_AMOUNT_CENTS);
+  });
+});
+
+describe("asCents", () => {
+  it("keeps the stored value as it is", () => {
+    expect(asCents(12_345)).toBe(12_345);
+    expect(Object.is(asCents(-0), -0)).toBe(true);
+    expect(asCents(0.5)).toBe(0.5);
+    expect(asCents(null)).toBeNull();
+  });
+});
+
+describe("sumCents", () => {
+  it("adds every amount, and is 0 for none", () => {
+    expect(sumCents()).toBe(0);
+    expect(sumCents(asCents(250))).toBe(250);
+    expect(sumCents(asCents(250), asCents(1_000), asCents(-50))).toBe(1_200);
+  });
+});
+
+describe("subtractCents", () => {
+  it("takes the second amount from the first", () => {
+    expect(subtractCents(asCents(1_000), asCents(250))).toBe(750);
+    expect(subtractCents(asCents(250), asCents(1_000))).toBe(-750);
+  });
+});
+
+describe("splitCents", () => {
+  it("multiplies before it divides, and rounds down", () => {
+    expect(splitCents(asCents(10), asCents(3), asCents(4))).toBe(7);
+    expect(splitCents(asCents(1), asCents(1), asCents(3))).toBe(0);
+    expect(splitCents(asCents(100), asCents(2), asCents(3))).toBe(66);
+  });
+
+  it("stays exact past the float limit", () => {
+    expect(
+      splitCents(asCents(9_007_199_254_740_991), asCents(3), asCents(3)),
+    ).toBe(9_007_199_254_740_991);
+  });
+
+  it("accepts 0 for the amount and the part", () => {
+    expect(splitCents(asCents(0), asCents(5), asCents(7))).toBe(0);
+    expect(splitCents(asCents(5), asCents(0), asCents(7))).toBe(0);
+  });
+
+  it.each([
+    [-1, 1, 3],
+    [1, -1, 3],
+    [1, 1, 0],
+    [1, 1, -3],
+  ])("refuses splitCents(%i, %i, %i)", (amount, part, whole) => {
+    expect(() =>
+      splitCents(asCents(amount), asCents(part), asCents(whole)),
+    ).toThrow(new RangeError("splitCents: amounts must not be negative"));
   });
 });

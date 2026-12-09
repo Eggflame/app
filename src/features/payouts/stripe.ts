@@ -1,5 +1,6 @@
 import type Stripe from "stripe";
 import { logger } from "@/lib/logger";
+import { asCents, type Cents, sumCents } from "@/lib/money";
 import { stripe } from "@/lib/stripe";
 
 export async function createStripeTransfer({
@@ -111,24 +112,24 @@ export async function tagTransferWithPayout({
 /** Platform available balance for one currency, in cents (0 on failure). */
 export async function getStripeAvailableBalance(
   currency: string,
-): Promise<number> {
+): Promise<Cents> {
   try {
     const balance = await stripe.balance.retrieve();
     const entry = balance.available.find(
       (b) => b.currency === currency.toLowerCase(),
     );
-    return entry?.amount ?? 0;
+    return asCents(entry?.amount ?? 0);
   } catch (error) {
     logger.warn({ error, currency }, "Failed to read Stripe balance");
-    return 0;
+    return sumCents();
   }
 }
 
 export type StripeBalanceSummary = {
   /** Available cents per currency (uppercase ISO 4217 code). */
-  available: Record<string, number>;
+  available: Record<string, Cents>;
   /** Pending (not yet settled) cents per currency. */
-  pending: Record<string, number>;
+  pending: Record<string, Cents>;
 };
 
 /** The whole platform balance, every currency Stripe holds, in one call. Null on failure. */
@@ -147,11 +148,14 @@ export async function getStripeBalanceSummary(): Promise<StripeBalanceSummary | 
 
 function toCurrencyRecord(
   amounts: { amount: number; currency: string }[],
-): Record<string, number> {
-  const record: Record<string, number> = {};
+): Record<string, Cents> {
+  const record: Record<string, Cents> = {};
   for (const entry of amounts) {
     const currency = entry.currency.toUpperCase();
-    record[currency] = (record[currency] ?? 0) + entry.amount;
+    record[currency] = sumCents(
+      record[currency] ?? sumCents(),
+      asCents(entry.amount),
+    );
   }
   return record;
 }
@@ -197,7 +201,7 @@ export async function getStripeChargeWithBalanceTransaction(
 
 export function extractStripeTransferFields(transfer: Stripe.Transfer) {
   return {
-    stripeTransferAmount: transfer.amount,
+    stripeTransferAmount: asCents(transfer.amount),
     stripeTransferCurrency: transfer.currency,
     stripeTransferCreatedAt: new Date(transfer.created * 1000),
   };

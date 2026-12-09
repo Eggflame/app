@@ -3,6 +3,7 @@ import {
   netReceivedCents,
   proportionalSplit,
 } from "@/features/payouts/settlement-math";
+import { asCents } from "@/lib/money";
 import { contractMetadata, stripe, track } from "./helpers/context";
 import { createCustomer } from "./helpers/customer";
 import {
@@ -58,9 +59,11 @@ describe("converted currency settlement split", () => {
     }
 
     const receivedNet = netReceivedCents({
-      receivedCents: balanceTransaction.amount,
-      invoiceTotalCents: paid.total,
-      invoiceTotalExcludingTaxCents: paid.total_excluding_tax ?? paid.total,
+      receivedCents: asCents(balanceTransaction.amount),
+      invoiceTotalCents: asCents(paid.total),
+      invoiceTotalExcludingTaxCents: asCents(
+        paid.total_excluding_tax ?? paid.total,
+      ),
     });
     const creatorTotal = proportionalSplit({
       receivedCents: receivedNet,

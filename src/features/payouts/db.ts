@@ -8,6 +8,7 @@ import {
   isVatTreatment,
   type VatTreatment,
 } from "@/features/self-billed-invoices/vat-treatment";
+import { asCents, type Cents } from "@/lib/money";
 import { db } from "@/lib/prisma";
 
 export type EnrichedPayout = {
@@ -21,13 +22,13 @@ export type EnrichedPayout = {
   lineItem: {
     id: string;
     description: string;
-    amount: number;
+    amount: Cents;
     deliverable: { status: string } | null;
   } | null;
   transfer: {
     id: string;
-    amount: number;
-    amountReversed: number | null;
+    amount: Cents;
+    amountReversed: Cents | null;
     currency: string;
     created: Date;
   } | null;
@@ -550,7 +551,7 @@ export async function getPayoutWithCampaignByTransferId(
 
 export async function updatePayoutTransferReversal(
   id: string,
-  data: { transferAmountReversed: number; transferReversedAt: Date | null },
+  data: { transferAmountReversed: Cents; transferReversedAt: Date | null },
 ) {
   return await db.payout.update({ where: { id }, data });
 }
@@ -559,13 +560,13 @@ export async function updatePayoutTransfer(
   payoutId: string,
   stripeTransferId: string,
   transferFields?: {
-    stripeTransferAmount: number;
+    stripeTransferAmount: Cents;
     stripeTransferCurrency: string;
     stripeTransferCreatedAt: Date;
   },
   fxFields?: {
     creatorCurrency?: string | null;
-    creatorCurrencyAmount?: number | null;
+    creatorCurrencyAmount?: Cents | null;
   },
 ): Promise<boolean> {
   try {
@@ -596,7 +597,7 @@ export async function getReleasedTransferTotalCents({
   campaignId: string;
   currency: string;
   excludePayoutId: string;
-}): Promise<number> {
+}): Promise<Cents> {
   const result = await db.payout.aggregate({
     where: {
       campaignId,
@@ -606,7 +607,7 @@ export async function getReleasedTransferTotalCents({
     },
     _sum: { stripeTransferAmount: true },
   });
-  return result._sum.stripeTransferAmount ?? 0;
+  return asCents(result._sum.stripeTransferAmount ?? 0);
 }
 
 export async function recordPayoutTransferAttempt(
@@ -648,13 +649,13 @@ export async function claimPayoutTransfer(
   payoutId: string,
   stripeTransferId: string,
   transferFields: {
-    stripeTransferAmount: number;
+    stripeTransferAmount: Cents;
     stripeTransferCurrency: string;
     stripeTransferCreatedAt: Date;
   },
   fxFields: {
     creatorCurrency: string | null;
-    creatorCurrencyAmount: number | null;
+    creatorCurrencyAmount: Cents | null;
   },
   vatTreatmentOverride?: VatTreatment,
 ): Promise<boolean> {
@@ -728,7 +729,7 @@ export async function setPayoutSelfBillingStatus(
 export async function updatePayoutStripeFields(
   id: string,
   data: {
-    stripeTransferAmount?: number | null;
+    stripeTransferAmount?: Cents | null;
     stripeTransferCurrency?: string | null;
     stripeTransferCreatedAt?: Date | null;
   },
@@ -771,7 +772,7 @@ export function toEnrichedPayout(
       ? {
           id: payout.lineItem.id,
           description: payout.lineItem.description,
-          amount: payout.lineItem.amount,
+          amount: asCents(payout.lineItem.amount),
           deliverable: payout.lineItem.deliverable ?? null,
         }
       : null,
@@ -779,8 +780,8 @@ export function toEnrichedPayout(
       payout.stripeTransferId && payout.stripeTransferAmount != null
         ? {
             id: payout.stripeTransferId,
-            amount: payout.stripeTransferAmount,
-            amountReversed: payout.transferAmountReversed,
+            amount: asCents(payout.stripeTransferAmount),
+            amountReversed: asCents(payout.transferAmountReversed),
             currency: payout.stripeTransferCurrency ?? payout.currency,
             created: payout.stripeTransferCreatedAt ?? payout.createdAt,
           }

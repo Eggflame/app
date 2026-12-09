@@ -11,7 +11,15 @@ import {
 } from "@/features/payouts/settlement-math";
 import type { VatTreatment } from "@/features/self-billed-invoices/vat-treatment";
 import { estimateInCreatorCurrency } from "@/lib/fx-estimate";
-import { MAX_AMOUNT_CENTS, toCents, toMajor } from "@/lib/money";
+import {
+  asCents,
+  MAX_AMOUNT_CENTS,
+  splitCents,
+  subtractCents,
+  sumCents,
+  toCents,
+  toMajor,
+} from "@/lib/money";
 
 const RUNS = { numRuns: 200 };
 
@@ -45,6 +53,22 @@ it("the migration changes no runtime value", () => {
       expect(Object.is(toCents(value), Math.round(value * 100))).toBe(true);
       expect(Object.is(toMajor(value), value / 100)).toBe(true);
     }),
+    RUNS,
+  );
+  fc.assert(
+    fc.property(
+      cents,
+      cents,
+      cents.filter((n) => n > 0),
+      (a, b, whole) => {
+        expect(asCents(a)).toBe(a);
+        expect(sumCents(asCents(a), asCents(b))).toBe(a + b);
+        expect(subtractCents(asCents(a), asCents(b))).toBe(a - b);
+        expect(splitCents(asCents(a), asCents(b), asCents(whole))).toBe(
+          Number((BigInt(a) * BigInt(b)) / BigInt(whole)),
+        );
+      },
+    ),
     RUNS,
   );
 });
@@ -183,9 +207,9 @@ describe("settlement split", () => {
     fc.assert(
       fc.property(settlement, ({ lineAmounts, net, gross, received }) => {
         const netReceived = netReceivedCents({
-          receivedCents: received,
-          invoiceTotalCents: gross,
-          invoiceTotalExcludingTaxCents: net,
+          receivedCents: asCents(received),
+          invoiceTotalCents: asCents(gross),
+          invoiceTotalExcludingTaxCents: asCents(net),
         });
         const shares = lineAmounts.map((line) =>
           proportionalSplit({
