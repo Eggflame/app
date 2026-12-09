@@ -21,6 +21,8 @@ const asKind = (kind: "brand" | "creator") => {
     brand: kind === "brand" ? { id: "brand_1" } : null,
     creator: kind === "creator" ? { id: "creator_1" } : null,
   });
+  resolve(db.brand.findUnique, kind === "brand" ? { id: "brand_1" } : null);
+  resolve(db.campaignLineItem.findMany, []);
 };
 
 const campaignRow = (id: string) => ({
@@ -72,6 +74,7 @@ describe("GET /campaigns", () => {
         where: {
           brand: { organizationId: "org_1" },
           status: { in: ["active", "completed", "cancelled"] },
+          AND: [{ brandId: { in: ["brand_1"] } }],
         },
         orderBy: { id: "desc" },
         take: 26,
@@ -118,6 +121,13 @@ describe("GET /campaigns", () => {
 
   it("scopes a creator key to campaigns where it has a deliverable", async () => {
     asKind("creator");
+    resolve(db.creator.findUnique, {
+      campaignLineItems: [
+        { id: "li_1", campaignId: "c1" },
+        { id: "li_2", campaignId: "c1" },
+        { id: "li_3", campaignId: "c2" },
+      ],
+    });
     resolve(db.campaign.findMany, [campaignRow("c1")]);
 
     const response = await list();
@@ -139,6 +149,7 @@ describe("GET /campaigns", () => {
             },
           },
           status: { in: ["active", "completed"] },
+          AND: [{ id: { in: ["c1", "c2"] } }],
         },
       }),
     );
@@ -242,6 +253,7 @@ describe("GET /campaigns/{id}", () => {
   it("reads only the creator's own deliverables for a creator key", async () => {
     asKind("creator");
     resolve(db.campaign.findFirst, campaignRow(id));
+    resolve(db.campaignLineItem.findMany, [{ id: "li_1" }]);
     resolve(db.deliverable.findMany, []);
 
     const response = await get();
@@ -265,6 +277,7 @@ describe("GET /campaigns/{id}", () => {
     expect(db.deliverable.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: {
+          lineItemId: { in: ["li_1"] },
           lineItem: { creator: { organizationId: "org_1" }, campaignId: id },
         },
       }),

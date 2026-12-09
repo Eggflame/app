@@ -95,6 +95,7 @@ beforeEach(() => {
     completedAt: null,
     brand: { id: "b1", organization: { name: "Brand" } },
   });
+  resolve(db.campaignLineItem.findMany, []);
   resolve(db.deliverable.findMany, []);
   resolve(db.deliverable.findFirst, null);
   resolve(db.invoice.findMany, []);

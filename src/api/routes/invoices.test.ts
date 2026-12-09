@@ -50,6 +50,7 @@ describe("GET /invoices", () => {
 
   it("lists the brand's non-draft invoices with Stripe amounts", async () => {
     asKind("brand");
+    resolve(db.brand.findUnique, { id: "brand_1" });
     resolve(db.invoice.findMany, [invoiceRow("i1")]);
 
     const response = await list();
@@ -80,6 +81,7 @@ describe("GET /invoices", () => {
       expect.objectContaining({
         where: {
           brand: { organizationId: "org_1" },
+          brandId: { in: ["brand_1"] },
           stripeInvoiceStatus: { notIn: ["draft"], not: null },
         },
         orderBy: { id: "desc" },

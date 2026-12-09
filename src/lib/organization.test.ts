@@ -16,11 +16,13 @@ describe("getBrandForMember", () => {
 
     await getBrandForMember("usr_1", "org_brand");
 
+    expect(db.member.findMany).not.toHaveBeenCalled();
     expect(db.brand.findFirst).toHaveBeenCalledWith({
       where: {
-        organization: { members: { some: { userId: "usr_1" } } },
         organizationId: "org_brand",
+        organization: { members: { some: { userId: "usr_1" } } },
       },
+      orderBy: { id: "asc" },
       select: {
         id: true,
         organizationId: true,
@@ -36,15 +38,25 @@ describe("getBrandForMember", () => {
     });
   });
 
-  it("omits organizationId filter when activeOrganizationId is absent", async () => {
+  it("narrows to the user's organizations when activeOrganizationId is absent", async () => {
+    resolve(db.member.findMany, [
+      { organizationId: "org_a" },
+      { organizationId: "org_b" },
+    ]);
     resolve(db.brand.findFirst, null);
 
     await getBrandForMember("usr_1", null);
 
+    expect(db.member.findMany).toHaveBeenCalledWith({
+      where: { userId: "usr_1" },
+      select: { organizationId: true },
+    });
     expect(db.brand.findFirst).toHaveBeenCalledWith({
       where: {
+        organizationId: { in: ["org_a", "org_b"] },
         organization: { members: { some: { userId: "usr_1" } } },
       },
+      orderBy: { id: "asc" },
       select: expect.any(Object),
     });
   });

@@ -62,6 +62,62 @@ const payoutScopes = {
   (organizationId: string) => Prisma.PayoutWhereInput | null
 >;
 
+const brandIdsOf = async (organizationId: string) => {
+  const brand = await db.brand.findUnique({
+    where: { organizationId },
+    select: { id: true },
+  });
+  return brand ? [brand.id] : [];
+};
+
+const creatorLineItemsOf = async (organizationId: string) => {
+  const creator = await db.creator.findUnique({
+    where: { organizationId },
+    select: { campaignLineItems: { select: { id: true, campaignId: true } } },
+  });
+  return creator?.campaignLineItems ?? [];
+};
+
+const campaignKeys = {
+  brand: async (organizationId) => ({
+    brandId: { in: await brandIdsOf(organizationId) },
+  }),
+  creator: async (organizationId) => ({
+    id: {
+      in: [
+        ...new Set(
+          (await creatorLineItemsOf(organizationId)).map((l) => l.campaignId),
+        ),
+      ],
+    },
+  }),
+} satisfies Record<
+  OrganizationKind,
+  (organizationId: string) => Promise<Prisma.CampaignWhereInput>
+>;
+
+const invoiceKeys = {
+  brand: async (organizationId) => ({
+    brandId: { in: await brandIdsOf(organizationId) },
+  }),
+  creator: async () => ({}),
+} satisfies Record<
+  OrganizationKind,
+  (organizationId: string) => Promise<Prisma.InvoiceWhereInput>
+>;
+
+const payoutKeys = {
+  brand: async () => ({}),
+  creator: async (organizationId) => ({
+    lineItemId: {
+      in: (await creatorLineItemsOf(organizationId)).map((l) => l.id),
+    },
+  }),
+} satisfies Record<
+  OrganizationKind,
+  (organizationId: string) => Promise<Prisma.PayoutWhereInput>
+>;
+
 const CREATOR_VISIBLE_CAMPAIGN_STATUSES = ["active", "completed"] as const;
 
 const visibleStatuses = {
@@ -173,6 +229,7 @@ export const listCampaigns = async ({
   const rows = await db.campaign.findMany({
     where: {
       ...visibleCampaigns(scope, kind),
+      AND: [await campaignKeys[kind](organizationId)],
       ...(cursor ? { id: { lt: cursor } } : {}),
     },
     orderBy: { id: "desc" },
@@ -211,9 +268,17 @@ export const findCampaign = async ({
 
   if (!campaign) return null;
 
+  // biome-ignore lint/plugin/no-unbounded-find-many: line items of one campaign
+  const lineItems = await db.campaignLineItem.findMany({
+    where: { campaignId: id },
+    select: { id: true },
+  });
   // biome-ignore lint/plugin/no-unbounded-find-many: deliverables of one campaign
   const deliverables = await db.deliverable.findMany({
-    where: { lineItem: { ...lineItemScope, campaignId: id } },
+    where: {
+      lineItemId: { in: lineItems.map((l) => l.id) },
+      lineItem: { ...lineItemScope, campaignId: id },
+    },
     orderBy: { id: "asc" },
     select: deliverableSelect,
   });
@@ -299,6 +364,7 @@ export const listInvoices = async ({
   const rows = await db.invoice.findMany({
     where: {
       ...scope,
+      ...(await invoiceKeys[kind](organizationId)),
       stripeInvoiceStatus: { notIn: ["draft"], not: null },
       ...(cursor ? { id: { lt: cursor } } : {}),
     },
@@ -368,6 +434,7 @@ export const listPayouts = async ({
   const rows = await db.payout.findMany({
     where: {
       ...scope,
+      ...(await payoutKeys[kind](organizationId)),
       ...(cursor ? { id: { lt: cursor } } : {}),
     },
     orderBy: { id: "desc" },

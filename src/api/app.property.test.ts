@@ -242,6 +242,9 @@ function twoOrganizations() {
 
   vi.mocked(db.campaign.findMany).mockImplementation(many("campaign"));
   vi.mocked(db.campaign.findFirst).mockImplementation(first("campaign"));
+  vi.mocked(db.campaignLineItem.findMany).mockImplementation(
+    (async () => []) as never,
+  );
   vi.mocked(db.deliverable.findMany).mockImplementation(many("deliverable"));
   vi.mocked(db.deliverable.findFirst).mockImplementation(first("deliverable"));
   vi.mocked(db.invoice.findMany).mockImplementation(many("invoice"));

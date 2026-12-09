@@ -82,9 +82,18 @@ export const getCreatorWorkItems = async (creatorId: string) => {
 };
 
 export const getReleasedPayouts = async (creatorId: string) => {
+  // biome-ignore lint/plugin/no-unbounded-find-many: line items of one creator
+  const lineItems = await db.campaignLineItem.findMany({
+    where: { creatorId },
+    select: { id: true },
+  });
   // biome-ignore lint/plugin/no-unbounded-find-many: #891 pages this list
   return await db.payout.findMany({
-    where: { lineItem: { is: { creatorId } }, stripeTransferId: { not: null } },
+    where: {
+      lineItemId: { in: lineItems.map((item) => item.id) },
+      lineItem: { is: { creatorId } },
+      stripeTransferId: { not: null },
+    },
     select: {
       id: true,
       createdAt: true,

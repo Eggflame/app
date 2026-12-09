@@ -58,6 +58,12 @@ describe("GET /payouts", () => {
 
   it("lists the creator's payouts with Stripe transfer values", async () => {
     asKind("creator");
+    resolve(db.creator.findUnique, {
+      campaignLineItems: [
+        { id: "li_1", campaignId: "c1" },
+        { id: "li_2", campaignId: "c1" },
+      ],
+    });
     resolve(db.payout.findMany, [releasedRow("p2"), pendingRow("p1")]);
 
     const response = await list();
@@ -95,7 +101,10 @@ describe("GET /payouts", () => {
     });
     expect(db.payout.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { lineItem: { creator: { organizationId: "org_1" } } },
+        where: {
+          lineItem: { creator: { organizationId: "org_1" } },
+          lineItemId: { in: ["li_1", "li_2"] },
+        },
         orderBy: { id: "desc" },
         take: 26,
       }),

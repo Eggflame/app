@@ -7,11 +7,21 @@ const BRAND_VISIBLE_INVOICE_STATUSES = [
   "uncollectible",
 ] as const;
 
+const brandScope = async (organizationId: string) => {
+  const brand = await db.brand.findUnique({
+    where: { organizationId },
+    select: { id: true },
+  });
+  return brand ? { brandId: brand.id, brand: { organizationId } } : null;
+};
+
 export const getBrandActiveCampaignNav = async (organizationId: string) => {
+  const scope = await brandScope(organizationId);
+  if (!scope) return [];
   // biome-ignore lint/plugin/no-unbounded-find-many: active campaigns of one brand
   return await db.campaign.findMany({
     where: {
-      brand: { organizationId },
+      ...scope,
       status: "active",
     },
     select: {
@@ -23,19 +33,23 @@ export const getBrandActiveCampaignNav = async (organizationId: string) => {
 };
 
 export const getBrandUnpaidInvoiceCount = async (organizationId: string) => {
+  const scope = await brandScope(organizationId);
+  if (!scope) return 0;
   return await db.invoice.count({
     where: {
-      brand: { organizationId },
+      ...scope,
       stripeInvoiceStatus: "open",
     },
   });
 };
 
 export const getBrandUnpaidInvoices = async (organizationId: string) => {
+  const scope = await brandScope(organizationId);
+  if (!scope) return [];
   // biome-ignore lint/plugin/no-unbounded-find-many: open invoices of one brand
   return await db.invoice.findMany({
     where: {
-      brand: { organizationId },
+      ...scope,
       stripeInvoiceStatus: "open",
     },
     select: {
@@ -59,10 +73,12 @@ export const getBrandUnpaidInvoices = async (organizationId: string) => {
 export const getBrandActiveCampaignsForHome = async (
   organizationId: string,
 ) => {
+  const scope = await brandScope(organizationId);
+  if (!scope) return [];
   // biome-ignore lint/plugin/no-unbounded-find-many: active campaigns of one brand
   return await db.campaign.findMany({
     where: {
-      brand: { organizationId },
+      ...scope,
       status: "active",
     },
     select: {
@@ -132,8 +148,18 @@ export const getBrandDailyClicksForLinks = async (
 };
 
 export const getBrandLatestPosts = async (organizationId: string, take = 5) => {
+  const scope = await brandScope(organizationId);
+  if (!scope) return [];
+  // biome-ignore lint/plugin/no-unbounded-find-many: visible campaigns of one brand
+  const campaigns = await db.campaign.findMany({
+    where: { ...scope, status: { in: [...BRAND_VISIBLE_CAMPAIGN_STATUSES] } },
+    select: { lineItems: { select: { id: true } } },
+  });
   return await db.deliverable.findMany({
     where: {
+      lineItemId: {
+        in: campaigns.flatMap((c) => c.lineItems.map((item) => item.id)),
+      },
       publishedUrl: { not: null },
       lineItem: {
         campaign: {
@@ -161,10 +187,12 @@ export const getBrandLatestPosts = async (organizationId: string, take = 5) => {
 };
 
 export const getBrandInvoices = async (organizationId: string) => {
+  const scope = await brandScope(organizationId);
+  if (!scope) return [];
   // biome-ignore lint/plugin/no-unbounded-find-many: #891 pages this list
   return await db.invoice.findMany({
     where: {
-      brand: { organizationId },
+      ...scope,
       stripeInvoiceStatus: { in: [...BRAND_VISIBLE_INVOICE_STATUSES] },
     },
     select: {
