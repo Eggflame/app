@@ -149,6 +149,7 @@ describe("workflows", () => {
     expect(prJobs.map(({ label }) => label)).toContain(
       "devserver.yaml preview",
     );
+    expect(prJobs.map(({ label }) => label)).toContain("preview.yaml deploy");
     expect(prJobs.map(({ label }) => label)).toContain(
       "preview-cleanup.yaml sweep",
     );
@@ -163,6 +164,9 @@ describe("workflows", () => {
     expect(preview?.workflow.jobs.deploy.if).toContain(label);
     expect(preview?.workflow.jobs.deploy.if).toContain(
       "github.event.label.name == 'preview'",
+    );
+    expect(preview?.workflow.jobs.deploy.if).toContain(
+      "github.event.pull_request.state == 'open'",
     );
   });
 
