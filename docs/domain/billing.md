@@ -78,6 +78,10 @@ A draft has `auto_advance` off, on create and on every sync. With it on, Stripe 
 
 Activation runs the routine once more, then finalizes and sends the existing draft: same Stripe invoice id, no new invoice created. The local `Invoice` row moves `draft` to `open` in place. Due date is set from the brand's payment terms right before finalizing, since terms should count from when the brand is actually billed. Brands pay on the Stripe-hosted invoice page (`invoice.hosted_invoice_url`). The brand app links to it with a Pay invoice button on each open invoice. Payment never runs inside the app.
 
+## Amount units
+
+Every amount is stored and sent to Stripe in integer cents, typed `Cents`. A person types and reads major units, typed `Major`. `toCents` and `toMajor` in `src/lib/money.ts` are the crossing, and neither takes a value already in its own unit. The amount limit (`MAX_AMOUNT_CENTS`) is compared in cents before any Stripe call. The types change no runtime value. Until #914 is done, a plain number is still accepted where cents are expected.
+
 ## Settlement math
 
 The platform balance holds funds in whatever settlement currencies Stripe supports for the account (today EUR and USD). When the brand invoice currency matches a held settlement currency, funds settle without conversion and the creator Transfer is created in that **same currency** - no platform-side FX hop. For an unmatched currency (e.g. GBP), Stripe converts to EUR on the platform balance and the Transfer is created in EUR; the realised conversion is read back from the platform-side `BalanceTransaction`, never recomputed locally.

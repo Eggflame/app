@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { adminBulkReleasePayoutsAction } from "@/features/payouts/actions/admin-bulk-release-payouts";
 import { adminReleaseSinglePayoutAction } from "@/features/payouts/actions/admin-release-single-payout";
+import { MAX_AMOUNT_CENTS } from "@/lib/money";
 import { STRIPE_ROUTES } from "../../fakes";
 import { prisma } from "../../helpers/db";
+import { seedPayoutScenario } from "../../helpers/seed";
 import { fake } from "../stripe";
 import {
   activeCampaign,
@@ -495,6 +497,26 @@ describe("invariant: money is stored as integer cents", () => {
     ).toEqual({
       stripeTransferAmount: INTEGER_BSON_TYPE,
       creatorCurrencyAmount: INTEGER_BSON_TYPE,
+    });
+  });
+});
+
+describe("invariant: the amount limit is checked in cents", () => {
+  it("the amount limit is checked in cents", async () => {
+    const scenario = await seedPayoutScenario(fake.client, {
+      invoiceStatus: "paid",
+      deliverableApproved: true,
+      amountCents: MAX_AMOUNT_CENTS + 1,
+    });
+    fake.services.clearTraffic();
+
+    const result = await release(scenario.payoutId);
+
+    expect(result.serverError).toBe("Payout amount can be at most 999,999.99");
+    expect(transferRequests()).toEqual([]);
+    expect(await payout(scenario.payoutId)).toMatchObject({
+      stripeTransferId: null,
+      transferAttemptedAt: null,
     });
   });
 });
