@@ -159,6 +159,7 @@ function exceedsSource(
   store: StripeStore,
   sourceTransaction: string | undefined,
   amount: number,
+  currency: string,
 ): string | null {
   const charge = sourceTransaction
     ? store.charges.get(sourceTransaction)
@@ -168,16 +169,28 @@ function exceedsSource(
   }
   const settled = store.balanceTransactions.get(charge.balance_transaction);
   const cap = settled ?? charge;
-  const earlier = [...store.transfers.values()]
-    .filter((transfer) => transfer.source_transaction === sourceTransaction)
-    .reduce((sum, transfer) => sum + transfer.amount, 0);
+  if (cap.currency !== currency.toLowerCase()) {
+    return `The currency of source_transaction's balance transaction (${cap.currency}) must be the same as the transfer currency (${currency.toLowerCase()})`;
+  }
+  const tied = [...store.transfers.values()].filter(
+    (transfer) => transfer.source_transaction === sourceTransaction,
+  );
+  const earlier = tied.reduce(
+    (sum, transfer) => sum + transfer.amount - transfer.amount_reversed,
+    0,
+  );
   if (earlier + amount <= cap.amount) {
     return null;
   }
   const refusal = `Transfers using this transaction as a source must not exceed the source amount of ${formatAmount(cap.amount, cap.currency)}.`;
-  return earlier > 0
-    ? `${refusal} (There is already a transfer using this source, amounting to ${formatAmount(earlier, cap.currency)}.)`
-    : refusal;
+  if (tied.length === 0) {
+    return refusal;
+  }
+  const already =
+    tied.length === 1
+      ? "There is already a transfer"
+      : `There are already ${tied.length} transfers`;
+  return `${refusal} (${already} using this source, amounting to ${formatAmount(earlier, cap.currency)}.)`;
 }
 
 export interface TransferSeed {
@@ -281,6 +294,7 @@ export function transferRoutes(store: StripeStore): TransferRoutes {
           store,
           asString(request.input.source_transaction),
           amount,
+          currency,
         );
         if (refusal) {
           return invalidRequest(refusal);

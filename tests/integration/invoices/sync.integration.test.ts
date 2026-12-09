@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { syncInvoiceFromStripeQuietly } from "@/features/invoices/sync";
+import {
+  syncInvoiceFromStripe,
+  syncInvoiceFromStripeQuietly,
+} from "@/features/invoices/sync";
 import { STRIPE_ROUTES } from "../../fakes";
 import { activeCampaign } from "../payouts/scenario";
 import { fake } from "../stripe";
@@ -29,6 +32,17 @@ describe("refreshing a brand invoice when its page loads", () => {
     const synced = await syncInvoiceFromStripeQuietly(scenario.stripeInvoiceId);
 
     expect(synced).toBeNull();
+    expect(await invoiceRow(scenario.stripeInvoiceId)).toEqual(before);
+  });
+
+  it("fails with a plain message, not Stripe's, when a strict sync cannot read Stripe", async () => {
+    const scenario = await activeCampaign({ lineAmounts: [30_000] });
+    const before = await invoiceRow(scenario.stripeInvoiceId);
+    await fake.client.failNext(STRIPE_ROUTES.getInvoice, { status: 400 });
+
+    await expect(
+      syncInvoiceFromStripe(scenario.stripeInvoiceId),
+    ).rejects.toThrow(/^Failed to retrieve invoice from Stripe$/);
     expect(await invoiceRow(scenario.stripeInvoiceId)).toEqual(before);
   });
 

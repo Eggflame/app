@@ -5,6 +5,8 @@ import { FakeStripeClient } from "../client";
 import type { FakeServices } from "../fake-services";
 import { CURRENCY, type StripeBackend } from "./scenarios";
 
+const FAKE_RATE = 0.9;
+
 /** The scenarios' Stripe when it is the fake: seeds go through its control plane. */
 export function fakeBackend(services: FakeServices): StripeBackend {
   const stripe = new Stripe("sk_test_sandbox", {
@@ -31,6 +33,22 @@ export function fakeBackend(services: FakeServices): StripeBackend {
       const { chargeId } = await control.payInvoice(invoice);
       return chargeId;
     },
+    async convertedCharge(amount) {
+      const customer = await control.seedCustomer();
+      const invoice = await control.seedInvoice({
+        customer,
+        amountCents: amount,
+        currency: "gbp",
+      });
+      const { chargeId } = await control.payInvoice(invoice, {
+        settledAmountCents: Math.round(amount * FAKE_RATE),
+        settledCurrency: CURRENCY,
+        exchangeRate: FAKE_RATE,
+      });
+      return chargeId;
+    },
+    reverseTransfer: (transfer, amount) =>
+      control.reverseTransfer(transfer, amount),
     async topUp() {},
     trackInvoice() {},
     key: (label) => `differential-${label}-${randomBytes(6).toString("hex")}`,
