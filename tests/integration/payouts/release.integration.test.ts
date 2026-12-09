@@ -277,8 +277,13 @@ describe("invariant: a Stripe failure leaves the database unchanged", () => {
   it("moves the key one step when two releases are refused on the same key", async () => {
     const scenario = await releasablePayout();
     await fake.client.setBalance([{ amount: 20_000, currency: "eur" }]);
+    const held = fake.services.holdNext(STRIPE_ROUTES.createTransfer);
 
-    await Promise.all([release(scenario.payoutId), release(scenario.payoutId)]);
+    const first = release(scenario.payoutId);
+    await held.arrived;
+    await release(scenario.payoutId);
+    held.release();
+    await first;
 
     expect(transferRequests().map((r) => r.idempotencyKey)).toEqual([
       `payout-${scenario.payoutId}`,
