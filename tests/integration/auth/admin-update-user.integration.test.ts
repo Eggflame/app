@@ -1,3 +1,4 @@
+import { ObjectId } from "mongodb";
 import { describe, expect, it } from "vitest";
 import { adminUpdateUserAction } from "@/features/auth/actions/admin-update-user";
 import { auth } from "@/lib/auth";
@@ -182,6 +183,17 @@ describe("adminUpdateUserAction", () => {
     const other = await invitedCreator();
     await requestPasswordReset(creator.email);
     await requestPasswordReset(other.email);
+    const now = new Date();
+    await prisma.verification.create({
+      data: {
+        id: new ObjectId().toHexString(),
+        identifier: "email-verification:token",
+        value: creator.userId,
+        expiresAt: new Date(now.getTime() + 60_000),
+        createdAt: now,
+        updatedAt: now,
+      },
+    });
 
     await adminUpdateUserAction({
       userId: creator.userId,
@@ -191,6 +203,9 @@ describe("adminUpdateUserAction", () => {
 
     expect(await resetLinks(creator.userId)).toBe(0);
     expect(await resetLinks(other.userId)).toBe(1);
+    expect(
+      await prisma.verification.count({ where: { value: creator.userId } }),
+    ).toBe(1);
   });
 
   it("sends a new invitation to a user without a password", async () => {
