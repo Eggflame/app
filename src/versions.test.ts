@@ -44,7 +44,7 @@ describe("version pairs", () => {
 });
 
 const FETCHES_PACKAGE =
-  /\b(?:npx|pnpx|bunx|pnpm dlx|yarn dlx|npm (?:i|install) (?:-g|--global))(?:\s+-[-\w]+)*\s+((?:\$\{\{[^}]*\}\}|[^\s$])+)/g;
+  /\b(?:npx|pnpx|bunx|pnpm dlx|yarn dlx|(?:npm (?:i|install)|pnpm add) (?:-g|--global))(?:\s+-[-\w]+)*\s+((?:\$\{\{[^}]*\}\}|[^\s$`'\"])+)/g;
 const EXACT_SPEC = /^(?:@[\w.-]+\/)?[\w.-]+@(?:\d+\.\d+\.\d+|\$\{\{[^}]+\}\})$/;
 const THIS_FILE = "src/versions.test.ts";
 
@@ -71,10 +71,10 @@ describe("release-age rule", () => {
   it("finds a package fetched without an exact version", () => {
     expect(
       unpinnedFetches(
-        "pnpm dlx a@latest x\nnpx -y b@12 y\nnpx c\nnpm install -g d@1.2.3\nnpx --yes e@$" +
+        "pnpm dlx a@latest x\nnpx -y b@12 y\nnpx c\npnpm add -g f@next\n`npx g@1.2.3`\nnpm install -g d@1.2.3\nnpx --yes e@$" +
           "{{ steps.v.outputs.version }}",
       ),
-    ).toEqual(["a@latest", "b@12", "c"]);
+    ).toEqual(["a@latest", "b@12", "c", "f@next"]);
   });
 
   it("fetches every CLI at an exact version", () => {
