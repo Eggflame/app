@@ -36,4 +36,32 @@ describe("a member of two creator organizations", () => {
       "Second Renamed",
     );
   });
+
+  it("is refused once removed from the organization that is still active in the session", async () => {
+    const first = await signedInCreator();
+    const second = await seedCreator();
+    await prisma.member.create({
+      data: {
+        organizationId: second.organizationId,
+        userId: first.member.userId,
+        role: "owner",
+        createdAt: new Date(),
+      },
+    });
+    await switchActiveOrganization(second.organizationId);
+    await prisma.member.deleteMany({
+      where: {
+        organizationId: second.organizationId,
+        userId: first.member.userId,
+      },
+    });
+    const secondName = await organizationName(second.organizationId);
+    const firstName = await organizationName(first.organizationId);
+
+    const result = await updateCreatorNameAction({ name: "Hijacked" });
+
+    expect(result).toEqual({ serverError: "Unauthorized" });
+    expect(await organizationName(second.organizationId)).toBe(secondName);
+    expect(await organizationName(first.organizationId)).toBe(firstName);
+  });
 });

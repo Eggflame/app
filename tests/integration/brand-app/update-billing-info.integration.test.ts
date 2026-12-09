@@ -295,6 +295,33 @@ describe("brandUpdateBillingInfoAction", () => {
       ).toEqual([`/v1/customers/${second.customerId}`]);
     });
 
+    it("refuses a member removed from the brand that is still active in the session", async () => {
+      const first = await germanBrand();
+      const second = await germanBrand();
+      const member = await signInAsMember(first.organizationId);
+      await prisma.member.create({
+        data: {
+          organizationId: second.organizationId,
+          userId: member.userId,
+          role: "owner",
+          createdAt: new Date(),
+        },
+      });
+      await switchActiveOrganization(second.organizationId);
+      await prisma.member.deleteMany({
+        where: { organizationId: second.organizationId, userId: member.userId },
+      });
+      const firstBefore = await brandOf(first.organizationId);
+      const secondBefore = await brandOf(second.organizationId);
+
+      const result = await brandUpdateBillingInfoAction(INPUT);
+
+      expect(result).toEqual({ serverError: "Unauthorized" });
+      expect(fake.services.requests()).toEqual([]);
+      expect(await brandOf(first.organizationId)).toEqual(firstBefore);
+      expect(await brandOf(second.organizationId)).toEqual(secondBefore);
+    });
+
     it.each([
       ["a signed-out visitor", () => setActor({ signedIn: false })],
       ["an admin", () => setActor({ role: "admin" })],

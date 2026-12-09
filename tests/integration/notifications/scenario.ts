@@ -1,6 +1,6 @@
 import type { NotificationType } from "@/generated/prisma/enums";
 import { prisma } from "../../helpers/db";
-import { seedOrganizationMember } from "../../helpers/seed";
+import { seedOrganizationMember, uniqueSuffix } from "../../helpers/seed";
 import { ADMIN_EMAIL } from "../../setup/sandbox";
 
 export async function adminUserId() {
@@ -12,7 +12,11 @@ export async function adminUserId() {
 
 export async function anotherUserId() {
   const organization = await prisma.organization.create({
-    data: { name: "Other", slug: `other-${Date.now()}`, createdAt: new Date() },
+    data: {
+      name: "Other",
+      slug: `other-${uniqueSuffix()}`,
+      createdAt: new Date(),
+    },
   });
   const member = await seedOrganizationMember(organization.id, "owner");
   return member.userId;
