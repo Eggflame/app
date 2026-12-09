@@ -80,7 +80,7 @@ Activation runs the routine once more, then finalizes and sends the existing dra
 
 ## Amount units
 
-Every amount is stored and sent to Stripe in integer cents, typed `Cents`. A person types and reads major units, typed `Major`. `toCents` and `toMajor` in `src/lib/money.ts` are the only crossing. Neither takes a value already in its own unit, and the amount limit (`MAX_AMOUNT_CENTS`) is compared in cents before any Stripe call. The types change no runtime value. The rollout is tracked in #914.
+Every amount is stored and sent to Stripe in integer cents, typed `Cents`. A person types and reads major units, typed `Major`. `toCents` and `toMajor` in `src/lib/money.ts` are the crossing, and neither takes a value already in its own unit. The amount limit (`MAX_AMOUNT_CENTS`) is compared in cents before any Stripe call. The types change no runtime value. Until #914 is done, a plain number is still accepted where cents are expected.
 
 ## Settlement math
 

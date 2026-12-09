@@ -58,6 +58,10 @@ describe("invariant: every amount sent to Stripe equals the stored cents", () =>
     const issued = await seedBillableCampaign(fake.client, {
       amounts: [67_891, 2_003],
     });
+    await prisma.campaign.update({
+      where: { id: issued.campaign.campaignId },
+      data: { platformFeeAmount: 1_111 },
+    });
     fake.services.clearTraffic();
 
     await adminReleaseSinglePayoutAction({ payoutId: released.payoutId });
@@ -91,6 +95,6 @@ describe("invariant: every amount sent to Stripe equals the stored cents", () =>
       ["POST /v1/invoiceitems", "amount", storedInvoiceCents],
     ]);
     expect(payout.stripeTransferAmount).toBe(lineItem.amount);
-    expect(storedInvoiceCents).toBe(69_894);
+    expect(storedInvoiceCents).toBe(71_005);
   });
 });

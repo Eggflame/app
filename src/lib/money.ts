@@ -6,10 +6,8 @@
 declare const centsBrand: unique symbol;
 declare const majorBrand: unique symbol;
 
-/** An amount in integer cents, as the database stores it and Stripe takes it. */
 export type Cents = number & { readonly [centsBrand]: true };
 
-/** An amount in major units (e.g. 12.50), as a person types or reads it. */
 export type Major = number & { readonly [majorBrand]: true };
 
 export const MAX_AMOUNT_CENTS = 99_999_999 as Cents;
