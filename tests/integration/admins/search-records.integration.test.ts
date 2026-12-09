@@ -57,6 +57,16 @@ describe("adminSearchRecordsAction", () => {
       new Date(2_000),
     );
 
+    const acmeLaunch = await seedCampaign(unrelated.brandId, [
+      { creatorId: creator.creatorId },
+    ]);
+    await invoice(
+      unrelated.brandId,
+      acmeLaunch.campaignId,
+      "ACME-1",
+      new Date(),
+    );
+
     const result = await adminSearchRecordsAction({ query: " vectorbase " });
 
     expect(result?.data).toEqual({

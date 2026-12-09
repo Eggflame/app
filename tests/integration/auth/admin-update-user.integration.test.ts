@@ -42,8 +42,7 @@ async function user(userId: string) {
 }
 
 async function organizationName(id: string) {
-  return (await prisma.organization.findUniqueOrThrow({ where: { id } }))
-    .name;
+  return (await prisma.organization.findUniqueOrThrow({ where: { id } })).name;
 }
 
 async function requestPasswordReset(email: string) {
@@ -134,9 +133,7 @@ describe("adminUpdateUserAction", () => {
 
     expect(await organizationName(creator.organizationId)).toBe(NEW_EMAIL);
     expect(await organizationName(brand.organizationId)).toBe(creator.email);
-    expect(await organizationName(stranger.organizationId)).toBe(
-      creator.email,
-    );
+    expect(await organizationName(stranger.organizationId)).toBe(creator.email);
   });
 
   it("renames the organization within the name limit", async () => {

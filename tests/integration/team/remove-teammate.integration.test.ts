@@ -20,6 +20,29 @@ async function userExists(userId: string) {
   return (await prisma.user.count({ where: { id: userId } })) === 1;
 }
 
+async function traces(userId: string) {
+  const now = new Date();
+  await prisma.session.create({
+    data: {
+      userId,
+      token: `session-${userId}`,
+      expiresAt: new Date(Date.now() + 60_000),
+      createdAt: now,
+      updatedAt: now,
+    },
+  });
+  await prisma.account.create({
+    data: {
+      userId,
+      accountId: userId,
+      providerId: "credential",
+      password: "hashed",
+      createdAt: now,
+      updatedAt: now,
+    },
+  });
+}
+
 async function invitedTeammate(email = "teammate@acme.test") {
   const result = await inviteTeammateAction({ email });
   const userId = result?.data?.userId;
@@ -33,25 +56,9 @@ describe("removeTeammateAction", () => {
     await signInAsMember(brand.organizationId);
     const teammate = await invitedTeammate();
     const other = await invitedTeammate("other@acme.test");
-    await prisma.session.create({
-      data: {
-        userId: teammate.userId,
-        token: "teammate-session",
-        expiresAt: new Date(Date.now() + 60_000),
-        createdAt: new Date(),
-        updatedAt: new Date(),
-      },
-    });
-    await prisma.account.create({
-      data: {
-        userId: teammate.userId,
-        accountId: teammate.userId,
-        providerId: "credential",
-        password: "hashed",
-        createdAt: new Date(),
-        updatedAt: new Date(),
-      },
-    });
+    for (const person of [teammate, other]) {
+      await traces(person.userId);
+    }
 
     const result = await removeTeammateAction({
       memberId: await memberIdOf(teammate.userId, brand.organizationId),
@@ -71,6 +78,15 @@ describe("removeTeammateAction", () => {
     expect(await invitationLinks(teammate.email)).toBe(0);
     expect(await userExists(other.userId)).toBe(true);
     expect(await invitationLinks(other.email)).toBe(1);
+    expect(await prisma.member.count({ where: { userId: other.userId } })).toBe(
+      1,
+    );
+    expect(
+      await prisma.session.count({ where: { userId: other.userId } }),
+    ).toBe(1);
+    expect(
+      await prisma.account.count({ where: { userId: other.userId } }),
+    ).toBe(1);
   });
 
   it("removes a teammate of a creator organization", async () => {
@@ -202,21 +218,21 @@ describe("removeTeammateAction", () => {
 });
 
 describe("getOrganizationTeamMembers", () => {
-  it("lists the members oldest first with their credential accounts", async () => {
+  it("lists the members oldest first with only their password accounts", async () => {
     const brand = await seedBrand();
     const owner = await signInAsMember(brand.organizationId);
     const teammate = await invitedTeammate();
     await prisma.account.create({
       data: {
-        userId: owner.userId,
-        accountId: owner.userId,
+        userId: teammate.userId,
+        accountId: teammate.userId,
         providerId: "google",
         createdAt: new Date(),
         updatedAt: new Date(),
       },
     });
     await prisma.member.updateMany({
-      where: { userId: teammate.userId },
+      where: { userId: owner.userId },
       data: { createdAt: new Date(Date.now() + 60_000) },
     });
     const ownerAccount = await prisma.account.findFirstOrThrow({
@@ -227,16 +243,6 @@ describe("getOrganizationTeamMembers", () => {
 
     expect(members).toEqual([
       {
-        id: await memberIdOf(owner.userId, brand.organizationId),
-        createdAt: expect.any(Date),
-        user: {
-          id: owner.userId,
-          name: owner.name,
-          email: owner.email,
-          accounts: [{ id: ownerAccount.id }],
-        },
-      },
-      {
         id: await memberIdOf(teammate.userId, brand.organizationId),
         createdAt: expect.any(Date),
         user: {
@@ -244,6 +250,16 @@ describe("getOrganizationTeamMembers", () => {
           name: "",
           email: teammate.email,
           accounts: [],
+        },
+      },
+      {
+        id: await memberIdOf(owner.userId, brand.organizationId),
+        createdAt: expect.any(Date),
+        user: {
+          id: owner.userId,
+          name: owner.name,
+          email: owner.email,
+          accounts: [{ id: ownerAccount.id }],
         },
       },
     ]);

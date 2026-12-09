@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { adminDeleteOrganizationAction } from "@/features/admins/actions/admin-delete-organization";
+import { canDeleteOrganization } from "@/features/admins/db";
 import { setActor } from "@/test/actor";
 import type { CampaignStatus } from "../../../generated/prisma/enums";
 import { prisma } from "../../helpers/db";
@@ -116,6 +117,7 @@ describe("adminDeleteOrganizationAction", () => {
         "cancelled",
       ]);
       await campaignsFor(other.brandId, creator.creatorId, ["draft"]);
+      await invoicesFor(other.brandId, 1);
 
       const result = await adminDeleteOrganizationAction({
         id: brand.organizationId,
@@ -131,7 +133,7 @@ describe("adminDeleteOrganizationAction", () => {
       ).toBe(0);
       expect(
         await prisma.campaign.count({ where: { brandId: other.brandId } }),
-      ).toBe(1);
+      ).toBe(2);
       expect(await organizationExists(other.organizationId)).toBe(true);
     });
   });
@@ -185,6 +187,12 @@ describe("adminDeleteOrganizationAction", () => {
       const creator = await seedCreator();
       const other = await seedCreator();
       await payoutsFor(other.creatorId, 1);
+      const brand = await seedBrand();
+      await campaignsFor(brand.brandId, other.creatorId, ["active"]);
+      expect(await canDeleteOrganization(creator.organizationId)).toEqual({
+        success: true,
+        message: "Safe to delete",
+      });
 
       const result = await adminDeleteOrganizationAction({
         id: creator.organizationId,

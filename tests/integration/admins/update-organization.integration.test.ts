@@ -7,8 +7,9 @@ import { seedBrand } from "../../helpers/seed";
 const MISSING_ID = "000000000000000000000000";
 
 async function organization(id: string) {
-  const { name, internalNotes } =
-    await prisma.organization.findUniqueOrThrow({ where: { id } });
+  const { name, internalNotes } = await prisma.organization.findUniqueOrThrow({
+    where: { id },
+  });
   return { name, internalNotes };
 }
 
