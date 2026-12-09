@@ -1,3 +1,5 @@
+import type { toMajor } from "@/lib/money";
+
 /**
  * Whether to show a converted estimate, and what it is, in minor units.
  * Returns null when the creator currency matches the campaign currency (no
@@ -8,7 +10,7 @@
  * import it without dragging in the server-only Prisma db layer.
  */
 export function estimateInCreatorCurrency(
-  amountMinor: number,
+  amountMinor: Parameters<typeof toMajor>[0],
   campaignCurrency: string,
   creatorCurrency: string,
   rate: number | null,

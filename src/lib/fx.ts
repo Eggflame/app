@@ -51,7 +51,7 @@ export async function getRatesForBase(base: string): Promise<Rates | null> {
 
 /** Convert minor-unit amount between currencies, fetching rates as needed. Returns null on same currency or unavailable rates so callers can hide the display rather than show a misleading value. */
 export async function convertCents(
-  amountMinor: number,
+  amountMinor: Parameters<typeof estimateInCreatorCurrency>[0],
   from: string,
   to: string,
 ): Promise<number | null> {
