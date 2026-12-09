@@ -85,7 +85,7 @@ describe("getAdminNotificationsForUser", () => {
     ]);
   });
 
-  it("gives no campaign for a deleted payout, a payout without id, or another entity", async () => {
+  it("gives no campaign for a deleted payout, a payout without id, or another entity with a payout id", async () => {
     const userId = await adminUserId();
     const scenario = await seedPayoutScenario(fake.client);
     await seedNotification(userId, {
@@ -96,11 +96,22 @@ describe("getAdminNotificationsForUser", () => {
     await seedNotification(userId, {
       entity: "campaign",
       entityId: scenario.payoutId,
+      createdAt: minutesAfter(EARLIER, 1),
+    });
+    await seedNotification(userId, {
+      entity: "payout",
+      entityId: scenario.payoutId,
+      createdAt: EARLIER,
     });
 
     const { items } = await getAdminNotificationsForUser(userId);
 
-    expect(items.map((item) => item.campaignId)).toEqual([null, null, null]);
+    expect(items.map((item) => item.campaignId)).toEqual([
+      null,
+      null,
+      null,
+      scenario.campaign.campaignId,
+    ]);
   });
 });
 

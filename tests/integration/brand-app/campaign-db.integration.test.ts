@@ -106,6 +106,11 @@ describe("getBrandCampaignDetail", () => {
       targetDate: at("2026-10-25T00:00:00.000Z"),
       activatedAt: at("2026-10-20T15:30:00.000Z"),
     });
+    const newsletter = await lineItemOf(launch, {
+      creatorId: zed.creatorId,
+      createdAt: at("2026-09-03T00:00:00.000Z"),
+      description: "Write a newsletter issue",
+    });
     const video = await lineItemOf(launch, {
       creatorId: amy.creatorId,
       createdAt: at("2026-09-02T00:00:00.000Z"),
@@ -115,11 +120,6 @@ describe("getBrandCampaignDetail", () => {
       publishedAt: at("2026-10-27T00:00:00.000Z"),
       deadline: at("2026-10-28T00:00:00.000Z"),
       link: { clickCount: 2_000, filteredClickCount: 1_284 },
-    });
-    const newsletter = await lineItemOf(launch, {
-      creatorId: zed.creatorId,
-      createdAt: at("2026-09-03T00:00:00.000Z"),
-      description: "Write a newsletter issue",
     });
     await invoiceOf(brand.brandId, launch, {
       status: "paid",
@@ -144,9 +144,9 @@ describe("getBrandCampaignDetail", () => {
       });
     }
     const linkId = video.linkId ?? "";
+    await dailyClicks(linkId, "2026-11-11T00:00:00.000Z", 42);
     await dailyClicks(linkId, "2026-10-19T00:00:00.000Z", 1);
     await dailyClicks(linkId, "2026-10-20T00:00:00.000Z", 380);
-    await dailyClicks(linkId, "2026-11-11T00:00:00.000Z", 42);
     await dailyClicks(linkId, "2026-11-12T00:00:00.000Z", 2);
     const sibling = await campaignOf(brand.brandId, {
       name: "Sibling",
@@ -235,6 +235,35 @@ describe("getBrandCampaignDetail", () => {
       ],
     });
   });
+
+  it.each(["paid", "uncollectible"])(
+    "shows a %s invoice as the latest visible one over a newer void one",
+    async (status) => {
+      const { brand } = await twoBrands();
+      const launch = await campaignOf(brand.brandId, {
+        name: "Launch",
+        status: "active",
+      });
+      const visible = await invoiceOf(brand.brandId, launch, {
+        status,
+        createdAt: at("2026-10-01T00:00:00.000Z"),
+      });
+      await invoiceOf(brand.brandId, launch, {
+        status: "void",
+        createdAt: at("2026-10-05T00:00:00.000Z"),
+      });
+
+      const detail = await getBrandCampaignDetail({
+        organizationId: brand.organizationId,
+        campaignId: launch,
+        today,
+      });
+
+      expect(detail?.campaign.invoices).toEqual([
+        expect.objectContaining({ id: visible, stripeInvoiceStatus: status }),
+      ]);
+    },
+  );
 
   it("counts the clicks of a completed campaign up to its completion day", async () => {
     const { brand, amy } = await twoBrands();

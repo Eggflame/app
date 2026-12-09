@@ -77,6 +77,7 @@ describe("emitNotification", () => {
     expect(logged()).toContain(
       "emitNotification received invalid input; skipping",
     );
+    expect(logged()).toContain(userId);
   });
 
   it("skips an empty user id", async () => {
@@ -98,6 +99,7 @@ describe("emitNotification", () => {
     expect(row).toBeNull();
     expect(await prisma.notification.count()).toBe(0);
     expect(logged()).toContain("Failed to persist notification");
+    expect(logged()).toContain("not-an-object-id");
   });
 });
 
@@ -164,12 +166,16 @@ describe("emitAdminEvent", () => {
     await prisma.platform.deleteMany();
     const logged = captureLogs();
 
-    const result = await emitAdminEvent({ type: "generic", title: "Hello" });
+    const result = await emitAdminEvent({
+      type: "generic",
+      title: "Inbox missing probe",
+    });
 
     expect(result).toBeNull();
     expect(await prisma.notification.count()).toBe(0);
     expect(logged()).toContain(
       "emitAdminEvent: no Platform row found; skipping admin notification",
     );
+    expect(logged()).toContain("Inbox missing probe");
   });
 });

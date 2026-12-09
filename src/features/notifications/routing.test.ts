@@ -33,6 +33,19 @@ describe("notificationHref", () => {
     ).toBe("/admin/campaigns/cmp_1?tab=payouts#payout-po_1");
   });
 
+  it("deep links a self-billing failure to the payout whatever entity it names", () => {
+    expect(
+      notificationHref(
+        makeNotification({
+          type: "self_billing_failed",
+          entity: "campaign",
+          entityId: "po_1",
+          campaignId: "cmp_1",
+        }),
+      ),
+    ).toBe("/admin/campaigns/cmp_1?tab=payouts#payout-po_1");
+  });
+
   it("falls through when a self-billing failure has no campaignId", () => {
     expect(
       notificationHref(
