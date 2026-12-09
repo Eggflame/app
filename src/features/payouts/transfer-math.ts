@@ -1,3 +1,10 @@
+import {
+  type Cents,
+  ratioShareCents,
+  subtractCents,
+  sumCents,
+} from "@/lib/money";
+
 /**
  * Distributes `platformFeeAmount` across payouts proportionally to line-item amounts.
  * Last payout absorbs the rounding residual so `sum(shares) === campaignPlatformFeeAmount` exactly.
@@ -6,22 +13,23 @@ export function distributePlatformFeeAcrossPayouts({
   payoutLineItemAmounts,
   campaignPlatformFeeAmount,
 }: {
-  payoutLineItemAmounts: number[];
-  campaignPlatformFeeAmount: number;
-}): number[] {
+  payoutLineItemAmounts: Cents[];
+  campaignPlatformFeeAmount: Cents;
+}): Cents[] {
   if (campaignPlatformFeeAmount <= 0 || payoutLineItemAmounts.length === 0) {
-    return payoutLineItemAmounts.map(() => 0);
+    return payoutLineItemAmounts.map(() => sumCents());
   }
-  const total = payoutLineItemAmounts.reduce((s, n) => s + n, 0);
+  const total = sumCents(...payoutLineItemAmounts);
   if (total <= 0) {
-    return payoutLineItemAmounts.map(() => 0);
+    return payoutLineItemAmounts.map(() => sumCents());
   }
   const shares = payoutLineItemAmounts.map((amount) =>
-    Math.round((amount / total) * campaignPlatformFeeAmount),
+    ratioShareCents(campaignPlatformFeeAmount, amount, total),
   );
-  const drift = campaignPlatformFeeAmount - shares.reduce((s, n) => s + n, 0);
-  if (drift !== 0 && shares.length > 0) {
-    shares[shares.length - 1] += drift;
+  const drift = subtractCents(campaignPlatformFeeAmount, sumCents(...shares));
+  const last = shares.length - 1;
+  if (drift !== 0 && last >= 0) {
+    shares[last] = sumCents(shares[last], drift);
   }
   return shares;
 }

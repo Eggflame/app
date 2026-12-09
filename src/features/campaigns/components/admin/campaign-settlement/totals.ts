@@ -3,7 +3,7 @@ import {
   campaignInvoiceTotals,
   grossCents,
 } from "@/features/campaigns/invoice-totals";
-import { asCents, type Cents } from "@/lib/money";
+import type { Cents } from "@/lib/money";
 import type { InvoiceSummary, SettlementRow } from "./types";
 
 export type SettlementTotals = {
@@ -29,7 +29,7 @@ export function buildSettlementTotals(
   const totalWithBrandVat = grossCents(totals.total, brandVatTreatment);
   const invoiceTotal =
     invoice?.stripeInvoiceAmountDue && invoice.stripeInvoiceAmountDue > 0
-      ? asCents(invoice.stripeInvoiceAmountDue)
+      ? invoice.stripeInvoiceAmountDue
       : totalWithBrandVat;
   return { subtotal: totals.subtotal, invoiceTotal };
 }

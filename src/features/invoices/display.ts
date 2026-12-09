@@ -4,6 +4,7 @@ import {
   NL_VAT_INCLUSIVE_LABEL,
 } from "@/features/campaigns/invoice-totals";
 import { formatCurrency, formatDate } from "@/lib/format";
+import { type Cents, sumCents } from "@/lib/money";
 
 /** Canonical Stripe invoice statuses we model; anything else falls into "unknown". */
 export type InvoiceStatusKey =
@@ -16,12 +17,12 @@ export type InvoiceStatusKey =
 
 export type InvoiceDisplayInput = {
   status: string | null;
-  amountDueCents: number | null;
-  amountPaidCents: number | null;
+  amountDueCents: Cents | null;
+  amountPaidCents: Cents | null;
   currency: string;
   paidAt: Date | null;
-  campaignTotalCents: number;
-  taxCents: number | null;
+  campaignTotalCents: Cents;
+  taxCents: Cents | null;
 };
 
 export type InvoiceDisplay = {
@@ -60,7 +61,7 @@ export function projectInvoiceForDisplay(
 ): InvoiceDisplay {
   const statusKey = normaliseStatus(input.status);
   const amountDue = input.amountDueCents;
-  const amountPaid = input.amountPaidCents ?? 0;
+  const amountPaid = input.amountPaidCents ?? sumCents();
   const vatSuffix = invoiceIncludesVat({ stripeInvoiceTax: input.taxCents })
     ? ` (${NL_VAT_INCLUSIVE_LABEL})`
     : "";

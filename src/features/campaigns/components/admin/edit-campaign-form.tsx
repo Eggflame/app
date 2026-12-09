@@ -68,7 +68,7 @@ import { paymentTermsDaysFor } from "@/features/invoices/payment-terms";
 import type { Campaign } from "@/generated/prisma/client";
 import { useDirtyGuard } from "@/hooks/use-dirty-guard";
 import { formatCurrency } from "@/lib/format";
-import { type Cents, toMajor } from "@/lib/money";
+import { asCents, type Cents, toMajor } from "@/lib/money";
 import { whenSucceeded } from "@/lib/when-succeeded";
 
 type BrandWithOrg = {
@@ -92,7 +92,7 @@ interface EditCampaignFormProps {
   lineItems: {
     id: string;
     description: string;
-    amount: number;
+    amount: Cents;
     creatorId: string;
   }[];
   fxRates: Record<string, number> | null;
@@ -125,7 +125,7 @@ export function EditCampaignForm({
       brief: initialData.brief || "",
       internalNotes: initialData.internalNotes || "",
       referenceId: initialData.referenceId || "",
-      platformFeeAmount: toMajor(initialData.platformFeeAmount),
+      platformFeeAmount: toMajor(asCents(initialData.platformFeeAmount)),
       platformFeePercent: initialData.platformFeePercent,
       paymentTermsDays: initialData.paymentTermsDays,
       targetDate: formatCampaignDateInput(initialData.targetDate),

@@ -13,7 +13,7 @@ import {
 } from "@/features/payouts/eligibility";
 import type { VatTreatment } from "@/features/self-billed-invoices/vat-treatment";
 import { estimateInCreatorCurrency } from "@/lib/fx-estimate";
-import { asCents, type Cents } from "@/lib/money";
+import type { Cents } from "@/lib/money";
 import type { SettlementRow } from "./types";
 
 export interface BuildSettlementRowInput {
@@ -44,8 +44,8 @@ export interface BuildSettlementRowInput {
   payout: {
     id: string;
     stripeTransferId: string | null;
-    transferAmount: number | null;
-    transferAmountReversed: number | null;
+    transferAmount: Cents | null;
+    transferAmountReversed: Cents | null;
     transferCurrency: string | null;
     selfBilling: "pending" | "issued" | "failed";
     selfBilledUrl: string | null;
@@ -53,8 +53,8 @@ export interface BuildSettlementRowInput {
   } | null;
   invoiceStatus: string | null;
   invoiceFundsAvailableAt: Date | null;
-  invoiceAmountRefunded: number | null;
-  invoiceAmountCredited: number | null;
+  invoiceAmountRefunded: Cents | null;
+  invoiceAmountCredited: Cents | null;
   campaignCancelled: boolean;
 }
 
@@ -92,8 +92,8 @@ export function buildSettlementRow({
         transferUrl: payout.stripeTransferId
           ? stripeDashboardUrl(`connect/transfers/${payout.stripeTransferId}`)
           : null,
-        transferAmount: asCents(payout.transferAmount),
-        transferAmountReversed: asCents(payout.transferAmountReversed),
+        transferAmount: payout.transferAmount,
+        transferAmountReversed: payout.transferAmountReversed,
         transferCurrency: payout.transferCurrency,
         selfBilling: payout.selfBilling,
         selfBilledUrl: payout.selfBilledUrl,

@@ -1,4 +1,4 @@
-import type { toMajor } from "@/lib/money";
+import { type Cents, convertCents } from "@/lib/money";
 
 /**
  * Whether to show a converted estimate, and what it is, in minor units.
@@ -10,14 +10,14 @@ import type { toMajor } from "@/lib/money";
  * import it without dragging in the server-only Prisma db layer.
  */
 export function estimateInCreatorCurrency(
-  amountMinor: Parameters<typeof toMajor>[0],
+  amountMinor: Cents,
   campaignCurrency: string,
   creatorCurrency: string,
   rate: number | null,
-): number | null {
+): Cents | null {
   if (creatorCurrency.toUpperCase() === campaignCurrency.toUpperCase()) {
     return null;
   }
   if (rate == null) return null;
-  return Math.round(amountMinor * rate);
+  return convertCents(amountMinor, rate);
 }

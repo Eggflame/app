@@ -15,8 +15,8 @@ export type EnrichedInvoice = {
   campaign: {
     id: string;
     name: string;
-    totalCents: number;
-    platformFeeCents: number;
+    totalCents: Cents;
+    platformFeeCents: Cents;
   };
   lineItems: {
     id: string;
@@ -75,9 +75,9 @@ export type CreateInvoiceRecordInput = {
   currency: string;
   stripeInvoiceNumber?: string | null;
   stripeInvoiceStatus?: string | null;
-  stripeInvoiceAmountDue?: number | null;
-  stripeInvoiceAmountPaid?: number | null;
-  stripeInvoiceTax?: number | null;
+  stripeInvoiceAmountDue?: Cents | null;
+  stripeInvoiceAmountPaid?: Cents | null;
+  stripeInvoiceTax?: Cents | null;
   stripeInvoiceCurrency?: string | null;
   stripeInvoicePaidAt?: Date | null;
   stripeInvoiceVoidedAt?: Date | null;
@@ -99,9 +99,9 @@ export async function updateInvoiceStripeFields(
   data: {
     stripeInvoiceNumber?: string | null;
     stripeInvoiceStatus?: string | null;
-    stripeInvoiceAmountDue?: number | null;
-    stripeInvoiceAmountPaid?: number | null;
-    stripeInvoiceTax?: number | null;
+    stripeInvoiceAmountDue?: Cents | null;
+    stripeInvoiceAmountPaid?: Cents | null;
+    stripeInvoiceTax?: Cents | null;
     stripeInvoiceCurrency?: string | null;
     stripeInvoicePaidAt?: Date | null;
     stripeInvoiceVoidedAt?: Date | null;
@@ -163,7 +163,7 @@ export async function getVoidedInvoicesForCampaign(campaignId: string) {
 /** Every invoice ever raised for a campaign, newest first, voided ones included. */
 export async function getInvoiceHistoryForCampaign(campaignId: string) {
   // biome-ignore lint/plugin/no-unbounded-find-many: invoices of one campaign
-  return await db.invoice.findMany({
+  const invoices = await db.invoice.findMany({
     where: { campaignId },
     select: {
       id: true,
@@ -181,6 +181,11 @@ export async function getInvoiceHistoryForCampaign(campaignId: string) {
     },
     orderBy: { createdAt: "desc" },
   });
+  return invoices.map((invoice) => ({
+    ...invoice,
+    stripeInvoiceAmountDue: asCents(invoice.stripeInvoiceAmountDue),
+    stripeInvoiceAmountPaid: asCents(invoice.stripeInvoiceAmountPaid),
+  }));
 }
 
 export async function setInvoiceFundsAvailableAt(
@@ -199,7 +204,7 @@ export async function getLatestInvoiceForCampaign(campaignId: string) {
 
 /** Compact invoice projection for the campaign-detail lifecycle panel. */
 export async function getInvoiceSummaryByCampaignId(campaignId: string) {
-  return await db.invoice.findFirst({
+  const invoice = await db.invoice.findFirst({
     where: { campaignId },
     select: {
       id: true,
@@ -217,6 +222,15 @@ export async function getInvoiceSummaryByCampaignId(campaignId: string) {
     },
     orderBy: { createdAt: "desc" },
   });
+  return (
+    invoice && {
+      ...invoice,
+      stripeInvoiceAmountDue: asCents(invoice.stripeInvoiceAmountDue),
+      stripeInvoiceTax: asCents(invoice.stripeInvoiceTax),
+      amountRefunded: asCents(invoice.amountRefunded),
+      amountCredited: asCents(invoice.amountCredited),
+    }
+  );
 }
 
 export async function deleteInvoiceById(id: string) {

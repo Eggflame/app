@@ -15,9 +15,7 @@ export const MAX_AMOUNT_CENTS = 99_999_999 as Cents;
 export const toCents = (
   major: number & { readonly [centsBrand]?: never },
 ): Cents => Math.round(major * 100) as Cents;
-export const toMajor = (
-  cents: number & { readonly [majorBrand]?: never },
-): Major => (cents / 100) as Major;
+export const toMajor = (cents: Cents): Major => (cents / 100) as Major;
 
 /** Reads an amount a person typed, already checked to be digits and a dot. */
 export const parseMajor = (text: string): Major =>
@@ -28,10 +26,18 @@ export const parseMajor = (text: string): Major =>
  * cents. Never use it on a computed or typed value: compute with the helpers
  * below, and convert a typed value with `toCents`.
  */
-export function asCents(stored: number): Cents;
-export function asCents(stored: number | null): Cents | null;
-export function asCents(stored: number | null): Cents | null {
-  return stored as Cents | null;
+type Stored = number & { readonly [majorBrand]?: never };
+
+export function asCents(stored: Stored): Cents;
+export function asCents(stored: Stored | null): Cents | null;
+export function asCents(stored: Stored | undefined): Cents | undefined;
+export function asCents(
+  stored: Stored | null | undefined,
+): Cents | null | undefined;
+export function asCents(
+  stored: Stored | null | undefined,
+): Cents | null | undefined {
+  return stored as Cents | null | undefined;
 }
 
 export const sumCents = (...amounts: Cents[]): Cents =>
@@ -61,3 +67,18 @@ export const roundedShareCents = (
   part: number,
   whole: number,
 ): Cents => Math.round((amount * part) / whole) as Cents;
+
+/**
+ * `(part / whole) * amount`, rounded half up. It divides first, so it can
+ * differ from `roundedShareCents` by float error; keep each caller on the one
+ * it used, so no amount changes.
+ */
+export const ratioShareCents = (
+  amount: Cents,
+  part: Cents,
+  whole: Cents,
+): Cents => Math.round((part / whole) * amount) as Cents;
+
+/** `amount * rate`, rounded half up, for a currency conversion. */
+export const convertCents = (amount: Cents, rate: number): Cents =>
+  Math.round(amount * rate) as Cents;

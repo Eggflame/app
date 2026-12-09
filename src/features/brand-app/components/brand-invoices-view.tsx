@@ -13,6 +13,7 @@ import {
 import { PageTitle } from "@/components/shared/page-title";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { formatCurrency } from "@/lib/format";
+import { sumCents } from "@/lib/money";
 import { dataTableFeatures } from "@/lib/table-features";
 import type { BrandInvoiceRow, UnpaidCurrencyTotal } from "../invoices";
 import {
@@ -71,7 +72,7 @@ export function BrandInvoicesView({
           <p className="text-xs text-muted-foreground">To pay</p>
           {unpaidTotals.length === 0 ? (
             <p className="stat text-muted-foreground">
-              {formatCurrency(0, defaultCurrency, locale)}
+              {formatCurrency(sumCents(), defaultCurrency, locale)}
             </p>
           ) : (
             <div className="flex flex-col gap-0.5 sm:items-end">

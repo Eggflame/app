@@ -18,7 +18,7 @@ import {
   BRAND_WITHOUT_STRIPE_CUSTOMER_MESSAGE,
   brandHasStripeCustomer,
 } from "@/features/campaigns/stripe-customer-gate";
-import { toMajor } from "@/lib/money";
+import { asCents, toMajor } from "@/lib/money";
 import { clampName, NAME_MAX_LENGTH } from "@/lib/name-length";
 import { ActionError, adminActionClient } from "@/lib/safe-action";
 
@@ -38,11 +38,11 @@ export const adminDuplicateCampaignAction = adminActionClient
     }
 
     const amounts = {
-      platformFeeAmount: toMajor(source.platformFeeAmount),
+      platformFeeAmount: toMajor(asCents(source.platformFeeAmount)),
       platformFeePercent: source.platformFeePercent,
       lineItems: source.lineItems.map((item) => ({
         description: item.description,
-        amount: toMajor(item.amount),
+        amount: toMajor(asCents(item.amount)),
         creatorId: item.creatorId,
       })),
     };

@@ -21,7 +21,8 @@ import {
 } from "@/features/payouts/eligibility";
 import { requireAdmin } from "@/lib/auth-helpers";
 import { formatCurrency, formatDate } from "@/lib/format";
-import { convertCents } from "@/lib/fx";
+import { asCents, sumCents } from "@/lib/money";
+import { convertBetweenCurrencies } from "@/lib/fx";
 import { getLocale } from "@/lib/locale";
 import { whenObjectId } from "@/lib/object-id";
 
@@ -57,7 +58,7 @@ export default async function AdminPayoutDetailPage({
   const creatorName =
     payout.lineItem?.creator?.organization.name ?? PLACEHOLDER_GLYPH;
   const creatorOrganizationId = payout.lineItem?.creator?.organizationId;
-  const lineItemAmount = payout.lineItem?.amount ?? 0;
+  const lineItemAmount = asCents(payout.lineItem?.amount) ?? sumCents();
   const currency = payout.currency || payout.campaign.currency || "EUR";
   const released = !!payout.stripeTransferId;
   const status = payoutDisplayStatus({
@@ -74,7 +75,7 @@ export default async function AdminPayoutDetailPage({
     !released &&
     creatorCurrency &&
     creatorCurrency.toUpperCase() !== currency.toUpperCase()
-      ? await convertCents(lineItemAmount, currency, creatorCurrency)
+      ? await convertBetweenCurrencies(lineItemAmount, currency, creatorCurrency)
       : null;
   const creatorCurrencyEstimate =
     creatorCurrencyEstimateCents != null && creatorCurrency

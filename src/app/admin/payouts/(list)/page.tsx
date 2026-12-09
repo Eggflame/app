@@ -8,6 +8,7 @@ import { distributePlatformFeeAcrossPayouts } from "@/features/payouts/transfer-
 import { requireAdmin } from "@/lib/auth-helpers";
 import { getRatesForBase } from "@/lib/fx";
 import { estimateInCreatorCurrency } from "@/lib/fx-estimate";
+import { asCents, type Cents, sumCents } from "@/lib/money";
 
 export const metadata: Metadata = { title: "Payouts" };
 
@@ -20,7 +21,7 @@ export default async function AdminPayoutsPage() {
   // proportional share of the campaign's single platformFeeAmount.
   // Distribution lives in `distributePlatformFeeAcrossPayouts` (pure).
   // The page only orchestrates the inputs.
-  const feeSharesByPayoutId = new Map<string, number>();
+  const feeSharesByPayoutId = new Map<string, Cents>();
   const byCampaign = new Map<string, typeof payouts>();
   for (const p of payouts) {
     const bucket = byCampaign.get(p.campaignId) ?? [];
@@ -28,14 +29,16 @@ export default async function AdminPayoutsPage() {
     byCampaign.set(p.campaignId, bucket);
   }
   for (const bucket of byCampaign.values()) {
-    const amounts = bucket.map((p) => p.lineItem?.amount ?? 0);
-    const fee = bucket[0]?.campaign.platformFeeAmount ?? 0;
+    const amounts = bucket.map(
+      (p) => asCents(p.lineItem?.amount) ?? sumCents(),
+    );
+    const fee = asCents(bucket[0]?.campaign.platformFeeAmount) ?? sumCents();
     const shares = distributePlatformFeeAcrossPayouts({
       payoutLineItemAmounts: amounts,
       campaignPlatformFeeAmount: fee,
     });
     bucket.forEach((p, i) => {
-      feeSharesByPayoutId.set(p.id, shares[i] ?? 0);
+      feeSharesByPayoutId.set(p.id, shares[i] ?? sumCents());
     });
   }
 
@@ -62,8 +65,8 @@ export default async function AdminPayoutsPage() {
   );
 
   const rows: AdminPayoutRow[] = payouts.map((p) => {
-    const lineItemAmount = p.lineItem?.amount ?? 0;
-    const feeShare = feeSharesByPayoutId.get(p.id) ?? 0;
+    const lineItemAmount = asCents(p.lineItem?.amount) ?? sumCents();
+    const feeShare = feeSharesByPayoutId.get(p.id) ?? sumCents();
     const invoice = p.campaign.invoices[0] ?? null;
     const currency = p.currency || p.campaign.currency || "EUR";
 
@@ -75,7 +78,7 @@ export default async function AdminPayoutsPage() {
       p.creatorCurrency.toUpperCase() !== currency.toUpperCase()
     ) {
       creatorCurrencyAmount = {
-        cents: p.creatorCurrencyAmount,
+        cents: asCents(p.creatorCurrencyAmount),
         currency: p.creatorCurrency,
         kind: "actual",
       };
@@ -118,33 +121,36 @@ export default async function AdminPayoutsPage() {
         status: p.campaign.status,
         archivedAt: p.campaign.archivedAt,
         currency: p.campaign.currency,
-        totalCents:
-          p.campaign.lineItems.reduce((s, li) => s + li.amount, 0) +
-          p.campaign.platformFeeAmount,
+        totalCents: sumCents(
+          ...p.campaign.lineItems.map((li) => asCents(li.amount)),
+          asCents(p.campaign.platformFeeAmount),
+        ),
       },
       lineItemAmountCents: lineItemAmount,
       deliverable: p.lineItem?.deliverable ?? null,
       feeShareCents: feeShare,
-      amountCents: lineItemAmount + feeShare,
+      amountCents: sumCents(lineItemAmount, feeShare),
       creatorAmountCents: lineItemAmount,
       currency,
       creatorCurrencyAmount,
       invoice: invoice
         ? {
             statusKey: invoice.stripeInvoiceStatus ?? "draft",
-            amountDueCents: invoice.stripeInvoiceAmountDue ?? 0,
-            amountPaidCents: invoice.stripeInvoiceAmountPaid ?? 0,
+            amountDueCents:
+              asCents(invoice.stripeInvoiceAmountDue) ?? sumCents(),
+            amountPaidCents:
+              asCents(invoice.stripeInvoiceAmountPaid) ?? sumCents(),
             paidAt: invoice.stripeInvoicePaidAt,
             fundsAvailableAt: invoice.fundsAvailableAt,
-            amountRefunded: invoice.amountRefunded,
-            amountCredited: invoice.amountCredited,
+            amountRefunded: asCents(invoice.amountRefunded),
+            amountCredited: asCents(invoice.amountCredited),
           }
         : null,
       payout: {
         stripeTransferId: p.stripeTransferId,
         transferCreatedAt: p.stripeTransferCreatedAt,
-        transferAmount: p.stripeTransferAmount,
-        transferAmountReversed: p.transferAmountReversed,
+        transferAmount: asCents(p.stripeTransferAmount),
+        transferAmountReversed: asCents(p.transferAmountReversed),
       },
       selfBilledInvoice: p.selfBilledInvoice
         ? {

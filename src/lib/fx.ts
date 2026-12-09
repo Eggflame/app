@@ -1,6 +1,7 @@
 import { getFxRate, upsertFxRate } from "@/features/fx/db";
 import { estimateInCreatorCurrency } from "@/lib/fx-estimate";
 import { logger } from "@/lib/logger";
+import type { Cents } from "@/lib/money";
 
 const FRANKFURTER_BASE = "https://api.frankfurter.dev/v1";
 const STALE_AFTER_MS = 24 * 60 * 60 * 1000;
@@ -50,11 +51,11 @@ export async function getRatesForBase(base: string): Promise<Rates | null> {
 }
 
 /** Convert minor-unit amount between currencies, fetching rates as needed. Returns null on same currency or unavailable rates so callers can hide the display rather than show a misleading value. */
-export async function convertCents(
-  amountMinor: Parameters<typeof estimateInCreatorCurrency>[0],
+export async function convertBetweenCurrencies(
+  amountMinor: Cents,
   from: string,
   to: string,
-): Promise<number | null> {
+): Promise<Cents | null> {
   const rates = await getRatesForBase(from.toUpperCase());
   const rate = rates?.[to.toUpperCase()] ?? null;
   if (rates && rate == null && from.toUpperCase() !== to.toUpperCase()) {

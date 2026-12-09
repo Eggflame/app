@@ -8,7 +8,7 @@ vi.mock("@/features/fx/db", () => ({
 vi.mock("@/lib/logger");
 
 import { getFxRate, upsertFxRate } from "@/features/fx/db";
-import { convertCents, getRatesForBase } from "@/lib/fx";
+import { convertBetweenCurrencies, getRatesForBase } from "@/lib/fx";
 import { logger } from "@/lib/logger";
 import { resolve } from "@/test/helpers";
 
@@ -138,37 +138,37 @@ describe("getRatesForBase", () => {
   });
 });
 
-describe("convertCents", () => {
+describe("convertBetweenCurrencies", () => {
   it("converts using the rate for the target currency", async () => {
     setStoredRow(storedRow({ USD: 1.5 }, 0));
 
-    expect(await convertCents(100_000, "EUR", "USD")).toBe(150_000);
+    expect(await convertBetweenCurrencies(100_000, "EUR", "USD")).toBe(150_000);
   });
 
   it("rounds to whole minor units", async () => {
     setStoredRow(storedRow({ USD: 1.5 }, 0));
 
-    expect(await convertCents(999, "EUR", "USD")).toBe(1_499);
+    expect(await convertBetweenCurrencies(999, "EUR", "USD")).toBe(1_499);
   });
 
   it("uppercases both currencies before looking up the rate", async () => {
     setStoredRow(storedRow({ USD: 1.5 }, 0));
 
-    expect(await convertCents(100_000, "eur", "usd")).toBe(150_000);
+    expect(await convertBetweenCurrencies(100_000, "eur", "usd")).toBe(150_000);
     expect(getFxRate).toHaveBeenCalledWith("EUR");
   });
 
   it("returns null when the currencies match", async () => {
     setStoredRow(storedRow({ USD: 1.5 }, 0));
 
-    expect(await convertCents(100_000, "EUR", "eur")).toBeNull();
+    expect(await convertBetweenCurrencies(100_000, "EUR", "eur")).toBeNull();
     expect(logger.warn).not.toHaveBeenCalled();
   });
 
   it("returns null and warns when the target currency has no rate", async () => {
     setStoredRow(storedRow({ USD: 1.5 }, 0));
 
-    expect(await convertCents(100_000, "EUR", "JPY")).toBeNull();
+    expect(await convertBetweenCurrencies(100_000, "EUR", "JPY")).toBeNull();
     expect(logger.warn).toHaveBeenCalledWith(
       { from: "EUR", to: "JPY" },
       "FX rate not available for target currency",
@@ -179,7 +179,7 @@ describe("convertCents", () => {
     setStoredRow(null);
     fetchMock.mockRejectedValue(new Error("network down"));
 
-    expect(await convertCents(100_000, "EUR", "USD")).toBeNull();
+    expect(await convertBetweenCurrencies(100_000, "EUR", "USD")).toBeNull();
     expect(logger.warn).not.toHaveBeenCalledWith(
       { from: "EUR", to: "USD" },
       "FX rate not available for target currency",

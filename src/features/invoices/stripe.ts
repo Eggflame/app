@@ -1,7 +1,7 @@
 import type Stripe from "stripe";
 import { isStripeError } from "@/lib/action-errors";
 import { logger } from "@/lib/logger";
-import { asCents } from "@/lib/money";
+import { asCents, type Cents } from "@/lib/money";
 import { stripe, stripeEpochToDate, stripeInvoiceTaxCents } from "@/lib/stripe";
 
 export type StripeDraftInvoiceSpec = {
@@ -9,7 +9,7 @@ export type StripeDraftInvoiceSpec = {
   /** ISO 4217 currency code (case-insensitive); lowercased before sending to Stripe */
   currency: string;
   description: string;
-  amountCents: number;
+  amountCents: Cents;
   /** Purchase order / reference shown on the invoice as a visible custom field */
   reference: string | null;
   /** Stripe insists on a due date for `send_invoice` drafts; finalization overwrites it. */

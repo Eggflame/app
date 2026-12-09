@@ -22,7 +22,7 @@ import { getPendingPayoutsSummary } from "@/features/payouts/db";
 import { isStripeHeldSettlementCurrency } from "@/features/payouts/settlement-currency";
 import { getStripeBalanceSummary } from "@/features/payouts/stripe";
 import { requireAdmin } from "@/lib/auth-helpers";
-import { convertCents } from "@/lib/fx";
+import { convertBetweenCurrencies } from "@/lib/fx";
 import { getLocale, getTimeZone } from "@/lib/locale";
 import { sumCents } from "@/lib/money";
 
@@ -68,7 +68,7 @@ export default async function AdminPage() {
     await Promise.all(
       unheldReadyTotals(pendingSummary.totalsByCurrency).map(
         async ({ currency, cents, settlesIn }) =>
-          [currency, await convertCents(cents, currency, settlesIn)] as const,
+          [currency, await convertBetweenCurrencies(cents, currency, settlesIn)] as const,
       ),
     ),
   );

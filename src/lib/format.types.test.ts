@@ -5,7 +5,7 @@ import type {
   MoneyCell,
 } from "@/components/shared/money-cell";
 import type { formatCurrency } from "./format";
-import type { convertCents } from "./fx";
+import type { convertBetweenCurrencies } from "./fx";
 import type { estimateInCreatorCurrency } from "./fx-estimate";
 import type { Cents, Major } from "./money";
 
@@ -24,6 +24,6 @@ it("the FX helpers refuse a major-unit amount", () => {
   expectTypeOf<Major>().not.toExtend<
     Parameters<typeof estimateInCreatorCurrency>[0]
   >();
-  expectTypeOf<Major>().not.toExtend<Parameters<typeof convertCents>[0]>();
-  expectTypeOf<Cents>().toExtend<Parameters<typeof convertCents>[0]>();
+  expectTypeOf<Major>().not.toExtend<Parameters<typeof convertBetweenCurrencies>[0]>();
+  expectTypeOf<Cents>().toExtend<Parameters<typeof convertBetweenCurrencies>[0]>();
 });

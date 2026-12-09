@@ -9,7 +9,7 @@ export function makeInvoice(
     stripeInvoiceStatus: "open",
     stripeInvoicePaidAt: null,
     stripeInvoiceDueDate: null,
-    stripeInvoiceAmountDue: 10_000,
+    stripeInvoiceAmountDue: asCents(10_000),
     stripeInvoiceTax: null,
     stripeDashboardUrl: "https://dashboard.stripe.com/invoices/inv_1",
     currency: "usd",

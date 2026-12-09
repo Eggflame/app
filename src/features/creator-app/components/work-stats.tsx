@@ -1,12 +1,13 @@
 import type { Money, WorkSummary } from "@/features/creator-app/work";
 import { formatCurrency } from "@/lib/format";
+import { sumCents } from "@/lib/money";
 
 export function formatTotalLines(
   totals: Money[],
   fallbackCurrency: string,
   locale: string,
 ): string[] {
-  if (totals.length === 0) return [formatCurrency(0, fallbackCurrency, locale)];
+  if (totals.length === 0) return [formatCurrency(sumCents(), fallbackCurrency, locale)];
   return totals.map(({ amount, currency }) =>
     formatCurrency(amount, currency, locale),
   );

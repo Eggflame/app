@@ -1,4 +1,5 @@
 import { formatCurrency, formatDate } from "@/lib/format";
+import { type Cents, subtractCents } from "@/lib/money";
 
 /**
  * A payout is releasable as soon as its deliverable is approved and its
@@ -7,8 +8,8 @@ import { formatCurrency, formatDate } from "@/lib/format";
  * the release button.
  */
 export type BalanceShortfall = {
-  availableCents: number;
-  shortfallCents: number;
+  availableCents: Cents;
+  shortfallCents: Cents;
   currency: string;
 };
 
@@ -17,14 +18,14 @@ export function computeBalanceShortfall({
   neededCents,
   currency,
 }: {
-  availableCents: number;
-  neededCents: number;
+  availableCents: Cents;
+  neededCents: Cents;
   currency: string;
 }): BalanceShortfall | null {
   if (neededCents <= 0 || availableCents >= neededCents) return null;
   return {
     availableCents,
-    shortfallCents: neededCents - availableCents,
+    shortfallCents: subtractCents(neededCents, availableCents),
     currency,
   };
 }

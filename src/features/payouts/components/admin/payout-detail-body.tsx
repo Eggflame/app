@@ -17,7 +17,7 @@ import { LinkTransferForm } from "@/features/payouts/components/admin/link-trans
 import type { getPayoutById } from "@/features/payouts/db";
 import { RetrySelfBilledInvoiceButton } from "@/features/self-billed-invoices/components/admin/retry-button";
 import { formatCurrency, formatDate, formatDateTime } from "@/lib/format";
-import { asCents, sumCents } from "@/lib/money";
+import { asCents, type Cents, subtractCents, sumCents } from "@/lib/money";
 
 type Payout = NonNullable<Awaited<ReturnType<typeof getPayoutById>>>;
 
@@ -28,9 +28,17 @@ export function PayoutDetailBody({
 }: {
   payout: Payout;
   locale: string;
-  creatorCurrencyEstimate: { cents: number; currency: string } | null;
+  creatorCurrencyEstimate: { cents: Cents; currency: string } | null;
 }) {
-  const invoice = payout.campaign.invoices[0] ?? null;
+  const invoiceRow = payout.campaign.invoices[0] ?? null;
+  const invoice = invoiceRow && {
+    ...invoiceRow,
+    stripeInvoiceAmountDue: asCents(invoiceRow.stripeInvoiceAmountDue),
+    stripeInvoiceAmountPaid: asCents(invoiceRow.stripeInvoiceAmountPaid),
+    stripeInvoiceTax: asCents(invoiceRow.stripeInvoiceTax),
+    amountRefunded: asCents(invoiceRow.amountRefunded),
+    amountCredited: asCents(invoiceRow.amountCredited),
+  };
   const line = payout.lineItem
     ? invoiceLineFromLineItem(payout.lineItem)
     : null;
@@ -57,14 +65,14 @@ export function PayoutDetailBody({
   const creditedToCreator = released
     ? payout.creatorCurrencyAmount != null && payout.creatorCurrency
       ? {
-          cents: payout.creatorCurrencyAmount,
+          cents: asCents(payout.creatorCurrencyAmount),
           currency: payout.creatorCurrency,
         }
       : payout.stripeTransferAmount != null &&
           payout.stripeTransferCurrency &&
           payout.stripeTransferCurrency.toUpperCase() !== currency.toUpperCase()
         ? {
-            cents: payout.stripeTransferAmount,
+            cents: asCents(payout.stripeTransferAmount),
             currency: payout.stripeTransferCurrency,
           }
         : null
@@ -193,7 +201,7 @@ export function PayoutDetailBody({
                 <DetailRow label="Amount">
                   <span className="font-mono tabular-nums">
                     {formatCurrency(
-                      payout.stripeTransferAmount,
+                      asCents(payout.stripeTransferAmount),
                       payout.stripeTransferCurrency,
                     )}
                   </span>
@@ -247,19 +255,28 @@ export function PayoutDetailBody({
                 <DetailRow label="Net">
                   <span className="font-mono tabular-nums">
                     {formatCurrency(
-                      sbi.stripeInvoiceAmount - (sbi.stripeInvoiceTax ?? 0),
+                      subtractCents(
+                        asCents(sbi.stripeInvoiceAmount),
+                        asCents(sbi.stripeInvoiceTax) ?? sumCents(),
+                      ),
                       sbiCurrency,
                     )}
                   </span>
                 </DetailRow>
                 <DetailRow label="VAT">
                   <span className="font-mono tabular-nums">
-                    {formatCurrency(sbi.stripeInvoiceTax ?? 0, sbiCurrency)}
+                    {formatCurrency(
+                      asCents(sbi.stripeInvoiceTax) ?? sumCents(),
+                      sbiCurrency,
+                    )}
                   </span>
                 </DetailRow>
                 <DetailRow label="Total">
                   <span className="font-mono tabular-nums font-medium">
-                    {formatCurrency(sbi.stripeInvoiceAmount, sbiCurrency)}
+                    {formatCurrency(
+                      asCents(sbi.stripeInvoiceAmount),
+                      sbiCurrency,
+                    )}
                   </span>
                 </DetailRow>
               </>

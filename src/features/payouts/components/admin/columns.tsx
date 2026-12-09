@@ -28,6 +28,7 @@ import {
   releasablePayoutGate,
 } from "@/features/payouts/eligibility";
 import { useClientLocale } from "@/hooks/use-client-locale";
+import type { Cents } from "@/lib/money";
 import type { ColumnDef } from "@/lib/table-features";
 
 // One row per `Payout`. Build from `getAllPayoutsForAdminList` so derived
@@ -42,15 +43,15 @@ export type AdminPayoutRow = {
     status: string;
     archivedAt: Date | null;
     currency: string;
-    totalCents: number;
+    totalCents: Cents;
   };
-  lineItemAmountCents: number;
+  lineItemAmountCents: Cents;
   deliverable: { status: string } | null;
-  feeShareCents: number;
+  feeShareCents: Cents;
   /** What the brand paid for this payout: line-item + fee share. */
-  amountCents: number;
+  amountCents: Cents;
   /** What the creator receives: line-item amount (== amountCents - feeShareCents). */
-  creatorAmountCents: number;
+  creatorAmountCents: Cents;
   currency: string;
   /**
    * Second Amount row in the creator's own currency. "estimate" is an FX
@@ -58,24 +59,24 @@ export type AdminPayoutRow = {
    * paid out. Null when currencies match or no rate is available.
    */
   creatorCurrencyAmount: {
-    cents: number;
+    cents: Cents;
     currency: string;
     kind: "estimate" | "actual";
   } | null;
   invoice: {
     statusKey: string;
-    amountDueCents: number;
-    amountPaidCents: number;
+    amountDueCents: Cents;
+    amountPaidCents: Cents;
     paidAt: Date | null;
     fundsAvailableAt: Date | null;
-    amountRefunded: number | null;
-    amountCredited: number | null;
+    amountRefunded: Cents | null;
+    amountCredited: Cents | null;
   } | null;
   payout: {
     stripeTransferId: string | null;
     transferCreatedAt: Date | null;
-    transferAmount: number | null;
-    transferAmountReversed: number | null;
+    transferAmount: Cents | null;
+    transferAmountReversed: Cents | null;
   };
   selfBilledInvoice: {
     number: string | null;

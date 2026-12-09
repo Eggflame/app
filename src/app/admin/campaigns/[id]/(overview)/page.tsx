@@ -107,7 +107,7 @@ export default async function CampaignDetailPage({
     status: campaign.status,
     currency: campaign.currency,
     brandId: campaign.brandId,
-    platformFeeAmount: campaign.platformFeeAmount,
+    platformFeeAmount: asCents(campaign.platformFeeAmount),
   };
 
   const header = (
@@ -210,7 +210,7 @@ export default async function CampaignDetailPage({
           lineItems={campaign.lineItems.map((li) => ({
             id: li.id,
             description: li.description,
-            amount: li.amount,
+            amount: asCents(li.amount),
             creatorId: li.creatorId,
           }))}
           fxRates={fxRates}
@@ -382,7 +382,7 @@ export default async function CampaignDetailPage({
                       currency={campaign.currency}
                       moneyIn={invoiceTotal}
                       moneyOut={subtotal}
-                      ourShare={campaign.platformFeeAmount}
+                      ourShare={campaignSummary.platformFeeAmount}
                     />
                   ),
                   details: (

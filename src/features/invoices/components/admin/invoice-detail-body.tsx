@@ -14,6 +14,7 @@ import {
 import type { EnrichedPayout } from "@/features/payouts/db";
 import { countReleasedPayouts } from "@/features/payouts/transfer-state";
 import { formatCurrency } from "@/lib/format";
+import { sumCents } from "@/lib/money";
 
 type EnrichedInvoice = Awaited<ReturnType<typeof toEnrichedInvoice>>;
 
@@ -115,7 +116,10 @@ export function InvoiceDetailBody({
                       VAT {NL_VAT_RATE_PERCENT}%
                     </td>
                     <td className="py-2.5 text-right font-mono tabular-nums text-muted-foreground">
-                      {formatCurrency(invoice.taxCents ?? 0, invoice.currency)}
+                      {formatCurrency(
+                        invoice.taxCents ?? sumCents(),
+                        invoice.currency,
+                      )}
                     </td>
                   </tr>
                 )}
@@ -128,7 +132,7 @@ export function InvoiceDetailBody({
                       ? PLACEHOLDER_GLYPH
                       : formatCurrency(
                           hasVat
-                            ? (invoice.amountDue ?? 0)
+                            ? (invoice.amountDue ?? sumCents())
                             : invoice.campaign.totalCents,
                           invoice.currency,
                         )}

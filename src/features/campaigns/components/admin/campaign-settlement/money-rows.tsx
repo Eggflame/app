@@ -1,4 +1,5 @@
 import { MoneyCell } from "@/components/shared/money-cell";
+import type { Cents } from "@/lib/money";
 import { RailFact, RailFacts } from "./rail-card";
 
 export function MoneyRows({
@@ -8,9 +9,9 @@ export function MoneyRows({
   ourShare,
 }: {
   currency: string;
-  moneyIn: number;
-  moneyOut: number;
-  ourShare: number;
+  moneyIn: Cents;
+  moneyOut: Cents;
+  ourShare: Cents;
 }) {
   const rows = [
     ["Invoice total", moneyIn, "text-base font-medium"],

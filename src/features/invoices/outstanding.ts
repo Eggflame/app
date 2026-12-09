@@ -15,7 +15,7 @@ type InvoiceAmountFacts = Pick<EnrichedInvoice, "status" | "amountDue"> & {
  */
 export function invoiceListAmountCents(
   invoice: InvoiceAmountFacts,
-): number | null {
+): Cents | null {
   return invoice.status === "draft" && !invoice.amountDue
     ? invoice.campaign.totalCents
     : invoice.amountDue;

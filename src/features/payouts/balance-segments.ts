@@ -3,16 +3,22 @@ import {
   settlementCurrencyFor,
 } from "@/features/payouts/settlement-currency";
 import { formatCurrency } from "@/lib/format";
-import { type Major, toMajor } from "@/lib/money";
+import {
+  type Cents,
+  type Major,
+  subtractCents,
+  sumCents,
+  toMajor,
+} from "@/lib/money";
 
 export type CurrencySegments = {
   currency: string;
-  availableCents: number;
-  readyCents: number;
-  freeCents: number;
-  pendingCents: number;
-  totalCents: number;
-  shortfallCents: number;
+  availableCents: Cents;
+  readyCents: Cents;
+  freeCents: Cents;
+  pendingCents: Cents;
+  totalCents: Cents;
+  shortfallCents: Cents;
 };
 
 /**
@@ -30,19 +36,25 @@ export function computeCurrencySegments({
   readyCents,
 }: {
   currency: string;
-  availableCents: number;
-  pendingCents: number;
-  readyCents: number;
+  availableCents: Cents;
+  pendingCents: Cents;
+  readyCents: Cents;
 }): CurrencySegments {
-  const freeCents = Math.max(availableCents - readyCents, 0);
-  const shortfallCents = Math.max(readyCents - availableCents, 0);
+  const freeCents =
+    availableCents > readyCents
+      ? subtractCents(availableCents, readyCents)
+      : sumCents();
+  const shortfallCents =
+    readyCents > availableCents
+      ? subtractCents(readyCents, availableCents)
+      : sumCents();
   return {
     currency,
     availableCents,
     readyCents,
     freeCents,
     pendingCents,
-    totalCents: availableCents + pendingCents,
+    totalCents: sumCents(availableCents, pendingCents),
     shortfallCents,
   };
 }
@@ -67,19 +79,19 @@ export type BalanceRow = {
 
 type SettlingPayouts = {
   currency: string;
-  cents: number;
+  cents: Cents;
   settlesIn: string;
-  estimatedCents: number | null;
+  estimatedCents: Cents | null;
 };
 
 /**
  * Ready payout totals in currencies the platform balance does not hold, keyed
- * by the held currency Stripe settles them in. Feed each to `convertCents` to
+ * by the held currency Stripe settles them in. Feed each to `convertBetweenCurrencies` to
  * get the estimates `buildBalanceRows` expects.
  */
 export function unheldReadyTotals(
-  readyByCurrency: Record<string, number>,
-): { currency: string; cents: number; settlesIn: string }[] {
+  readyByCurrency: Record<string, Cents>,
+): { currency: string; cents: Cents; settlesIn: string }[] {
   return Object.entries(readyByCurrency)
     .filter(
       ([currency, cents]) =>
@@ -107,12 +119,12 @@ export function buildBalanceRows({
   readyByCurrency,
   estimatedReadyCents = {},
 }: {
-  availableByCurrency: Record<string, number>;
-  pendingByCurrency: Record<string, number>;
-  readyByCurrency: Record<string, number>;
-  estimatedReadyCents?: Record<string, number | null>;
+  availableByCurrency: Record<string, Cents>;
+  pendingByCurrency: Record<string, Cents>;
+  readyByCurrency: Record<string, Cents>;
+  estimatedReadyCents?: Record<string, Cents | null>;
 }): BalanceRow[] {
-  const heldReadyCents = new Map<string, number>();
+  const heldReadyCents = new Map<string, Cents>();
   const settling: SettlingPayouts[] = unheldReadyTotals(readyByCurrency).map(
     (total) => ({
       ...total,
@@ -122,14 +134,17 @@ export function buildBalanceRows({
   for (const [rawCurrency, cents] of Object.entries(readyByCurrency)) {
     const currency = rawCurrency.toUpperCase();
     if (isStripeHeldSettlementCurrency(currency)) {
-      heldReadyCents.set(currency, (heldReadyCents.get(currency) ?? 0) + cents);
+      heldReadyCents.set(
+        currency,
+        sumCents(heldReadyCents.get(currency) ?? sumCents(), cents),
+      );
     }
   }
   for (const { settlesIn, estimatedCents } of settling) {
     if (estimatedCents != null) {
       heldReadyCents.set(
         settlesIn,
-        (heldReadyCents.get(settlesIn) ?? 0) + estimatedCents,
+        sumCents(heldReadyCents.get(settlesIn) ?? sumCents(), estimatedCents),
       );
     }
   }
@@ -150,9 +165,9 @@ export function buildBalanceRows({
     .map((currency) => ({
       segments: computeCurrencySegments({
         currency,
-        availableCents: availableByCurrency[currency] ?? 0,
-        pendingCents: pendingByCurrency[currency] ?? 0,
-        readyCents: heldReadyCents.get(currency) ?? 0,
+        availableCents: availableByCurrency[currency] ?? sumCents(),
+        pendingCents: pendingByCurrency[currency] ?? sumCents(),
+        readyCents: heldReadyCents.get(currency) ?? sumCents(),
       }),
       folded: settling.filter((payouts) => payouts.settlesIn === currency),
     }))
@@ -193,14 +208,14 @@ function toBalanceRow(
   segments: CurrencySegments,
   settling: SettlingPayouts[],
 ): BalanceRow {
-  const segment = (cents: number): BalanceSegment => ({
+  const segment = (cents: Cents): BalanceSegment => ({
     amountLabel: formatCurrency(cents, segments.currency),
     amount: toMajor(cents),
   });
 
   return {
     currency: segments.currency,
-    ready: segment(segments.readyCents - segments.shortfallCents),
+    ready: segment(subtractCents(segments.readyCents, segments.shortfallCents)),
     short: segment(segments.shortfallCents),
     free: segment(segments.freeCents),
     pending: segment(segments.pendingCents),

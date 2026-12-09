@@ -92,7 +92,7 @@ export default async function AdminDeliverableDetailPage({
   const transfer =
     payout?.stripeTransferId && payout.stripeTransferAmount != null
       ? {
-          amount: payout.stripeTransferAmount,
+          amount: asCents(payout.stripeTransferAmount),
           currency: payout.stripeTransferCurrency ?? payout.currency,
           created: payout.stripeTransferCreatedAt ?? payout.createdAt,
         }
@@ -125,7 +125,7 @@ export default async function AdminDeliverableDetailPage({
           id: payout.id,
           stripeTransferId: payout.stripeTransferId,
           transferAmount: transfer?.amount ?? null,
-          transferAmountReversed: payout.transferAmountReversed ?? null,
+          transferAmountReversed: asCents(payout.transferAmountReversed) ?? null,
           transferCurrency: transfer?.currency ?? null,
           selfBilling: payout.selfBillingStatus,
           selfBilledUrl:
@@ -136,8 +136,8 @@ export default async function AdminDeliverableDetailPage({
       : null,
     invoiceStatus,
     invoiceFundsAvailableAt: invoiceRaw?.fundsAvailableAt ?? null,
-    invoiceAmountRefunded: invoiceRaw?.amountRefunded ?? null,
-    invoiceAmountCredited: invoiceRaw?.amountCredited ?? null,
+    invoiceAmountRefunded: asCents(invoiceRaw?.amountRefunded) ?? null,
+    invoiceAmountCredited: asCents(invoiceRaw?.amountCredited) ?? null,
     campaignCancelled: campaign.status === "cancelled",
   });
 

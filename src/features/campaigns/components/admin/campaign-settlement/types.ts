@@ -11,15 +11,15 @@ export type InvoiceSummary = {
   stripeInvoiceStatus: string | null;
   stripeInvoicePaidAt: Date | null;
   stripeInvoiceDueDate: Date | null;
-  stripeInvoiceAmountDue: number | null;
-  stripeInvoiceTax: number | null;
+  stripeInvoiceAmountDue: Cents | null;
+  stripeInvoiceTax: Cents | null;
   stripeDashboardUrl: string;
   currency: string;
   createdAt: Date;
   /** When the paid invoice's funds land on the platform balance; null when there is nothing to wait for. */
   fundsAvailableAt: Date | null;
-  amountRefunded: number | null;
-  amountCredited: number | null;
+  amountRefunded: Cents | null;
+  amountCredited: Cents | null;
 };
 
 /** One settlement row = one line item with its deliverable and payout. */
@@ -31,7 +31,7 @@ export type SettlementRow = {
   amountCents: Cents;
   vatTreatment: VatTreatment;
   /** Estimate in creator currency; null when same currency or rate unavailable. */
-  estimatedCents: number | null;
+  estimatedCents: Cents | null;
   /** Organization id — admin creator detail routes are keyed by it. */
   creatorOrganizationId: string;
   creatorName: string;
@@ -73,7 +73,7 @@ export type SettlementRow = {
 export type PreviousInvoiceSummary = {
   id: string;
   stripeInvoiceNumber: string | null;
-  stripeInvoiceAmountDue: number | null;
+  stripeInvoiceAmountDue: Cents | null;
   stripeInvoiceVoidedAt: Date | null;
   currency: string;
 };
@@ -92,5 +92,5 @@ export type CampaignSummary = {
   status: CampaignStatus;
   currency: string;
   brandId: string;
-  platformFeeAmount: number;
+  platformFeeAmount: Cents;
 };

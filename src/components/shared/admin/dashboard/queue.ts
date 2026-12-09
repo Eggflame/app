@@ -38,11 +38,11 @@ export function buildQueue({
   payoutAvailableBalanceCents,
 }: {
   unpaidCount: number;
-  unpaidTotal: number;
+  unpaidTotal: Cents;
   invoiceCurrency: string;
   invoiceOtherCurrencies: number;
   pendingPayoutCount: number;
-  pendingPayoutTotal: number;
+  pendingPayoutTotal: Cents;
   payoutCurrency: string;
   payoutOtherCurrencies: number;
   /** Platform available balance in `payoutCurrency`, or null when not read. */
@@ -89,7 +89,7 @@ function buildPayoutsRow({
   payoutAvailableBalanceCents,
 }: {
   pendingPayoutCount: number;
-  pendingPayoutTotal: number;
+  pendingPayoutTotal: Cents;
   payoutCurrency: string;
   payoutOtherCurrencies: number;
   payoutAvailableBalanceCents: Cents | null;
