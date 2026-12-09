@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { diffResults, normalize } from "./compare";
+import { assertScrubbed, diffResults, normalize } from "./compare";
 
 describe("normalize", () => {
   it("numbers Stripe ids by first appearance, also inside messages", () => {
@@ -23,8 +23,8 @@ describe("normalize", () => {
   });
 
   it("leaves ids that are not Stripe's alone", () => {
-    expect(normalize({ step: { payout_id: "po_differential" } })).toEqual({
-      step: { payout_id: "po_differential" },
+    expect(normalize({ step: { payout_id: "payout-differential" } })).toEqual({
+      step: { payout_id: "payout-differential" },
     });
   });
 });
@@ -61,5 +61,26 @@ describe("diffResults", () => {
   it("is empty when the results agree", () => {
     const same = { a: { step: { ok: true, lines: ["x", "y"] } } };
     expect(diffResults(same, structuredClone(same))).toEqual([]);
+  });
+});
+
+describe("assertScrubbed", () => {
+  it("passes normalized results", () => {
+    expect(() =>
+      assertScrubbed(
+        normalize({
+          step: { id: "tr_1Qa2Bc3De4", payout_id: "payout-differential" },
+        }),
+      ),
+    ).not.toThrow();
+  });
+
+  it.each([
+    ["an id with an unknown prefix", "xyz_1Qa2Bc3De4Fg"],
+    ["a secret key", "sk_test_abc"],
+    ["a webhook secret", "whsec_abc"],
+    ["an email address", "someone@example.com"],
+  ])("refuses %s", (_, value) => {
+    expect(() => assertScrubbed({ step: { value } })).toThrow(/Not writing/);
   });
 });

@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { STRIPE_API_VERSION } from "@/config/stripe-api-version";
 import { type FakeServices, startFakeServices } from "../fake-services";
-import { diffResults, normalize } from "./compare";
+import { assertScrubbed, diffResults, normalize } from "./compare";
 import { fakeBackend } from "./fake-backend";
 import { recordedResults } from "./recorded";
 import { SCENARIOS } from "./scenarios";
@@ -25,6 +25,7 @@ const recorded = recordedResults();
 describe("the fake Stripe against the recorded Stripe results", () => {
   it("has a recorded result for every scenario, on the pinned API version", () => {
     expect(recorded.apiVersion).toBe(STRIPE_API_VERSION);
+    assertScrubbed(recorded.results);
     expect(Object.keys(recorded.results).sort()).toEqual(
       SCENARIOS.map((scenario) => scenario.name).sort(),
     );

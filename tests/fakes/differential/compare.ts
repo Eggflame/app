@@ -6,7 +6,7 @@ export type ScenarioResult = { [step: string]: Observation };
 export type Results = { [scenario: string]: ScenarioResult };
 
 const STRIPE_ID =
-  /\b(acct|ch|py|tr|in|ii|cus|txn|pi|inpay|pm|req|clock|txr)_[A-Za-z0-9]+\b/g;
+  /\b(acct|ch|py|tr|trr|in|ii|il|cus|txn|pi|inpay|pm|req|clock|txr|po|re|evt|src|seti|cn|card|ba|tok)_[A-Za-z0-9]+\b/g;
 const REQUEST_PREFIX = /^\[req_\w+\]\s*/;
 
 /**
@@ -45,6 +45,19 @@ export function normalize(result: ScenarioResult): ScenarioResult {
   };
 
   return walk(result) as ScenarioResult;
+}
+
+const LEFTOVER_SECRET =
+  /\b[a-z]{2,8}_(?=[A-Za-z0-9]*\d)[A-Za-z0-9]{8,}\b|\b(?:sk|rk|pk|whsec)_\w+|@/;
+
+/** Throws when a normalized result still holds what looks like a Stripe id, a key or an email address. */
+export function assertScrubbed(value: unknown): void {
+  const found = JSON.stringify(value).match(LEFTOVER_SECRET);
+  if (found) {
+    throw new Error(
+      `Not writing results that still hold "${found[0]}". Add its prefix to STRIPE_ID in compare.ts.`,
+    );
+  }
 }
 
 function describeValue(value: unknown): string {

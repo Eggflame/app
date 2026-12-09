@@ -1,6 +1,6 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { STRIPE_API_VERSION } from "@/config/stripe-api-version";
-import type { Results } from "./compare";
+import { assertScrubbed, type Results } from "./compare";
 
 const FILE = new URL("./stripe-results.json", import.meta.url);
 
@@ -13,6 +13,7 @@ export function recordedResults(): Recorded {
 
 /** Only the contract run writes this, from normalized real Stripe results. */
 export function writeRecordedResults(results: Results): void {
+  assertScrubbed(results);
   const recorded: Recorded = {
     source: `Recorded from a Stripe sandbox run on ${new Date().toISOString().slice(0, 10)}.`,
     apiVersion: STRIPE_API_VERSION,

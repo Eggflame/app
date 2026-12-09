@@ -309,7 +309,7 @@ export const SCENARIOS: Scenario[] = [
                 {
                   amount: CHARGE,
                   destination: "acct_doesnotexist",
-                  payout_id: "po_differential",
+                  payout_id: "payout-differential",
                 },
                 key,
               ),
@@ -324,7 +324,7 @@ export const SCENARIOS: Scenario[] = [
               {
                 amount: CHARGE,
                 destination: account,
-                payout_id: "po_differential",
+                payout_id: "payout-differential",
               },
               `${key}-retry-1`,
             ),

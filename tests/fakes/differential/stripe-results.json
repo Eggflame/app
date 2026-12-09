@@ -106,7 +106,7 @@
         "source_transaction": null,
         "reversed": false,
         "amount_reversed": 0,
-        "payout_id": "po_differential",
+        "payout_id": "payout-differential",
         "replayed": false
       }
     },
