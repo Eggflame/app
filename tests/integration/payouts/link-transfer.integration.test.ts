@@ -96,6 +96,18 @@ describe("linking a transfer, the paths around it", () => {
     ).toMatchObject({ status: "completed" });
   });
 
+  it("links a transfer already tagged with this payout", async () => {
+    const scenario = await releasablePayout();
+    const transferId = await dashboardTransfer(
+      scenario.creator.stripeAccountId,
+      { payout_id: scenario.payoutId },
+    );
+
+    const result = await link(scenario.payoutId, transferId);
+
+    expect(result?.data?.transferId).toBe(transferId);
+  });
+
   it("stores the VAT treatment when the amount includes Dutch VAT", async () => {
     const scenario = await releasablePayout();
     const transferId = await dashboardTransfer(
@@ -132,6 +144,15 @@ describe("linking a transfer, the paths around it", () => {
       selfBilledInvoice: null,
     });
     expect(await prisma.notification.count()).toBe(notifications + 1);
+    expect(
+      await prisma.notification.findFirst({ orderBy: { createdAt: "desc" } }),
+    ).toMatchObject({
+      type: "self_billing_failed",
+      title: `Self-billed invoice issuance failed for ${scenario.campaign.name}`,
+      body: "Self-billed invoice issuance failed after linking a transfer. The transfer link is kept; the payout is marked retryable.",
+      entity: "payout",
+      entityId: scenario.payoutId,
+    });
   });
 
   it("undoes the link when Stripe refuses to tag the transfer", async () => {

@@ -191,6 +191,15 @@ describe("invariant: a replayed webhook changes nothing", () => {
       transferReversedAt: expect.any(Date),
     });
     expect(mirrored.notifications).toBe(before + 1);
+    expect(
+      await prisma.notification.findFirst({ orderBy: { createdAt: "desc" } }),
+    ).toMatchObject({
+      type: "generic",
+      title: `Creator transfer reversed for ${scenario.campaign.name}`,
+      body: "Stripe reversed €200.00 of the creator transfer. The payout keeps its transfer and is not paid again automatically.",
+      entity: "campaign",
+      entityId: scenario.campaign.campaignId,
+    });
     expect(replay.status).toBe(200);
     expect(await snapshot(scenario.payoutId)).toEqual(mirrored);
   });
