@@ -152,7 +152,7 @@ export function parseOutput<T>(
     } catch {}
   }
   throw new Error(
-    `\`${command}\` failed (exit ${status}). Run it locally and fix the cause; the upkeep issue was not changed.\n${stderr}${stdout.slice(0, 2000)}`,
+    `\`${command}\` failed (exit ${status}). Run it locally and fix the cause; this run changed nothing.\n${stderr}${stdout.slice(0, 2000)}`,
   );
 }
 
@@ -198,25 +198,23 @@ function pnpm<T>(dir: string, args: string[]): T {
   return parseOutput(`pnpm ${args.join(" ")}`, result);
 }
 
-function auditHeld() {
+export function auditHeld(audit: (dir: string) => Audit) {
   const found = PACKAGES.flatMap((dir) =>
-    heldAdvisories({
-      dir,
-      outdated: {},
-      audit: pnpm(dir, ["audit", "--json"]),
-    }),
+    heldAdvisories({ dir, outdated: {}, audit: audit(dir) }),
   );
   if (found.length === 0) {
-    console.log(`No advisory reaches ${HELD_MAJORS.join(" or ")}.`);
-    return;
+    return {
+      exitCode: 0,
+      message: `No advisory reaches ${HELD_MAJORS.join(" or ")}.`,
+    };
   }
-  console.error(
-    [
-      `These advisories reach a package whose major we hold back (${HELD_MAJORS.join(", ")}). Add a pnpm override in pnpm-workspace.yaml that moves the vulnerable package to its fixed version, or file an issue that says why not.`,
+  return {
+    exitCode: 1,
+    message: [
+      `These advisories reach a package whose major we hold back (${HELD_MAJORS.join(", ")}). Add a pnpm override in pnpm-workspace.yaml that moves the vulnerable package to its fixed version. When no fixed version fits, add the advisory's GHSA id to auditConfig.ignoreGhsas there and file an issue that says why.`,
       ...found.map((line) => `- ${line}`),
     ].join("\n"),
-  );
-  process.exitCode = 1;
+  };
 }
 
 function main() {
@@ -244,6 +242,11 @@ function main() {
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === import.meta.filename) {
-  if (process.argv.includes("--audit-held")) auditHeld();
-  else main();
+  if (process.argv.includes("--audit-held")) {
+    const { exitCode, message } = auditHeld((dir) =>
+      pnpm(dir, ["audit", "--json"]),
+    );
+    (exitCode ? console.error : console.log)(message);
+    process.exitCode = exitCode;
+  } else main();
 }

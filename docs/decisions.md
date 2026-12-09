@@ -17,7 +17,7 @@ job in `upkeep.yaml` fails when an advisory reaches `prisma` or
 upkeep issue still lists every other advisory.
 
 A one-hour trial (#861) read our schema with Prisma 8's `prisma6Schema`
-source on `8.0.0-rc.28`. It rejects 21 `@default` values that are not
+source (`prisma@8.0.0-rc.42`, Mongo packages `8.0.0-rc.28`). It rejects 21 `@default` values that are not
 `now()` or `auto()`, 17 `onDelete: Cascade` actions and the non-ObjectId id
 of `Verification`. `@updatedAt`, `now()` and `@db.ObjectId` work. With those
 removed, the contract emits. The larger cost is the client: Prisma 8 has a
@@ -27,7 +27,9 @@ places in 37 files, with 8 transactions and 15 raw commands, so the move is
 a multi-week rewrite of the data layer, money paths included.
 
 We start the move when Prisma 8.0 is GA, MongoDB leaves Early Access or has
-transactions, and Better Auth supports it. The move gets its own issue then.
+transactions, and Better Auth supports Prisma 8 or we replace its adapter.
+We start sooner if an advisory against Prisma 6 needs more than a pnpm
+override. The move gets its own issue then.
 
 ## 2026-12-09: Pull request runs use 7 e2e shards
 

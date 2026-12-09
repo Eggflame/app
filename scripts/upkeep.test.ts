@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import { parse } from "yaml";
 import {
   type Findings,
+  auditHeld,
   heldAdvisories,
   parseOutput,
   publish,
@@ -157,7 +158,7 @@ describe("command output", () => {
     { status: 1, stdout: '{"error":{"code":"ERR_PNPM_AUDIT_BAD_RESPONSE"}}' },
   ])("fails instead of reporting a clean week for $stdout", (result) => {
     expect(() => parseOutput("pnpm audit", { ...result, stderr: "" })).toThrow(
-      "the upkeep issue was not changed",
+      "this run changed nothing",
     );
   });
 });
@@ -214,5 +215,16 @@ describe("held audit", () => {
     expect(
       held({ "1": advisory("cross-spawn", [".>shadcn>execa>cross-spawn"]) }),
     ).toEqual([]);
+  });
+
+  it("exits 1 on a held advisory and 0 without one", () => {
+    const effect = advisory("effect", [".>prisma>@prisma/config>effect"]);
+    const failed = auditHeld((dir) => ({
+      advisories: dir === "." ? { "1": effect } : {},
+    }));
+    expect(failed.exitCode).toBe(1);
+    expect(failed.message).toContain("- high: effect in .");
+    expect(failed.message).toContain("ignoreGhsas");
+    expect(auditHeld(() => ({ advisories: {} })).exitCode).toBe(0);
   });
 });
