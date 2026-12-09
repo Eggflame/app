@@ -246,6 +246,24 @@ describe("workflows", () => {
       expect(runsE2e("e2e")).toBe(true);
     });
 
+    it("start on a pull request only the shards the plan counts, and a failed plan fails the gate", () => {
+      const e2e = jobs.e2e as typeof jobs.e2e & {
+        strategy: { matrix: { shard: unknown } };
+      };
+      const expression = (body: string) => `\${{ ${body} }}`;
+      expect(jobs["e2e-plan"].if).toBe(e2e.if);
+      expect(e2e.needs).toContain("e2e-plan");
+      expect(e2e.strategy.matrix.shard).toBe(
+        expression("fromJSON(needs.e2e-plan.outputs.shards)"),
+      );
+      expect(shardSteps("e2e")[0].with?.total).toBe(
+        expression("strategy.job-total"),
+      );
+      expect(jobs.gate.needs).toEqual(
+        expect.arrayContaining(["e2e-plan", "e2e"]),
+      );
+    });
+
     it("run in full on every deploy to the devserver and roll it back when they fail", () => {
       const after = jobs["e2e-after-deploy"];
       expect(after.if).toContain(
@@ -282,7 +300,7 @@ describe("workflows", () => {
         workflow.jobs as Record<
           string,
           {
-            strategy?: { matrix?: { shard?: number[] } };
+            strategy?: { matrix?: { shard?: number[] | string } };
             steps?: { uses?: string; with?: Record<string, unknown> }[];
           }
         >,
@@ -296,8 +314,11 @@ describe("workflows", () => {
           })),
       ),
     );
-    expect(sharded.length).toBeGreaterThan(0);
-    for (const { job, matrix, total } of sharded) {
+    const planned = sharded.filter(({ matrix }) => typeof matrix === "string");
+    expect(planned.map(({ job }) => job)).toEqual(["devserver.yaml e2e"]);
+    const fixed = sharded.filter((shard) => !planned.includes(shard));
+    expect(fixed.length).toBeGreaterThan(0);
+    for (const { job, matrix, total } of fixed) {
       expect(matrix, job).toEqual(
         Array.from({ length: total }, (_, i) => i + 1),
       );

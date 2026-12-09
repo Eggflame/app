@@ -41,3 +41,22 @@ describe("auth HTTP surface", () => {
     expect(response.status).toBe(404);
   });
 });
+
+describe("auth rate limit", () => {
+  it("names only enabled paths that Better Auth serves in its custom rules", () => {
+    const served = new Set(
+      Object.values(auth.api).map((endpoint): unknown =>
+        typeof endpoint === "function" && "path" in endpoint
+          ? endpoint.path
+          : undefined,
+      ),
+    );
+
+    for (const path of auth.options.disabledPaths ?? []) served.delete(path);
+
+    const ruleKeys = Object.keys(auth.options.rateLimit?.customRules ?? {});
+
+    expect(ruleKeys.length).toBeGreaterThan(0);
+    expect(ruleKeys.filter((path) => !served.has(path))).toEqual([]);
+  });
+});

@@ -5,6 +5,7 @@
  *   tsx tests/setup/shards.ts plan 2/4 shard.txt   writes shard 2's test list
  *   tsx tests/setup/shards.ts plan 2/4 shard.txt specs.txt   only from those spec files
  *   tsx tests/setup/shards.ts plan 2/4 shard.txt --critical   only CRITICAL_SPECS
+ *   tsx tests/setup/shards.ts count 7 specs.txt   how many of 7 shards those spec files need
  *   tsx tests/setup/shards.ts update report.json   refreshes the durations
  *
  * `plan` feeds `playwright test --test-list shard.txt`. `update` reads a JSON
@@ -64,6 +65,14 @@ const median = (values: number[]) => {
   return sorted[Math.floor(sorted.length / 2)];
 };
 
+const weigh = (keys: string[], durations: Durations) => {
+  const fallback = median(Object.values(durations));
+  return [...new Set(keys)].map((key) => ({
+    key,
+    weight: durations[key] ?? fallback,
+  }));
+};
+
 /**
  * Longest test first onto the lightest shard. A test with no recorded
  * duration counts as the median one.
@@ -73,10 +82,9 @@ export const planShards = (
   durations: Durations,
   total: number,
 ): string[][] => {
-  const fallback = median(Object.values(durations));
-  const weighted = [...new Set(keys)]
-    .map((key) => ({ key, weight: durations[key] ?? fallback }))
-    .sort((a, b) => b.weight - a.weight || a.key.localeCompare(b.key));
+  const weighted = weigh(keys, durations).sort(
+    (a, b) => b.weight - a.weight || a.key.localeCompare(b.key),
+  );
   const shards = Array.from({ length: total }, () => ({
     weight: 0,
     keys: [] as string[],
@@ -122,6 +130,25 @@ export const criticalTests = (keys: string[], specs = CRITICAL_SPECS) => {
   );
 };
 
+const weightOf = (keys: string[], durations: Durations) =>
+  weigh(keys, durations).reduce((sum, { weight }) => sum + weight, 0);
+
+/**
+ * The fewest shards that run `planned` with no shard heavier than a shard of
+ * the full suite over `max` shards. Never 0: a shard also runs the integration
+ * tests and the image smoke check.
+ */
+export const shardCount = (
+  planned: string[],
+  all: string[],
+  durations: Durations,
+  max: number,
+) => {
+  const budget = weightOf(all, durations) / max;
+  const needed = Math.ceil(weightOf(planned, durations) / budget - 1e-9);
+  return Math.max(1, Math.min(max, needed, new Set(planned).size));
+};
+
 export const parseShard = (value: string) => {
   const match = /^(\d+)\/(\d+)$/.exec(value);
   const current = Number(match?.[1]);
@@ -144,19 +171,25 @@ export const onlySpecs = (keys: string[], specs: string[]) =>
 const readList = (file: string | undefined) =>
   file ? readFileSync(file, "utf8").split("\n").filter(Boolean) : [];
 
-const listTests = () =>
-  testsOf(
-    JSON.parse(
-      execFileSync(
-        "pnpm",
-        ["exec", "playwright", "test", "--list", "--reporter=json"],
-        {
-          encoding: "utf8",
-          maxBuffer: 64 * 1024 * 1024,
-        },
-      ),
+const listTests = () => {
+  const report: Report & { errors?: { message?: string }[] } = JSON.parse(
+    execFileSync(
+      "pnpm",
+      ["exec", "playwright", "test", "--list", "--reporter=json"],
+      {
+        encoding: "utf8",
+        maxBuffer: 64 * 1024 * 1024,
+      },
     ),
-  ).map(({ key }) => key);
+  );
+  const keys = testsOf(report).map(({ key }) => key);
+  if (report.errors?.length || !keys.length) {
+    throw new Error(
+      `playwright could not list the tests: ${report.errors?.[0]?.message ?? "no tests"}`,
+    );
+  }
+  return keys;
+};
 
 const main = ([command, ...args]: string[]) => {
   const critical = args[2] === "--critical";
@@ -173,6 +206,17 @@ const main = ([command, ...args]: string[]) => {
     console.log(`[e2e] shard ${current}/${total}: ${shard.length} tests`);
     return;
   }
+  if (command === "count" && (args.length === 1 || args.length === 2)) {
+    const max = Number(args[0]);
+    if (!Number.isInteger(max) || max < 1) {
+      throw new Error(`expected a shard count, got "${args[0]}"`);
+    }
+    const all = listTests();
+    console.log(
+      shardCount(onlySpecs(all, readList(args[1])), all, readDurations(), max),
+    );
+    return;
+  }
   if (command === "update" && args.length === 1) {
     const durations = Object.fromEntries(
       testsOf(JSON.parse(readFileSync(args[0], "utf8")))
@@ -185,7 +229,7 @@ const main = ([command, ...args]: string[]) => {
     return;
   }
   throw new Error(
-    "usage: shards.ts plan <n/total> <file> [specs | --critical] | update <report>",
+    "usage: shards.ts plan <n/total> <file> [specs | --critical] | count <max> [specs] | update <report>",
   );
 };
 

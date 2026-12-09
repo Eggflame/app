@@ -27,6 +27,8 @@ jobs:
             actions: read
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
             - name: Refuse a commit that the devserver rolled back
               env:
                   GH_TOKEN: ${{ github.token }}
@@ -42,6 +44,7 @@ jobs:
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
               with:
+                  persist-credentials: false
                   fetch-depth: 0
             - uses: ./.github/actions/setup-pnpm
             - run: pnpm install --frozen-lockfile --ignore-scripts
@@ -57,7 +60,7 @@ jobs:
             id-token: "write"
             actions: "read"
         uses: ./.github/workflows/deploy-cloud-run.yaml
-        secrets: inherit
+        secrets: inherit # zizmor: ignore[secrets-inherit]
         with:
             service: production
             flags: "--service-account=run-app-prod@eggflame.iam.gserviceaccount.com"
@@ -86,7 +89,7 @@ jobs:
             id-token: "write"
             actions: "read"
         uses: ./.github/workflows/deploy-cloud-run.yaml
-        secrets: inherit
+        secrets: inherit # zizmor: ignore[secrets-inherit]
         with:
             service: redirect
             promote_from: redirect-devserver

@@ -1,0 +1,4 @@
+paths:
+    .github/workflows/upkeep.yaml:
+        ignore:
+            - 'unknown permission scope "vulnerability-alerts"'
