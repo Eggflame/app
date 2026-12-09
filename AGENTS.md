@@ -8,7 +8,8 @@ This file holds what is true for everyone who works here, human or agent. Your o
 
 - Check command: `pnpm verify`. Work is done when it passes.
 - Money paths: `src/features/{payouts,invoices,self-billed-invoices,money-reconciler}/`, every `stripe.ts` and `webhooks.ts`, `src/app/api/stripe/`, `src/lib/money.ts`, `src/lib/stripe-idempotency.ts`, `src/config/stripe-api-version.ts`.
-- Deploys on merge: yes. A merge to `main` deploys the devserver. Production deploys only from a published GitHub release.
+- Deploys to production on merge: no. A merge to `main` deploys only the devserver. Production deploys only from a published GitHub release.
+- Ask the maintainer before you merge a change to a money path.
 
 ## Rules for everyone
 
@@ -67,7 +68,7 @@ This file holds what is true for everyone who works here, human or agent. Your o
 - `devserver.yaml` runs on pull requests, in the merge queue and on `main`. Its `gate` job is the required check. `.github/scripts/changed-paths.sh` decides which jobs run from the changed files.
 - On a pull request it runs the app checks (lint, typecheck, unit tests, the Playwright suite; a UI-only change runs only its affected tests, see `tests/setup/affected.ts`), the app image build when `Dockerfile` or `.dockerignore` changes, and the redirect checks. A change to any workflow file runs every job. The merge queue always runs the full suite.
 - A merge to `main` deploys the app and the redirect service to their devservers on Cloud Run. When the devserver health check fails, the devserver goes back to the revision that served before.
-- A pull request from a branch in this repo deploys a preview of the app. See `docs/engineering/previews.md`.
+- A pull request from a branch in this repo with the `preview` label deploys a preview of the app. See `docs/engineering/previews.md`.
 - Hotfix lane: a pull request from a `hotfix/` branch of this repo into `main` runs only the critical e2e specs (`CRITICAL_SPECS` in `tests/setup/shards.ts`). Its merge runs the full suite after the devserver deploy, and a failure sends the devserver back to the previous revision.
 - CodeQL (`actions`, `javascript-typescript`) runs in the same workflow: on pull requests that change code or workflows, on every push to `main`, and weekly. The weekly run starts nothing else.
 - A published GitHub release deploys both to production (`production.yaml`). See `docs/engineering/releasing.md`.
