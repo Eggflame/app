@@ -51,7 +51,7 @@ runs:
               else
                   : > specs.txt
                   if [[ -n $SPECS ]]; then
-                      tr ' ' '\n' <<< "$SPECS" | grep . > specs.txt
+                      tr ' ' '\n' <<< "$SPECS" | { grep . || true; } > specs.txt
                       while read -r spec; do
                           [[ -f $spec ]] || { echo "::error::No such spec file: $spec"; exit 1; }
                       done < specs.txt

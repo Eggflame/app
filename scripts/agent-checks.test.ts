@@ -7,6 +7,7 @@ import {
   playwrightFailures,
   runIdOf,
   SUITES,
+  verdict,
   vitestFailures,
 } from "./agent-checks-report";
 
@@ -209,5 +210,27 @@ describe("playwrightFailures", () => {
         files: ["/r/trace.zip"],
       },
     ]);
+  });
+});
+
+describe("verdict", () => {
+  it("passes only a successful run that ran tests", () => {
+    expect(verdict({ suite: "e2e", conclusion: "success", total: 3 })).toEqual({
+      ok: true,
+    });
+    expect(
+      verdict({ suite: "shots", conclusion: "success", total: undefined }),
+    ).toEqual({ ok: true });
+  });
+
+  it.each([
+    ["a failed run", "integration", "failure", 10],
+    ["a cancelled run", "e2e", "cancelled", undefined],
+    ["a run with no report", "e2e", "success", undefined],
+    ["a run with no report", "integration", "success", undefined],
+    ["a run that ran no test", "e2e", "success", 0],
+    ["a failed screenshot run", "shots", "failure", undefined],
+  ] as const)("fails %s (%s)", (_name, suite, conclusion, total) => {
+    expect(verdict({ suite, conclusion, total })).toMatchObject({ ok: false });
   });
 });

@@ -190,3 +190,32 @@ export const formatFailures = (failures: Failure[]) =>
       ].join("\n"),
     )
     .join("\n\n");
+
+export const verdict = ({
+  suite,
+  conclusion,
+  total,
+}: {
+  suite: Suite;
+  conclusion: string;
+  total: number | undefined;
+}): { ok: true } | { ok: false; reason: string } => {
+  if (conclusion === "cancelled") {
+    return {
+      ok: false,
+      reason:
+        "The run was cancelled. A newer run of this suite on this branch replaces an older one.",
+    };
+  }
+  if (conclusion !== "success") {
+    return { ok: false, reason: `The run ended with ${conclusion}.` };
+  }
+  if (suite === "shots") return { ok: true };
+  if (total === undefined) {
+    return { ok: false, reason: "The run left no test report." };
+  }
+  if (total === 0) {
+    return { ok: false, reason: "No test ran. Check the targets." };
+  }
+  return { ok: true };
+};

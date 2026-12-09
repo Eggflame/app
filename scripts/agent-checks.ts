@@ -15,6 +15,7 @@ import {
   parseArgs,
   playwrightFailures,
   runIdOf,
+  verdict,
   vitestFailures,
 } from "./agent-checks-report";
 
@@ -115,21 +116,31 @@ const view = () =>
     jobs: { name: string; conclusion: string }[];
   };
 
+const DEADLINE_MS = 60 * 60_000;
+const viewSafely = () => {
+  try {
+    return view();
+  } catch {
+    return undefined;
+  }
+};
 let status = "";
-let state = view();
+let state = viewSafely();
 const startedAt = Date.now();
-while (state.status !== "completed") {
-  if (state.status !== status) {
+while (state?.status !== "completed") {
+  if (Date.now() - startedAt > DEADLINE_MS) {
+    fail(`The run did not finish in 60 minutes: ${runUrl}`);
+  }
+  if (state && state.status !== status) {
     status = state.status;
     console.log(`${status}…`);
   }
   sleep(POLL_MS);
-  try {
-    state = view();
-  } catch {}
+  state = viewSafely();
 }
+const conclusion = state.conclusion;
 console.log(
-  `${state.conclusion} after ${Math.round((Date.now() - startedAt) / 1000)} s`,
+  `${conclusion} after ${Math.round((Date.now() - startedAt) / 1000)} s`,
 );
 
 const out = join(ROOT, "reports", "ci", String(runId));
@@ -207,7 +218,7 @@ if (suite === "shots") {
     const files = readdirSync(dir).filter((name) => /\.(png|webm)$/.test(name));
     console.log(`${files.length} screenshots in ${dir}`);
     const log = join(dir, "shots.log");
-    if (state.conclusion !== "success" && existsSync(log)) {
+    if (conclusion !== "success" && existsSync(log)) {
       const problems = readFileSync(log, "utf8").split("\nProblems:\n")[1];
       if (problems) {
         for (const line of problems.split("\n").filter(Boolean)) {
@@ -230,10 +241,9 @@ if (total !== undefined) {
 }
 if (failures.length) console.log(`\n${formatFailures(failures)}`);
 
-const ranNothing = total === 0;
-if (ranNothing) console.error("No test ran. Check the targets.");
-
-if (state.conclusion !== "success" || ranNothing) {
+const result = verdict({ suite, conclusion, total });
+if (!result.ok) {
+  console.error(result.reason);
   if (!failures.length) {
     const log = spawnSync(
       "gh",
@@ -245,7 +255,7 @@ if (state.conclusion !== "success" || ranNothing) {
       },
     );
     const lines = log.stdout.trim().split("\n").slice(-40).join("\n");
-    console.log(`\nThe end of the failed log:\n${lines}`);
+    if (lines) console.log(`\nThe end of the failed log:\n${lines}`);
   }
   process.exit(1);
 }
