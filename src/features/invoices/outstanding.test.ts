@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { asCents } from "@/lib/money";
 import {
   invoiceListAmountCents,
   OUTSTANDING_INVOICES_HREF,
@@ -12,7 +13,7 @@ const invoice = (
   campaignTotalCents = 0,
 ) => ({
   status,
-  amountDue,
+  amountDue: asCents(amountDue),
   currency,
   campaign: { totalCents: campaignTotalCents },
 });

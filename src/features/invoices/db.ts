@@ -3,6 +3,7 @@ import {
   invoiceLineFromLineItem,
 } from "@/features/campaigns/invoice-totals";
 import { creatorVatSelect } from "@/features/self-billed-invoices/vat-treatment";
+import { asCents, type Cents, sumCents } from "@/lib/money";
 import { db } from "@/lib/prisma";
 
 export type EnrichedInvoice = {
@@ -20,13 +21,13 @@ export type EnrichedInvoice = {
   lineItems: {
     id: string;
     description: string;
-    amountCents: number;
+    amountCents: Cents;
     creatorId: string;
     creatorName: string;
   }[];
-  amountDue: number | null;
-  amountPaid: number;
-  taxCents: number | null;
+  amountDue: Cents | null;
+  amountPaid: Cents;
+  taxCents: Cents | null;
   currency: string;
   status: string;
   hostedInvoiceUrl: string | null;
@@ -119,7 +120,7 @@ export async function updateInvoiceStripeFields(
 
 export async function updateInvoiceAdjustments(
   id: string,
-  data: { amountRefunded: number; amountCredited: number },
+  data: { amountRefunded: Cents; amountCredited: Cents },
 ) {
   return await db.invoice.update({ where: { id }, data });
 }
@@ -277,13 +278,13 @@ export function toEnrichedInvoice(
     lineItems: invoice.campaign.lineItems.map((li) => ({
       id: li.id,
       description: li.description,
-      amountCents: li.amount,
+      amountCents: asCents(li.amount),
       creatorId: li.creator.id,
       creatorName: li.creator.organization.name,
     })),
-    amountDue: invoice.stripeInvoiceAmountDue,
-    amountPaid: invoice.stripeInvoiceAmountPaid ?? 0,
-    taxCents: invoice.stripeInvoiceTax,
+    amountDue: asCents(invoice.stripeInvoiceAmountDue),
+    amountPaid: asCents(invoice.stripeInvoiceAmountPaid) ?? sumCents(),
+    taxCents: asCents(invoice.stripeInvoiceTax),
     currency: invoice.currency,
     status: invoice.stripeInvoiceStatus ?? "unknown",
     hostedInvoiceUrl: invoice.stripeInvoiceHostedUrl ?? null,
