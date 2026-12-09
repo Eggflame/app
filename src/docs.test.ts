@@ -125,9 +125,11 @@ describe("repository documentation integrity", () => {
       path.join(ROOT, ".agents/skills/housekeeping/SKILL.md"),
       "utf8",
     );
-    const repoOnly = [...skill.matchAll(/`[^`\n]*(?:\/|pnpm )[^`\n]*`/g)].map(
+    const repoOnly = [
+      ...skill.matchAll(/`[^`\n]*(?:\/|pnpm )[^`\n]*`|`[a-z-]+` skill/g),
+    ].map(
       (match) =>
-        `housekeeping/SKILL.md: ${match[0]} only exists in this repo. Name it in AGENTS.md or a repo skill, and ask the question without it.`,
+        `housekeeping/SKILL.md: ${match[0]} only exists in this repo. Ask the question without it: AGENTS.md and the repo's own skills supply repo facts.`,
     );
 
     expect(repoOnly).toEqual([]);
