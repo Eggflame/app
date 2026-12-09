@@ -276,8 +276,7 @@ export const findCampaign = async ({
   // biome-ignore lint/plugin/no-unbounded-find-many: deliverables of one campaign
   const deliverables = await db.deliverable.findMany({
     where: {
-      lineItemId: { in: lineItems.map((l) => l.id) },
-      lineItem: { ...lineItemScope, campaignId: id },
+      lineItem: { campaignId: id },
     },
     orderBy: { id: "asc" },
     select: deliverableSelect,
@@ -363,8 +362,7 @@ export const listInvoices = async ({
 
   const rows = await db.invoice.findMany({
     where: {
-      ...scope,
-      ...(await invoiceKeys[kind](organizationId)),
+
       stripeInvoiceStatus: { notIn: ["draft"], not: null },
       ...(cursor ? { id: { lt: cursor } } : {}),
     },
@@ -433,8 +431,7 @@ export const listPayouts = async ({
 
   const rows = await db.payout.findMany({
     where: {
-      ...scope,
-      ...(await payoutKeys[kind](organizationId)),
+
       ...(cursor ? { id: { lt: cursor } } : {}),
     },
     orderBy: { id: "desc" },
