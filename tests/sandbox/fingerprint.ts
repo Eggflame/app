@@ -1,13 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import {
-  copyFileSync,
-  existsSync,
-  mkdtempSync,
-  rmSync,
-  statSync,
-  utimesSync,
-} from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
@@ -33,18 +26,6 @@ export const sourceFingerprint = (root: string): string => {
       env: { ...process.env, GIT_INDEX_FILE: index, GIT_OPTIONAL_LOCKS: "0" },
     }).trim();
   try {
-    const realIndex = execFileSync(
-      "git",
-      ["rev-parse", "--path-format=absolute", "--git-path", "index"],
-      { cwd: root, encoding: "utf8" },
-    ).trim();
-    if (existsSync(realIndex)) {
-      const { atimeMs, mtimeMs } = statSync(realIndex);
-      copyFileSync(realIndex, index);
-      // Git re-reads a same-size edit only if the file is not older than its index.
-      // Whole seconds, rounded down: a Date can round up into the next second.
-      utimesSync(index, Math.floor(atimeMs / 1000), Math.floor(mtimeMs / 1000));
-    }
     git(["add", "--all"]);
     const entries = git(["ls-tree", git(["write-tree"])])
       .split("\n")

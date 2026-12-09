@@ -1,9 +1,9 @@
 import { type ChildProcess, spawn } from "node:child_process";
 import { existsSync } from "node:fs";
-import { readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { MongoMemoryReplSet } from "mongodb-memory-server";
 import { type FakeServices, startFakeServices } from "../fakes";
+import { ensureBuild } from "../setup/build-cache";
 import { MONGO_REPLICA_SET } from "../setup/sandbox";
 import { acquireSlot, SLOT_COUNT } from "../setup/slots";
 import { lastActivityAt } from "./activity";
@@ -19,7 +19,7 @@ import {
 } from "./env";
 import { sourceFingerprint } from "./fingerprint";
 import { type Mode, writeState } from "./lifecycle";
-import { BUILD_DIST_DIR, BUILD_STAMP_FILE, ROOT_DIR } from "./paths";
+import { BUILD_DIST_DIR, ROOT_DIR } from "./paths";
 import { run, seedScenario, waitUntilAnswers } from "./process";
 
 const MODE: Mode = process.env.SANDBOX_MODE === "dev" ? "dev" : "build";
@@ -112,34 +112,24 @@ const startRedirect = async () => {
   log("redirect service ready");
 };
 
-const readStamp = async () => {
-  try {
-    return await readFile(BUILD_STAMP_FILE, "utf8");
-  } catch {
-    return undefined;
-  }
-};
-
 const build = async () => {
   for (;;) {
     const current = sourceFingerprint(ROOT_DIR);
     const built = existsSync(path.join(ROOT_DIR, BUILD_DIST_DIR, "BUILD_ID"));
-    if (built && (current === fingerprint || current === (await readStamp()))) {
-      fingerprint = current;
-      return;
-    }
+    if (built && current === fingerprint) return;
     await writeState({
       mode: MODE,
       fingerprint: current,
       generation,
       ready: false,
     });
-    await rm(BUILD_STAMP_FILE, { force: true });
-    log(`building the app into ${BUILD_DIST_DIR}`);
-    const startedAt = Date.now();
-    await run(NEXT_BIN, ["build"], { cwd: ROOT_DIR, env });
-    await writeFile(BUILD_STAMP_FILE, current);
-    log(`built in ${Math.round((Date.now() - startedAt) / 1000)} s`);
+    await ensureBuild({
+      root: ROOT_DIR,
+      distDir: BUILD_DIST_DIR,
+      origin: SANDBOX_BASE_URL,
+      source: current,
+      log,
+    });
     fingerprint = current;
   }
 };

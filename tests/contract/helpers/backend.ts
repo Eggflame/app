@@ -28,6 +28,19 @@ export function sandboxBackend(): StripeBackend {
       await finalizeAndPay(draft.id, customer.id);
       return (await chargeOfInvoice(draft.id)).id;
     },
+    async convertedCharge(amount) {
+      const customer = await createCustomer();
+      const draft = await createDraftInvoice({
+        customer: customer.id,
+        currency: "gbp",
+        items: [{ amount, description: "Differential converted charge" }],
+      });
+      await finalizeAndPay(draft.id, customer.id);
+      return (await chargeOfInvoice(draft.id)).id;
+    },
+    async reverseTransfer(transfer, amount) {
+      await stripe.transfers.createReversal(transfer, { amount });
+    },
     async topUp(amount) {
       await topUpAvailableBalance(amount, DEFAULT_CURRENCY);
     },

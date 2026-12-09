@@ -18,6 +18,7 @@
     "test:mutation": "tsx scripts/mutation.ts",
     "test:mutation:plan": "tsx scripts/mutation-plan.ts",
     "test:mutation:merge": "tsx scripts/mutation-merge.ts",
+    "test:ci": "tsx scripts/agent-checks.ts",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
     "sandbox": "tsx tests/sandbox/cli.ts",

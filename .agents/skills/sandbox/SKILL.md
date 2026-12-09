@@ -40,6 +40,15 @@ pnpm sandbox:shots --out <absolute dir> [--persona brand] [--record] [--stop] /a
 - Pass every route in one call. Ten routes take about 7 s.
 - For before and after, run it once before your first edit and once after, into two folders. The second run rebuilds by itself. Add `--stop` to it when you are done.
 
+### In CI
+
+```sh
+pnpm test:ci shots [--persona brand] /admin/payouts /admin/campaigns/<id>
+```
+
+- Use this when you only need the screenshots. It runs `sandbox:shots` on a CI runner at your pushed HEAD, prints the problems, and downloads the PNGs to `reports/ci/<run id>/shots/`.
+- Use the local sandbox for flows, `open`, and before-and-after runs of uncommitted edits.
+
 ## Act: a flow
 
 Write one script per flow in `.sandbox/flows/`. Git ignores that folder.

@@ -1,7 +1,7 @@
 import type Stripe from "stripe";
 import { contractMetadata, stripe, track } from "./context";
 
-const ACTIVE_TIMEOUT_MS = 60_000;
+const ACTIVE_TIMEOUT_MS = 100_000;
 
 export async function createTransferableAccount() {
   const account = await stripe.accounts.create({
