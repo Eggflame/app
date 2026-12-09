@@ -1,10 +1,10 @@
 import { apiKey } from "@better-auth/api-key";
-import { pretty, render } from "@react-email/render";
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { nextCookies } from "better-auth/next-js";
 import { admin, magicLink, organization } from "better-auth/plugins";
 import { ObjectId } from "bson";
+import { pretty, render } from "react-email";
 import { APP_NAME } from "@/config/app";
 import { AUTH_COOKIE_PREFIX } from "@/config/auth";
 import { InvitationEmail } from "@/emails/invitation-email";

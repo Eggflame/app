@@ -16,7 +16,7 @@ vi.mock("@scaleway/sdk-client", () => ({
   createClient: mocks.createClient,
 }));
 
-vi.mock("@react-email/render", () => ({
+vi.mock("react-email", () => ({
   render: mocks.render,
 }));
 
