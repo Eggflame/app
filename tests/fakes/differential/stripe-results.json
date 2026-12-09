@@ -1,5 +1,5 @@
 {
-  "source": "Derived from the verified contract tests and docs/domain/billing.md. Not yet recorded from a Stripe run: replace with CONTRACT_RECORD=1 pnpm test:contract differential.",
+  "source": "Recorded from a Stripe sandbox run on 2026-12-09.",
   "apiVersion": "2026-11-18.endive",
   "results": {
     "transfers tied to a card charge": {
@@ -33,7 +33,7 @@
           "type": "StripeInvalidRequestError",
           "statusCode": 400,
           "code": null,
-          "message": "Transfers using this transaction as a source must not exceed the source amount of €10.00."
+          "message": "Transfers using this transaction as a source must not exceed the source amount of €10.00. (There is already a transfer using this source, amounting to €6.00.)"
         }
       },
       "the last 400 on a new key": {
@@ -95,7 +95,9 @@
     "a transfer to a missing destination": {
       "to an account that does not exist": {
         "ok": false,
-        "error": { "deterministic": true }
+        "error": {
+          "deterministic": true
+        }
       },
       "a retry on the next key to the right account": {
         "ok": true,
@@ -138,8 +140,16 @@
         "amount_due": 1000,
         "amount_paid": 0
       },
-      "voided": { "ok": true, "id": "<in#1>", "status": "void" },
-      "read after void": { "ok": true, "id": "<in#1>", "status": "void" }
+      "voided": {
+        "ok": true,
+        "id": "<in#1>",
+        "status": "void"
+      },
+      "read after void": {
+        "ok": true,
+        "id": "<in#1>",
+        "status": "void"
+      }
     },
     "a draft with auto_advance on": {
       "draft": {
@@ -149,7 +159,10 @@
       }
     },
     "voiding an open invoice after a transfer from balance": {
-      "void": { "ok": true, "status": "void" },
+      "void": {
+        "ok": true,
+        "status": "void"
+      },
       "the transfer after the void": {
         "ok": true,
         "amount": 1000,
@@ -158,11 +171,17 @@
       }
     },
     "pending items swept into an including invoice": {
-      "the including invoice": { "lines": ["pending-a", "pending-b"] }
+      "the including invoice": {
+        "lines": ["pending-a", "pending-b"]
+      }
     },
     "an item created with an invoice stays on it": {
-      "the first invoice": { "lines": ["attached-to-first"] },
-      "the including invoice": { "lines": ["pending-stray"] }
+      "the first invoice": {
+        "lines": ["attached-to-first"]
+      },
+      "the including invoice": {
+        "lines": ["pending-stray"]
+      }
     }
   }
 }
