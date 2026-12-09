@@ -1,30 +1,25 @@
-import { spawn, spawnSync } from "node:child_process";
-import {
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { join, resolve } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
-import { acquireLock } from "./mutation-lock";
 import { type Mutant, summarize, survivors } from "./mutation-report";
 import { merge, shards } from "./mutation-shards";
 
 const root = resolve(import.meta.dirname, "..");
 const dirs: string[] = [];
 
-const run = (checkout: "main" | "worktree", ...args: string[]) => {
+const run = (env: Record<string, string>, ...args: string[]) => {
   const cwd = mkdtempSync(join(tmpdir(), "mutation-"));
   dirs.push(cwd);
-  if (checkout === "main") mkdirSync(join(cwd, ".git"));
-  else writeFileSync(join(cwd, ".git"), "gitdir: elsewhere\n");
   return spawnSync(
     join(root, "node_modules/.bin/tsx"),
     [join(root, "scripts/mutation.ts"), ...args],
-    { cwd, encoding: "utf8", env: { ...process.env, GITHUB_ACTIONS: "" } },
+    {
+      cwd,
+      encoding: "utf8",
+      env: { ...process.env, GITHUB_ACTIONS: "", ...env },
+    },
   );
 };
 
@@ -33,14 +28,22 @@ afterAll(() => {
 });
 
 describe("pnpm test:mutation", () => {
-  it("refuses to run in the main checkout", () => {
-    const result = run("main");
+  it("refuses to run outside CI and names the workflow", () => {
+    const result = run({});
     expect(result.status).toBe(1);
-    expect(result.stderr).toContain("not in the main checkout");
+    expect(result.stderr).toContain("only in CI");
+    expect(result.stderr).toContain("gh workflow run mutation.yaml --ref");
+    expect(result.stderr).toContain("-f path=");
   });
 
-  it("gets past the checkout guard in a linked worktree", () => {
-    expect(run("worktree", "src/missing.ts").stderr).toContain(
+  it("refuses with a path too, before it starts Stryker", () => {
+    const result = run({}, "src/lib/money.ts");
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("only in CI");
+  });
+
+  it("runs in CI", () => {
+    expect(run({ GITHUB_ACTIONS: "true" }, "src/missing.ts").stderr).toContain(
       "No such path: src/missing.ts",
     );
   });
@@ -152,45 +155,5 @@ describe("mutation shards", () => {
       "src/lib/fx.ts",
     ]);
     expect(shard.complete).toBe(false);
-  });
-});
-
-describe("mutation lock", () => {
-  const lockIn = () => {
-    const dir = join(mkdtempSync(join(tmpdir(), "mutation-lock-")), "lock");
-    dirs.push(dirname(dir));
-    process.env.MUTATION_LOCK_DIR = dir;
-    return dir;
-  };
-
-  it("makes a second run wait for the first", async () => {
-    const dir = lockIn();
-    const holder = spawn(process.execPath, [
-      "-e",
-      `const fs = require("node:fs");
-       fs.mkdirSync(${JSON.stringify(dir)});
-       fs.writeFileSync(${JSON.stringify(join(dir, "owner.json"))}, JSON.stringify({ pid: process.pid, cwd: "holder" }));
-       console.log("held");
-       setTimeout(() => fs.rmSync(${JSON.stringify(dir)}, { recursive: true }), 600);`,
-    ]);
-    await new Promise((resolve) => holder.stdout.once("data", resolve));
-    const messages: string[] = [];
-    const started = Date.now();
-    const release = acquireLock((message) => messages.push(message), 20);
-    expect(Date.now() - started).toBeGreaterThanOrEqual(400);
-    expect(messages).toHaveLength(1);
-    expect(messages[0]).toContain("holder");
-    release();
-    expect(existsSync(dir)).toBe(false);
-  });
-
-  it("takes the lock of a run that died", () => {
-    const dir = lockIn();
-    mkdirSync(dir);
-    writeFileSync(
-      join(dir, "owner.json"),
-      JSON.stringify({ pid: 2 ** 22 + 1, cwd: "gone" }),
-    );
-    acquireLock(() => {}, 10)();
   });
 });

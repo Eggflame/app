@@ -27,7 +27,7 @@ This file holds what is true for everyone who works here, human or agent. Your o
 - `pnpm lint`: Biome, then knip for unused files, exports and dependencies (config in `knip.json`). `pnpm format` writes Biome fixes.
 - `pnpm test`: Vitest unit tests. No database, Stripe or network needed.
 - `pnpm test:integration`, `pnpm test:e2e`: the integration tier (real server actions, database code and webhooks against an in-memory MongoDB and the fake Stripe) and the Playwright suite. Not part of `pnpm verify`. An agent runs them, and screenshots, in CI with `pnpm test:ci integration|e2e|shots [targets]`. See `docs/engineering/testing.md` § Agents run the heavy tiers in CI.
-- `pnpm test:mutation [path]`: Stryker, in a linked worktree only. See `docs/engineering/testing.md` § Mutation testing.
+- `pnpm test:mutation [path]`: refuses to run outside CI. Run mutation testing with `gh workflow run mutation.yaml --ref <branch> -f path="<paths>"`. See `docs/engineering/testing.md` § Mutation testing.
 - `pnpm verify`: runs db:generate, then lint, typecheck and unit tests in parallel.
 - `pnpm sandbox start`: this checkout's own copy of the app as a production build, with seeded data and fake Stripe (`--dev` for hot reload). `pnpm sandbox:shots` takes screenshots of any routes at desktop and phone size, in light and dark. Use the `sandbox` skill to look at a UI or flow change.
 - `pnpm build`
