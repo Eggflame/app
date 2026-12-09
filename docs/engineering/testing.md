@@ -159,9 +159,9 @@ gh run view <run-id> --log   # or the run summary page
 
 The workflow runs weekly and by hand. It never runs on pull requests or in the merge queue, and no check depends on its score. The weekly run on `main` uses the default set. Its artifacts `mutation-<module>` hold the incremental files that branch runs start from. They are artifacts and not a cache, because [`ci-caches.test.ts`](../../src/ci-caches.test.ts) forbids new caches. To compare a branch with `main`, read the `Baseline` column, or run the same `path` on `main` and compare the two summaries.
 
-The score is the share of mutants a test detected. [`tests/mutation/baseline.json`](../../tests/mutation/baseline.json) holds it per module and per file, and each run prints the current score next to it. [`tests/mutation/survivors.txt`](../../tests/mutation/survivors.txt) lists the undetected mutants, and [`tests/mutation/invariants.md`](../../tests/mutation/invariants.md) the ones that touch a money invariant. Property tests draw random inputs, so a mutant on a boundary can flip between runs.
+The score is the share of mutants a test detected. [`tests/mutation/baseline.json`](../../tests/mutation/baseline.json) holds it per module and per file, and each run prints the current score next to it. [`tests/mutation/survivors.txt`](../../tests/mutation/survivors.txt) lists the undetected mutants, and [`tests/mutation/invariants.md`](../../tests/mutation/invariants.md) the ones that touch a money invariant. The baseline and the survivors list change by hand: copy them from a default-set run of the workflow on `main`. Property tests draw random inputs, so a mutant on a boundary can flip between runs.
 
-To read a surviving mutant, open `reports/mutation/index.html` and find it in its file:
+To read a surviving mutant, download the `mutation-report` artifact of the run (`gh run download <run-id> -n mutation-report`), open `survivors.txt` for the list, and find each mutant in its file:
 
 - `Survived`: tests ran the code and still passed. Ask which behavior the change breaks, and assert that behavior.
 - `NoCoverage`: no test ran the code.

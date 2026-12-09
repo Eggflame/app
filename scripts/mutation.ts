@@ -21,7 +21,6 @@ import { pathGlobs } from "./mutation-shards";
 
 const REPORT = "reports/mutation/mutation.json";
 const BASELINE = "tests/mutation/baseline.json";
-const SURVIVORS = "tests/mutation/survivors.txt";
 
 const fail = (message: string): never => {
   console.error(message);
@@ -29,16 +28,12 @@ const fail = (message: string): never => {
 };
 
 const args = process.argv.slice(2);
-const writeBaseline = args.includes("--update-baseline");
-const paths = args.filter((arg) => arg !== "--update-baseline");
+const paths = args;
 
 if (process.env.GITHUB_ACTIONS !== "true") {
   fail(
     'Mutation testing runs only in CI, not on this machine. Start the mutation workflow on your pushed branch:\n  gh workflow run mutation.yaml --ref <branch> -f path="src/features/payouts src/lib/money.ts"\nLeave path empty for the default set, or pass -f since=origin/main for the files the branch changed.',
   );
-}
-if (writeBaseline && paths.length > 0) {
-  fail("The baseline covers the default set. Remove the paths.");
 }
 
 const globs = paths.flatMap((path) => {
@@ -91,8 +86,4 @@ writeFileSync(
 );
 if (process.env.GITHUB_STEP_SUMMARY) {
   appendFileSync(process.env.GITHUB_STEP_SUMMARY, markdown);
-}
-if (writeBaseline) {
-  writeFileSync(BASELINE, `${JSON.stringify(summary, null, 2)}\n`);
-  writeFileSync(SURVIVORS, `${survivors(report).join("\n")}\n`);
 }
