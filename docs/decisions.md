@@ -7,6 +7,30 @@ work and the choices behind it.
 
 Add an entry when the plan changes: what was decided, why, and what moved.
 
+## 2026-12-09: Stay on Prisma 6 until Prisma 8 GA
+
+Prisma ORM 6 got its last update in November 2026, Prisma 7 has no MongoDB
+support, and MongoDB in Prisma 8 is Early Access on a release candidate. We
+stay on Prisma 6 and patch its dependencies with pnpm overrides. A weekly
+job in `upkeep.yaml` fails when an advisory reaches `prisma` or
+`@prisma/*`, so such an advisory gets an override within a week; the
+upkeep issue still lists every other advisory.
+
+A one-hour trial (#861) read our schema with Prisma 8's `prisma6Schema`
+source (`prisma@8.0.0-rc.42`, Mongo packages `8.0.0-rc.28`). It rejects 21 `@default` values that are not
+`now()` or `auto()`, 17 `onDelete: Cascade` actions and the non-ObjectId id
+of `Verification`. `@updatedAt`, `now()` and `@db.ObjectId` work. With those
+removed, the contract emits. The larger cost is the client: Prisma 8 has a
+new query API, no transactions on MongoDB yet, no ORM aggregates, and Better
+Auth has no adapter for it. Our code calls the Prisma 6 client in about 250
+places in 37 files, with 8 transactions and 15 raw commands, so the move is
+a multi-week rewrite of the data layer, money paths included.
+
+We start the move when Prisma 8.0 is GA, MongoDB leaves Early Access or has
+transactions, and Better Auth supports Prisma 8 or we replace its adapter.
+We start sooner if an advisory against Prisma 6 needs more than a pnpm
+override. The move gets its own issue then.
+
 ## 2026-12-09: Pull request runs use 7 e2e shards
 
 The `e2e` job of a pull request runs 7 shards, not 4, and Playwright records

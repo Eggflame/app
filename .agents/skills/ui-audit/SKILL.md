@@ -77,7 +77,7 @@ Lighthouse needs the session cookie as a header:
 ```sh
 node -e 'const c=require("./.sandbox/demo.json").personas.admin.cookie;
   console.log(JSON.stringify({Cookie:`${c.name}=${c.value}`}))' > <dir>/headers.json
-npx -y lighthouse@12 <baseUrl>/admin --quiet \
+npx -y lighthouse@12.8.2 <baseUrl>/admin --quiet \
   --chrome-flags="--headless=new" --extra-headers=<dir>/headers.json \
   --only-categories=accessibility,best-practices,performance \
   --output=json --output-path=<dir>/admin.json </dev/null
