@@ -19,6 +19,13 @@ describe("scopeOf", () => {
     ["dependencies", ["package.json", "pnpm-lock.yaml"]],
     ["a workflow", [".github/workflows/devserver.yaml"]],
     ["the e2e setup", ["tests/setup/sandbox.ts"]],
+    ["the integration setup", ["tests/integration/setup.ts"]],
+    ["the integration global setup", ["tests/integration/global-setup.ts"]],
+    ["an integration helper", ["tests/integration/stripe.ts"]],
+    ["an integration test", ["tests/integration/team/x.integration.test.ts"]],
+    ["a fake", ["tests/fakes/stripe/invoices.ts"]],
+    ["the seeds", ["tests/helpers/seed.ts"]],
+    ["an index script", ["src/scripts/create-payout-transfer-index.ts"]],
     ["a root layout", ["src/app/admin/layout.tsx"]],
     ["a page, which checks auth", ["src/app/admin/campaigns/page.tsx"]],
     [

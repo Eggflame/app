@@ -177,6 +177,19 @@ describe("workflows", () => {
     },
   );
 
+  it("checks the redirect service before a merge and deploys it on a merge that changes it", () => {
+    const jobs = workflows.find(({ name }) => name === "devserver.yaml")
+      ?.workflow.jobs as Record<string, Job & { needs?: string | string[] }>;
+    const changed = "needs.changes.outputs.redirect == 'true'";
+    expect(jobs["redirect-quality"].if).toBe(
+      `(github.event_name == 'pull_request' || github.event_name == 'merge_group') && ${changed}`,
+    );
+    expect(jobs["redirect-deploy"].if).toBe(
+      `github.event_name == 'push' && ${changed}`,
+    );
+    expect(jobs["redirect-deploy"].needs).toBe("changes");
+  });
+
   it("runs mutation testing only weekly or by hand", () => {
     const running = workflows.filter(({ name }) =>
       readFileSync(join(dir, name), "utf8").includes("test:mutation"),

@@ -17,8 +17,7 @@
  *   7. the proxy on the public port, which routes by `WORKER_HEADER`
  *
  * With `E2E_APP_IMAGE` set, steps 5 and 6 run one container of that Docker
- * image per worker instead, so CI tests the image it deploys. The command in
- * `E2E_APP_IMAGE_LOADER`, when set, loads that image while steps 1 to 4 run.
+ * image per worker instead, so CI tests the image it deploys.
  *
  * Everything runs against dummy secrets from `tests/setup/sandbox.ts`; no
  * external service is contacted. Playwright terminates this process when the
@@ -54,7 +53,6 @@ const env = { ...process.env, ...sandboxEnv };
 const REDIRECT_SERVICE_DIR = "services/redirect";
 const NEXT_BIN = "node_modules/.bin/next";
 const APP_IMAGE = process.env.E2E_APP_IMAGE;
-const APP_IMAGE_LOADER = process.env.E2E_APP_IMAGE_LOADER;
 const containerOf = (stack: Stack) => `e2e-app-${process.pid}-${stack.appPort}`;
 
 const stacks = Array.from({ length: WORKERS }, (_, index) => stackFor(index));
@@ -221,15 +219,6 @@ const main = async () => {
   });
   process.on("exit", release);
 
-  const imageLoaded =
-    APP_IMAGE && APP_IMAGE_LOADER
-      ? run(APP_IMAGE_LOADER, [APP_IMAGE])
-      : Promise.resolve();
-  imageLoaded.catch((error) => {
-    console.error("[e2e] loading the app image failed", error);
-    void shutdown(1);
-  });
-
   await startDatabase();
 
   // A full install, not --prod: the sandbox shares the working tree with local
@@ -247,7 +236,6 @@ const main = async () => {
   await Promise.all(stacks.map(startRedirect));
 
   if (APP_IMAGE) {
-    await imageLoaded;
     log(`starting ${WORKERS} app servers from the image ${APP_IMAGE}`);
   } else {
     log("building the app");
