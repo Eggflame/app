@@ -504,44 +504,50 @@ const commands = (lines: number) => {
   ];
 };
 
+const RUNS = Number(process.env.MODEL_RUNS) || 30;
+
 describe("payouts and brand invoices model", () => {
-  it("agrees with the app over random command sequences", async () => {
-    await fc.assert(
-      fc.asyncProperty(
-        scenario.chain((chosen) =>
-          fc.tuple(
-            fc.constant(chosen),
-            fc.commands(commands(chosen.lineAmounts.length), {
-              maxCommands: 15,
-            }),
+  it(
+    "agrees with the app over random command sequences",
+    async () => {
+      await fc.assert(
+        fc.asyncProperty(
+          scenario.chain((chosen) =>
+            fc.tuple(
+              fc.constant(chosen),
+              fc.commands(commands(chosen.lineAmounts.length), {
+                maxCommands: 15,
+              }),
+            ),
           ),
+          async ([chosen, cmds]) => {
+            await freshWorld();
+            const seeded = await activeCampaign(chosen);
+            const real: Real = {
+              campaignId: seeded.campaign.campaignId,
+              lineItemIds: seeded.campaign.lineItemIds,
+              account: seeded.creator.stripeAccountId,
+            };
+            const model: Model = {
+              campaign: "active",
+              invoices: ["open"],
+              lines: chosen.lineAmounts.map((amount) => ({
+                amount,
+                payout: true,
+                released: false,
+                attempted: false,
+                refusals: 0,
+                tied: null,
+              })),
+              outage: false,
+              balanceShort: false,
+            };
+            await fc.asyncModelRun(() => ({ model, real }), cmds);
+          },
         ),
-        async ([chosen, cmds]) => {
-          await freshWorld();
-          const seeded = await activeCampaign(chosen);
-          const real: Real = {
-            campaignId: seeded.campaign.campaignId,
-            lineItemIds: seeded.campaign.lineItemIds,
-            account: seeded.creator.stripeAccountId,
-          };
-          const model: Model = {
-            campaign: "active",
-            invoices: ["open"],
-            lines: chosen.lineAmounts.map((amount) => ({
-              amount,
-              payout: true,
-              released: false,
-              attempted: false,
-              refusals: 0,
-              tied: null,
-            })),
-            outage: false,
-            balanceShort: false,
-          };
-          await fc.asyncModelRun(() => ({ model, real }), cmds);
-        },
-      ),
-      { numRuns: Number(process.env.MODEL_RUNS) || 30 },
-    );
-  }, 300_000);
+        { numRuns: RUNS },
+      );
+    },
+    Math.max(300_000, RUNS * 5_000),
+  );
 });

@@ -37,6 +37,7 @@ export const parseArgs = (
   let persona = "admin";
   let update = false;
   let runs = "";
+  let runsGiven = false;
   const targets: string[] = [];
   for (let i = 0; i < rest.length; i++) {
     if (rest[i] === "--persona") {
@@ -48,15 +49,16 @@ export const parseArgs = (
       continue;
     }
     if (rest[i] === "--runs") {
+      runsGiven = true;
       runs = rest[++i] ?? "";
       continue;
     }
     targets.push(rest[i]);
   }
-  if ((update || runs) && suite !== "integration") {
+  if ((update || runsGiven) && suite !== "integration") {
     return { error: "-u and --runs work only for the integration suite." };
   }
-  if (runs && !/^[1-9]\d{0,4}$/.test(runs)) {
+  if (runsGiven && !/^[1-9]\d{0,4}$/.test(runs)) {
     return { error: "--runs takes a whole number from 1 to 99999." };
   }
   if (!PERSONAS.includes(persona as (typeof PERSONAS)[number])) {

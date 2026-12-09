@@ -77,6 +77,8 @@ describe("golden updates and model runs", () => {
   });
 
   it("writes goldens only when the input says so, and returns them as an artifact", () => {
+    expect(text).toMatch(/UPDATE_GOLDENS: \$\{\{ inputs\.update_goldens \}\}/);
+    expect(text).toMatch(/MODEL_RUNS: \$\{\{ inputs\.model_runs \}\}/);
     expect(text).toContain('[[ $UPDATE_GOLDENS == "true" ]] && update=(-u)');
     expect(text).toMatch(
       /if: \$\{\{ !cancelled\(\) && inputs\.update_goldens \}\}/,
@@ -91,7 +93,7 @@ describe("golden updates and model runs", () => {
       const other = readFileSync(join(dir, name), "utf8");
       expect(other, name).not.toMatch(/MODEL_RUNS/);
       expect(other, name).not.toMatch(
-        /test:integration[^\n]*(\s-u\b|--update)/,
+        /(test:integration|vitest)[^\n]*(\s-u\b|--update)/,
       );
     }
   });
@@ -116,6 +118,9 @@ describe("parseArgs", () => {
   it("refuses -u and --runs for other suites and a bad count", () => {
     expect(parseArgs(["e2e", "-u"])).toEqual({
       error: expect.stringContaining("integration"),
+    });
+    expect(parseArgs(["integration", "--runs"])).toEqual({
+      error: expect.stringContaining("--runs"),
     });
     expect(parseArgs(["integration", "--runs", "0"])).toEqual({
       error: expect.stringContaining("--runs"),
