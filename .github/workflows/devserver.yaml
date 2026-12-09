@@ -161,7 +161,7 @@ jobs:
 
     integration:
         needs: changes
-        if: (github.event_name == 'merge_group' || github.event_name == 'pull_request') && (needs.changes.outputs.app_checks == 'true' || needs.changes.outputs.app_image == 'true')
+        if: github.event_name == 'merge_group' && (needs.changes.outputs.app_checks == 'true' || needs.changes.outputs.app_image == 'true')
         runs-on: ubuntu-latest
         timeout-minutes: 20
         permissions:
@@ -180,9 +180,9 @@ jobs:
                   shard: ${{ matrix.shard }}
                   total: "2"
                   e2e: "false"
-                  image: ${{ github.event_name != 'pull_request' && matrix.shard == 1 && 'eggflame-app:ci' || '' }}
+                  image: ${{ matrix.shard == 1 && 'eggflame-app:ci' || '' }}
                   integration: ${{ needs.changes.outputs.integration }}
-                  smoke: ${{ github.event_name != 'pull_request' && matrix.shard == 1 }}
+                  smoke: ${{ matrix.shard == 1 }}
 
     e2e-plan:
         needs: changes
@@ -239,7 +239,7 @@ jobs:
                   shard: ${{ matrix.shard }}
                   total: ${{ strategy.job-total }}
                   critical: ${{ needs.changes.outputs.hotfix }}
-                  integration: "false"
+                  integration: ${{ needs.changes.outputs.integration }}
                   smoke: ${{ matrix.shard == 1 }}
 
     e2e-report:
