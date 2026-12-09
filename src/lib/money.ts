@@ -21,13 +21,13 @@ export const toMajor = (cents: Cents): Major => (cents / 100) as Major;
 export const parseMajor = (text: string): Major =>
   (text === "" || text === "." ? 0 : Number(text)) as Major;
 
+type Stored = number & { readonly [majorBrand]?: never };
+
 /**
  * Marks an amount read from the database or from Stripe, which is already in
  * cents. Never use it on a computed or typed value: compute with the helpers
  * below, and convert a typed value with `toCents`.
  */
-type Stored = number & { readonly [majorBrand]?: never };
-
 export function asCents(stored: Stored): Cents;
 export function asCents(stored: Stored | null): Cents | null;
 export function asCents(stored: Stored | undefined): Cents | undefined;

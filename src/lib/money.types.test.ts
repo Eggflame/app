@@ -40,7 +40,10 @@ it("the cents helpers take and return only cents", () => {
   expectTypeOf(ratioShareCents).returns.toEqualTypeOf<Cents>();
   expectTypeOf<number>().not.toExtend<Parameters<typeof convertCents>[0]>();
   expectTypeOf<Major>().not.toExtend<Parameters<typeof convertCents>[0]>();
+  expectTypeOf<number>().not.toExtend<Parameters<typeof ratioShareCents>[0]>();
   expectTypeOf<number>().not.toExtend<Parameters<typeof ratioShareCents>[1]>();
+  expectTypeOf<number>().not.toExtend<Parameters<typeof ratioShareCents>[2]>();
+  expectTypeOf<Major>().not.toExtend<Parameters<typeof ratioShareCents>[0]>();
   expectTypeOf(sumCents()).toEqualTypeOf<Cents>();
   expectTypeOf(subtractCents).returns.toEqualTypeOf<Cents>();
   expectTypeOf(splitCents).returns.toEqualTypeOf<Cents>();

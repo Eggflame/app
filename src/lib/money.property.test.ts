@@ -6,7 +6,11 @@ import {
   vatCents,
 } from "@/features/campaigns/invoice-totals";
 import { platformFeeFromPercent } from "@/features/campaigns/platform-fee";
-import { computeCurrencySegments } from "@/features/payouts/balance-segments";
+import {
+  buildBalanceRows,
+  computeCurrencySegments,
+} from "@/features/payouts/balance-segments";
+import { computeBalanceShortfall } from "@/features/payouts/balance-shortfall";
 import {
   netReceivedCents,
   proportionalSplit,
@@ -32,6 +36,9 @@ const RUNS = { numRuns: 200 };
 
 const cents = fc
   .integer({ min: 0, max: 10_000_000_000 })
+  .map((n) => asCents(n));
+const balance = fc
+  .integer({ min: -10_000_000_000, max: 10_000_000_000 })
   .map((n) => asCents(n));
 const treatment = fc.constantFrom<VatTreatment>(
   "nl_vat",
@@ -170,6 +177,60 @@ it("the migration changes no runtime value", () => {
         Object.is(segments.shortfallCents, Math.max(ready - available, 0)),
       ).toBe(true);
       expect(segments.totalCents).toBe(available + pending);
+    }),
+    RUNS,
+  );
+  fc.assert(
+    fc.property(balance, balance, (available, needed) => {
+      const shortfall = computeBalanceShortfall({
+        availableCents: available,
+        neededCents: needed,
+        currency: "EUR",
+      });
+      if (needed <= 0 || available >= needed) {
+        expect(shortfall).toBeNull();
+      } else {
+        expect(Object.is(shortfall?.shortfallCents, needed - available)).toBe(
+          true,
+        );
+      }
+    }),
+    RUNS,
+  );
+  const held = fc.dictionary(fc.constantFrom("EUR", "USD"), balance);
+  fc.assert(
+    fc.property(held, held, held, (available, pending, ready) => {
+      const rows = buildBalanceRows({
+        availableByCurrency: available,
+        pendingByCurrency: pending,
+        readyByCurrency: ready,
+      });
+      const expected = ["EUR", "USD"]
+        .filter((c) => c in available || c in pending || c in ready)
+        .map((currency) => {
+          const a = available[currency] ?? 0;
+          const p = pending[currency] ?? 0;
+          const r = ready[currency] ?? 0;
+          const short = Math.max(r - a, 0);
+          return {
+            currency,
+            ready: (r - short) / 100,
+            short: short / 100,
+            free: Math.max(a - r, 0) / 100,
+            pending: p / 100,
+            total: a + p,
+          };
+        })
+        .filter((row) => row.total > 0 || row.short > 0);
+      expect(
+        rows.map((row) => ({
+          currency: row.currency,
+          ready: row.ready.amount,
+          short: row.short.amount,
+          free: row.free.amount,
+          pending: row.pending.amount,
+        })),
+      ).toEqual(expected.map(({ total: _total, ...row }) => row));
     }),
     RUNS,
   );
