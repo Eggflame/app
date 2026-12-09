@@ -2,7 +2,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import path from "node:path";
 
 export const TITLE = "Weekly upkeep";
-// Prisma 7 needs a driver adapter and has none for MongoDB. Drop this once it does.
+// Prisma 7 has no MongoDB support; we wait for Prisma 8 GA (see docs/decisions.md).
 const HELD_MAJORS = ["prisma", "@prisma/*"];
 const PACKAGES = [".", "services/redirect"];
 const BOT = "github-actions[bot]";
@@ -20,6 +20,7 @@ type Audit = {
       title: string;
       patched_versions: string;
       url: string;
+      findings: { paths: string[] }[];
     }
   >;
 };
@@ -74,6 +75,19 @@ const advisories = ({ dir, audit }: Findings["packages"][number]) =>
     (a) =>
       `- ${a.severity}: ${plain(a.module_name)} in \`${dir}\`, fixed in ${plain(a.patched_versions)}. ${plain(a.title)} ${a.url}`,
   );
+
+export function heldAdvisories({ dir, audit }: Findings["packages"][number]) {
+  return Object.values(audit.advisories)
+    .filter((a) =>
+      a.findings.some((finding) =>
+        finding.paths.some((p) => p.split(">").some(held)),
+      ),
+    )
+    .map(
+      (a) =>
+        `${a.severity}: ${a.module_name} in ${dir}, fixed in ${a.patched_versions}. ${a.title} ${a.url}`,
+    );
+}
 
 const section = (heading: string, todo: string, lines: string[]) =>
   lines.length ? [`## ${heading}`, "", todo, "", ...lines, ""] : [];
@@ -184,6 +198,27 @@ function pnpm<T>(dir: string, args: string[]): T {
   return parseOutput(`pnpm ${args.join(" ")}`, result);
 }
 
+function auditHeld() {
+  const found = PACKAGES.flatMap((dir) =>
+    heldAdvisories({
+      dir,
+      outdated: {},
+      audit: pnpm(dir, ["audit", "--json"]),
+    }),
+  );
+  if (found.length === 0) {
+    console.log(`No advisory reaches ${HELD_MAJORS.join(" or ")}.`);
+    return;
+  }
+  console.error(
+    [
+      `These advisories reach a package whose major we hold back (${HELD_MAJORS.join(", ")}). Add a pnpm override in pnpm-workspace.yaml that moves the vulnerable package to its fixed version, or file an issue that says why not.`,
+      ...found.map((line) => `- ${line}`),
+    ].join("\n"),
+  );
+  process.exitCode = 1;
+}
+
 function main() {
   const findings: Findings = {
     packages: PACKAGES.map((dir) => ({
@@ -209,5 +244,6 @@ function main() {
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === import.meta.filename) {
-  main();
+  if (process.argv.includes("--audit-held")) auditHeld();
+  else main();
 }
