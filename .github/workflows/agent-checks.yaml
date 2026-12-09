@@ -1,8 +1,7 @@
 name: Eggflame - Agent checks
+run-name: ${{ inputs.suite }} at ${{ inputs.sha }}
 
 on:
-    push:
-        branches: [ci/agent-ci-runs]
     workflow_dispatch:
         inputs:
             suite:
@@ -10,13 +9,106 @@ on:
                 required: true
                 type: choice
                 options: [integration, e2e, shots]
+            sha:
+                description: The pushed commit to test.
+                required: true
+                type: string
+            targets:
+                description: Separated by spaces. Test files for integration and spec files for e2e (empty runs all), routes for shots.
+                type: string
+                default: ""
+            persona:
+                description: The persona that takes the screenshots.
+                type: choice
+                options: [admin, brand, creator]
+                default: admin
+
+concurrency:
+    group: ${{ github.workflow }}-${{ github.ref }}-${{ inputs.suite }}
+    cancel-in-progress: true
 
 permissions:
     contents: read
 
+env:
+    MONGOMS_DISABLE_POSTINSTALL: "1"
+
 jobs:
-    stub:
+    integration:
+        if: inputs.suite == 'integration'
         runs-on: ubuntu-latest
-        timeout-minutes: 2
+        timeout-minutes: 15
         steps:
-            - run: echo stub
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  ref: ${{ inputs.sha }}
+            - uses: ./.github/actions/setup-pnpm
+            - run: pnpm install --frozen-lockfile
+            - run: pnpm db:generate
+            - uses: ./.github/actions/mongodb-binary
+            - env:
+                  TARGETS: ${{ inputs.targets }}
+              run: |
+                  # shellcheck disable=SC2086
+                  pnpm test:integration --reporter=default --reporter=json --outputFile.json=results/integration.json $TARGETS
+            - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+              if: ${{ !cancelled() }}
+              with:
+                  name: integration-results
+                  path: results/
+                  retention-days: 7
+                  if-no-files-found: ignore
+
+    e2e:
+        if: inputs.suite == 'e2e'
+        runs-on: ubuntu-latest
+        timeout-minutes: 30
+        permissions:
+            contents: read
+            actions: read
+        env:
+            E2E_MONGO_DB_PATH: /dev/shm
+        strategy:
+            fail-fast: false
+            matrix:
+                shard: [1, 2]
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  ref: ${{ inputs.sha }}
+            - uses: ./.github/actions/e2e-shard
+              with:
+                  shard: ${{ matrix.shard }}
+                  total: "2"
+                  specs: ${{ inputs.targets }}
+                  image: ""
+
+    shots:
+        if: inputs.suite == 'shots'
+        runs-on: ubuntu-latest
+        timeout-minutes: 20
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  ref: ${{ inputs.sha }}
+            - uses: ./.github/actions/setup-pnpm
+            - run: pnpm install --frozen-lockfile
+            - run: pnpm db:generate
+            - uses: ./.github/actions/e2e-tools
+            - env:
+                  TARGETS: ${{ inputs.targets }}
+                  PERSONA: ${{ inputs.persona }}
+              run: |
+                  set -o pipefail
+                  mkdir -p shots
+                  # shellcheck disable=SC2086
+                  pnpm sandbox:shots --out "$PWD/shots" --persona "$PERSONA" --stop $TARGETS 2>&1 | tee shots/shots.log
+            - if: ${{ !cancelled() }}
+              run: cp .sandbox/sandbox.log shots/ || true
+            - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+              if: ${{ !cancelled() }}
+              with:
+                  name: shots
+                  path: shots/
+                  retention-days: 7
+                  if-no-files-found: ignore
