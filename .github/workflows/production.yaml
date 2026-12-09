@@ -32,8 +32,26 @@ jobs:
                   GH_TOKEN: ${{ github.token }}
               run: .github/scripts/refuse-rolled-back.sh "$GITHUB_SHA"
 
+    refuse-unverified:
+        needs: require-tag
+        runs-on: ubuntu-latest
+        timeout-minutes: 10
+        permissions:
+            contents: read
+            actions: read
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  fetch-depth: 0
+            - uses: ./.github/actions/setup-pnpm
+            - run: pnpm install --frozen-lockfile --ignore-scripts
+            - name: Refuse a commit that never passed the full e2e suite after a devserver deploy
+              env:
+                  GH_TOKEN: ${{ github.token }}
+              run: pnpm tsx scripts/refuse-unverified-release.ts "$GITHUB_SHA"
+
     app-deploy:
-        needs: [require-tag, refuse-rolled-back]
+        needs: [require-tag, refuse-rolled-back, refuse-unverified]
         permissions:
             contents: "read"
             id-token: "write"
@@ -62,7 +80,7 @@ jobs:
                 SCW_DEFAULT_PROJECT_ID=projects/431240483292/secrets/SCW_DEFAULT_PROJECT_ID:latest
 
     redirect-deploy:
-        needs: [require-tag, refuse-rolled-back]
+        needs: [require-tag, refuse-rolled-back, refuse-unverified]
         permissions:
             contents: "read"
             id-token: "write"

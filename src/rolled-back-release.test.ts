@@ -136,4 +136,16 @@ describe("production.yaml", () => {
       );
     }
   });
+
+  it("runs the unverified-commit check before either deploy, fail closed", () => {
+    expect(workflow).toContain("scripts/refuse-unverified-release.ts");
+    for (const job of ["app-deploy", "redirect-deploy"]) {
+      expect(workflow).toMatch(
+        new RegExp(
+          `\\n    ${job}:\\n        needs: \\[[^\\]]*refuse-unverified`,
+        ),
+      );
+    }
+    expect(workflow).not.toContain("continue-on-error");
+  });
 });

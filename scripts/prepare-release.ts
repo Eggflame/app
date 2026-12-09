@@ -1,79 +1,27 @@
-import { execFileSync, spawnSync } from "node:child_process";
+import { spawnSync } from "node:child_process";
 import { parseArgs } from "node:util";
 import {
   deploySource,
   draftArgs,
   isHotfixBranch,
-  type Job,
   pickBase,
   pickVersion,
   productionChanges,
   publishedVersions,
-  type Release,
-  type Run,
   refuseUnhealthy,
-  refuseUnverified,
-  verified,
 } from "./release";
+import {
+  devserverPushRuns,
+  gh,
+  git,
+  jobsOf,
+  listReleases,
+  productionRuns,
+  refuseUnverifiedSince,
+} from "./release-gate";
 
 const LOGIN_URL = "https://app.eggflame.com/login";
 const EVENTS_FILE = "src/config/stripe-webhook-events.ts";
-
-const exec = (command: string, args: string[]) =>
-  execFileSync(command, args, {
-    encoding: "utf8",
-    maxBuffer: 256 * 1024 * 1024,
-  }).trim();
-
-const git = (...args: string[]) => exec("git", args);
-const gh = (...args: string[]) => exec("gh", args);
-
-const listReleases = (): Release[] =>
-  JSON.parse(
-    gh("release", "list", "--limit", "200", "--json", "tagName,isDraft"),
-  );
-
-const listRuns = (workflow: string, ...filters: string[]): Run[] =>
-  JSON.parse(
-    gh(
-      "run",
-      "list",
-      "--workflow",
-      workflow,
-      ...filters,
-      "--json",
-      "databaseId,headSha,status,conclusion",
-    ),
-  );
-
-const jobsOf = (run: Run): Job[] =>
-  JSON.parse(gh("run", "view", `${run.databaseId}`, "--json", "jobs")).jobs;
-
-const productionRuns = (tag: string) =>
-  listRuns("production.yaml", "--branch", tag);
-
-const appChanged = (from: string, to: string) =>
-  execFileSync("bash", [".github/scripts/changed-paths.sh"], {
-    encoding: "utf8",
-    input: `${git("diff", "--no-renames", "--name-only", from, to)}\n`,
-  }).includes("app_deploy=true");
-
-const firstVerified = (commits: string[]) => {
-  const runs = listRuns(
-    "devserver.yaml",
-    "--branch",
-    "main",
-    "--event",
-    "push",
-    "--limit",
-    "300",
-  );
-  return commits.find((sha) =>
-    runs
-      .filter((run) => run.headSha === sha && run.status === "completed")
-      .some((run) => verified({ ...run, jobs: jobsOf(run) })),
-  );
-};
 
 const section = (title: string, lines: string[]) =>
   console.log(
@@ -113,28 +61,9 @@ const prepare = (options: {
   }
 
   if (!hotfixBranch) {
-    const later = git("log", "--format=%H", "--reverse", `${sha}..origin/main`)
-      .split("\n")
-      .filter(Boolean);
-    const runs = listRuns(
-      "devserver.yaml",
-      "--branch",
-      "main",
-      "--event",
-      "push",
-      "--limit",
-      "300",
-    )
-      .filter((run) => commits.includes(run.headSha))
-      .map((run) => ({ ...run, jobs: jobsOf(run) }));
+    const runs = devserverPushRuns(commits);
     refuseUnhealthy(commits, runs);
-    refuseUnverified({
-      commits,
-      base: git("rev-parse", `${base}^{commit}`),
-      pushRuns: runs,
-      appChanged,
-      laterVerified: () => firstVerified(later),
-    });
+    refuseUnverifiedSince(commits, git("rev-parse", `${base}^{commit}`), runs);
   }
 
   const version = pickVersion({
