@@ -18,7 +18,7 @@ const revision = (
   at = "2026-12-09T10:00:00Z",
 ): Revision => ({ name, commit, ready, at });
 
-const shift = (revisions: Revision[], jobs: string[] = ["completed"]) => {
+const shift = (revisions: Revision[], jobs = ["completed"]) => {
   const bin = mkdtempSync(path.join(tmpdir(), "shift-traffic-"));
   const calls = path.join(bin, "calls");
   const output = path.join(bin, "output");
@@ -48,9 +48,13 @@ const shift = (revisions: Revision[], jobs: string[] = ["completed"]) => {
   writeFileSync(
     path.join(bin, "gh"),
     `#!/usr/bin/env bash
-jq "$3" ${bin}/jobs -r
+calls=$(($(cat ${bin}/gh-calls 2>/dev/null || echo 0) + 1))
+echo "$calls" > ${bin}/gh-calls
+jq -r --argjson n "$calls" '.jobs |= map(.status = (if $n > 1 then "completed" else .status end))' ${bin}/jobs | jq -r "$4"
 `,
   );
+  writeFileSync(path.join(bin, "sleep"), "#!/usr/bin/env bash\n");
+  chmodSync(path.join(bin, "sleep"), 0o755);
   writeFileSync(
     path.join(bin, "gcloud"),
     `#!/usr/bin/env bash
@@ -125,4 +129,18 @@ it("leaves traffic alone when no revision matches the commit and run", () => {
     expect(outputs).toBe("");
     expect(stdout).toContain("The deploy makes a new revision");
   }
+});
+
+it("shifts when the run has no queue-revision job to wait for", () => {
+  const { updates } = shift([revision("devserver-q77-1")], []);
+  expect(updates).toHaveLength(1);
+});
+
+it("waits for the queue-revision job before it looks", () => {
+  const { stdout, updates } = shift(
+    [revision("devserver-q77-1")],
+    ["in_progress"],
+  );
+  expect(stdout.match(/Waiting for the queue-revision job/g)).toHaveLength(1);
+  expect(updates).toHaveLength(1);
 });

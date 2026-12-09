@@ -180,6 +180,21 @@ describe("workflows", () => {
     },
   );
 
+  it("gives credentials in the merge queue only to the devserver revision without traffic", () => {
+    const queueJobs = workflows.flatMap(({ name, workflow }) =>
+      triggers(workflow.on).includes("merge_group")
+        ? Object.entries(workflow.jobs)
+            .filter(
+              ([, job]) =>
+                isPrivileged(job, workflow) &&
+                !blocksForks(job.if?.replace(/merge_group/g, "pull_request")),
+            )
+            .map(([id]) => `${name} ${id}`)
+        : [],
+    );
+    expect(queueJobs).toEqual(["devserver.yaml queue-revision"]);
+  });
+
   it("checks the redirect service before a merge and deploys it on a merge that changes it", () => {
     const jobs = workflows.find(({ name }) => name === "devserver.yaml")
       ?.workflow.jobs as Record<string, Job & { needs?: string | string[] }>;
