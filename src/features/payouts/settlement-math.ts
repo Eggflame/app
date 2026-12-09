@@ -1,3 +1,5 @@
+import { type Cents, splitCents } from "@/lib/money";
+
 /**
  * The received settlement amount of a converted-currency invoice includes the
  * brand's VAT. Creators share only the net part, so scale it by
@@ -8,10 +10,10 @@ export function netReceivedCents({
   invoiceTotalCents,
   invoiceTotalExcludingTaxCents,
 }: {
-  receivedCents: number;
-  invoiceTotalCents: number;
-  invoiceTotalExcludingTaxCents: number;
-}): number {
+  receivedCents: Cents;
+  invoiceTotalCents: Cents;
+  invoiceTotalExcludingTaxCents: Cents;
+}): Cents {
   if (
     !Number.isSafeInteger(receivedCents) ||
     !Number.isSafeInteger(invoiceTotalCents) ||
@@ -31,9 +33,10 @@ export function netReceivedCents({
   ) {
     throw new Error("netReceivedCents: invalid amount");
   }
-  return Number(
-    (BigInt(receivedCents) * BigInt(invoiceTotalExcludingTaxCents)) /
-      BigInt(invoiceTotalCents),
+  return splitCents(
+    receivedCents,
+    invoiceTotalExcludingTaxCents,
+    invoiceTotalCents,
   );
 }
 

@@ -3,6 +3,7 @@ import { updatePayoutTransfer } from "@/features/payouts/db";
 import { readCreatorSettlement } from "@/features/payouts/settlement";
 import { extractStripeTransferFields } from "@/features/payouts/stripe";
 import { logger } from "@/lib/logger";
+import type { Cents } from "@/lib/money";
 
 /**
  * Mirrors a Stripe Transfer onto its payout. The Transfer already exists, so a
@@ -17,10 +18,10 @@ export async function recordTransferOnPayout({
   stripeAccountId: string;
   transfer: Stripe.Transfer;
 }): Promise<{
-  creatorAmountCents: number | null;
+  creatorAmountCents: Cents | null;
   creatorCurrency: string | null;
 }> {
-  let creatorAmountCents: number | null = null;
+  let creatorAmountCents: Cents | null = null;
   let creatorCurrency: string | null = null;
   try {
     const settlement = await readCreatorSettlement({

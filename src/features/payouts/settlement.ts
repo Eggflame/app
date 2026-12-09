@@ -17,6 +17,7 @@ import {
   getStripeInvoiceWithPayments,
 } from "@/features/payouts/stripe";
 import { logger } from "@/lib/logger";
+import { asCents, type Cents } from "@/lib/money";
 
 /**
  * Brand-side settlement: everything we need to know *before* creating the
@@ -43,7 +44,7 @@ export type BrandSideSettlement =
       currency: string;
       sourceTransactionId: string | null;
       /** Charge amount in `currency`, the ceiling for transfers tied to the charge. Null without a source. */
-      sourceAmountCents: number | null;
+      sourceAmountCents: Cents | null;
     }
   | { kind: "deferred"; reason: string }
   | { kind: "ineligible"; reason: string };
@@ -138,7 +139,7 @@ export async function resolveBrandSideSettlement({
   // `source_transaction` only when the brand-side invoice was charged to a card;
   // ACH/SEPA settle later via webhook, so we defer pinning the Transfer to a charge.
   let sourceTransactionId: string | null = null;
-  let sourceAmountCents: number | null = null;
+  let sourceAmountCents: Cents | null = null;
   try {
     const charge = invoicePaid
       ? await readInvoiceCharge(brandInvoice.stripeInvoiceId)
@@ -147,7 +148,9 @@ export async function resolveBrandSideSettlement({
       sourceTransactionId = charge.id;
       const chargeBalanceTransaction =
         await resolveChargeBalanceTransaction(charge);
-      sourceAmountCents = chargeBalanceTransaction?.amount ?? charge.amount;
+      sourceAmountCents = asCents(
+        chargeBalanceTransaction?.amount ?? charge.amount,
+      );
     }
   } catch (error) {
     logger.warn(
@@ -177,7 +180,7 @@ export async function readCreatorSettlement({
   transfer: Stripe.Transfer;
   stripeAccountId: string;
 }): Promise<{
-  creatorAmountCents: number;
+  creatorAmountCents: Cents;
   creatorCurrency: string;
   exchangeRate: number;
 }> {
@@ -188,7 +191,7 @@ export async function readCreatorSettlement({
     );
   }
   const creatorCurrency = dest.currency;
-  const creatorAmountCents = dest.amount;
+  const creatorAmountCents = asCents(dest.amount);
 
   // `exchange_rate` is null when no conversion happened (same-currency creators).
   const btRef = (
@@ -264,9 +267,9 @@ function extractLatestChargeId(
  * so the Transfer can be created in the same currency.
  */
 async function readBrandInvoiceSettlement(stripeInvoiceId: string): Promise<{
-  receivedCents: number;
-  invoiceTotalCents: number;
-  invoiceTotalExcludingTaxCents: number;
+  receivedCents: Cents;
+  invoiceTotalCents: Cents;
+  invoiceTotalExcludingTaxCents: Cents;
   currency: string;
 } | null> {
   const invoice = await getStripeInvoiceWithPayments(stripeInvoiceId);
@@ -274,9 +277,11 @@ async function readBrandInvoiceSettlement(stripeInvoiceId: string): Promise<{
   const balanceTransaction = await resolveChargeBalanceTransaction(charge);
   if (!balanceTransaction) return null;
   return {
-    receivedCents: balanceTransaction.amount,
-    invoiceTotalCents: invoice.total,
-    invoiceTotalExcludingTaxCents: invoice.total_excluding_tax ?? invoice.total,
+    receivedCents: asCents(balanceTransaction.amount),
+    invoiceTotalCents: asCents(invoice.total),
+    invoiceTotalExcludingTaxCents: asCents(
+      invoice.total_excluding_tax ?? invoice.total,
+    ),
     currency: balanceTransaction.currency.toUpperCase(),
   };
 }

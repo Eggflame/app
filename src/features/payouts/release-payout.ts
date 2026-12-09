@@ -36,7 +36,7 @@ import { issueForPayout } from "@/features/self-billed-invoices/issue-for-payout
 import { deriveVatTreatment } from "@/features/self-billed-invoices/vat-treatment";
 import { describeStripeFailureOrRef, isStripeError } from "@/lib/action-errors";
 import { logger } from "@/lib/logger";
-import { MAX_AMOUNT_CENTS, toMajor } from "@/lib/money";
+import { asCents, type Cents, MAX_AMOUNT_CENTS, toMajor } from "@/lib/money";
 import { stripeIdempotencyKey } from "@/lib/stripe-idempotency";
 
 // See docs/domain/billing.md and docs/domain/self-billed-invoices.md
@@ -50,7 +50,7 @@ export type ReleasePayoutResult =
       kind: "released";
       payoutId: string;
       transferId: string;
-      amountCents: number;
+      amountCents: Cents;
     }
   | {
       kind: "deferred";
@@ -112,7 +112,7 @@ type Transferred = {
   payout: ValidatedPayout;
   transferId: string;
   amountCents: number | null;
-  creatorAmountCents: number | null;
+  creatorAmountCents: Cents | null;
   creatorCurrency: string | null;
 };
 
@@ -149,7 +149,7 @@ export async function releasePayout({
       payout: eligible.payout,
       transferId: eligible.payout.stripeTransferId,
       amountCents: null,
-      creatorAmountCents: eligible.payout.creatorCurrencyAmount,
+      creatorAmountCents: asCents(eligible.payout.creatorCurrencyAmount),
       creatorCurrency: eligible.payout.creatorCurrency,
     };
   } else {
@@ -173,7 +173,7 @@ export async function releasePayout({
     kind: "released",
     payoutId: transferred.payout.id,
     transferId: transferred.transferId,
-    amountCents: transferred.payout.lineItem.amount,
+    amountCents: asCents(transferred.payout.lineItem.amount),
   };
 }
 
@@ -372,7 +372,7 @@ async function tieToChargeIfItFits({
   amountCents: number;
   currency: string;
   sourceTransactionId: string | null;
-  sourceAmountCents: number | null | undefined;
+  sourceAmountCents: Cents | null | undefined;
 }): Promise<string | null> {
   if (!sourceTransactionId || sourceAmountCents == null) {
     return sourceTransactionId;

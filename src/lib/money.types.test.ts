@@ -1,8 +1,12 @@
 import { expectTypeOf, it } from "vitest";
 import {
+  asCents,
   type Cents,
   MAX_AMOUNT_CENTS,
   type Major,
+  splitCents,
+  subtractCents,
+  sumCents,
   toCents,
   toMajor,
 } from "./money";
@@ -23,4 +27,16 @@ it("a converted amount cannot be converted to the same unit again", () => {
   expectTypeOf<number>().toExtend<Parameters<typeof toMajor>[0]>();
   expectTypeOf<Major>().toExtend<Parameters<typeof toCents>[0]>();
   expectTypeOf<Cents>().toExtend<Parameters<typeof toMajor>[0]>();
+});
+
+it("the cents helpers take and return only cents", () => {
+  expectTypeOf(asCents(1)).toEqualTypeOf<Cents>();
+  expectTypeOf(asCents(null)).toEqualTypeOf<Cents | null>();
+  expectTypeOf(sumCents()).toEqualTypeOf<Cents>();
+  expectTypeOf(subtractCents).returns.toEqualTypeOf<Cents>();
+  expectTypeOf(splitCents).returns.toEqualTypeOf<Cents>();
+  expectTypeOf<number>().not.toExtend<Parameters<typeof sumCents>[0]>();
+  expectTypeOf<Major>().not.toExtend<Parameters<typeof sumCents>[0]>();
+  expectTypeOf<number>().not.toExtend<Parameters<typeof subtractCents>[1]>();
+  expectTypeOf<Major>().not.toExtend<Parameters<typeof splitCents>[2]>();
 });

@@ -1,5 +1,6 @@
 import type Stripe from "stripe";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { asCents } from "@/lib/money";
 
 vi.mock("@/features/campaigns/db", () => ({
   getCampaignReconciliationContext: vi.fn(),
@@ -134,7 +135,7 @@ function setup(campaign: { status: string; archivedAt: Date | null }) {
     created: 0,
   } as unknown as Stripe.Transfer as never);
   resolve(readCreatorSettlement, {
-    creatorAmountCents: 10_000,
+    creatorAmountCents: asCents(10_000),
     creatorCurrency: "eur",
   });
   resolve(issueForPayout, { stripeInvoiceId: "in_creator_1" });

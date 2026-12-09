@@ -1,10 +1,24 @@
 import { describe, expect, it } from "vitest";
+import { asCents } from "@/lib/money";
 import { netReceivedCents, proportionalSplit } from "./settlement-math";
+
+const netOf = (amounts: {
+  receivedCents: number;
+  invoiceTotalCents: number;
+  invoiceTotalExcludingTaxCents: number;
+}) =>
+  netReceivedCents({
+    receivedCents: asCents(amounts.receivedCents),
+    invoiceTotalCents: asCents(amounts.invoiceTotalCents),
+    invoiceTotalExcludingTaxCents: asCents(
+      amounts.invoiceTotalExcludingTaxCents,
+    ),
+  });
 
 describe("netReceivedCents", () => {
   it("returns the received amount unchanged when the invoice has no tax", () => {
     expect(
-      netReceivedCents({
+      netOf({
         receivedCents: 11_616,
         invoiceTotalCents: 10_000,
         invoiceTotalExcludingTaxCents: 10_000,
@@ -14,14 +28,14 @@ describe("netReceivedCents", () => {
 
   it("scales a tax-inclusive amount down to the net and rounds down", () => {
     expect(
-      netReceivedCents({
+      netOf({
         receivedCents: 11_616,
         invoiceTotalCents: 12_100,
         invoiceTotalExcludingTaxCents: 10_000,
       }),
     ).toBe(9_600);
     expect(
-      netReceivedCents({
+      netOf({
         receivedCents: 100,
         invoiceTotalCents: 121,
         invoiceTotalExcludingTaxCents: 100,
@@ -51,7 +65,7 @@ describe("netReceivedCents", () => {
     ],
   ])("refuses %o", (input, message) => {
     expect(() =>
-      netReceivedCents({
+      netOf({
         receivedCents: 100,
         invoiceTotalCents: 100,
         invoiceTotalExcludingTaxCents: 100,
@@ -62,14 +76,14 @@ describe("netReceivedCents", () => {
 
   it("accepts nothing received and an invoice that is all tax", () => {
     expect(
-      netReceivedCents({
+      netOf({
         receivedCents: 0,
         invoiceTotalCents: 100,
         invoiceTotalExcludingTaxCents: 100,
       }),
     ).toBe(0);
     expect(
-      netReceivedCents({
+      netOf({
         receivedCents: 100,
         invoiceTotalCents: 100,
         invoiceTotalExcludingTaxCents: 0,
