@@ -37,7 +37,6 @@ export default defineConfig({
 
   use: {
     ...CONTEXT_OPTIONS,
-    reducedMotion: "reduce",
     trace: "on-first-retry",
   },
 
