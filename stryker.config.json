@@ -4,6 +4,7 @@
   "plugins": ["@stryker-mutator/vitest-runner"],
   "vitest": { "configFile": "vitest.mutation.config.ts" },
   "coverageAnalysis": "perTest",
+  "dryRunTimeoutMinutes": 20,
   "inPlace": true,
   "mutate": [
     "src/lib/{money,fx,fx-estimate,nl-vat-tax-rate,stripe,stripe-idempotency,stripe-values,stripe-webhook,stripe-v2-webhook}.ts",

@@ -6,12 +6,10 @@ import {
   mkdirSync,
   readFileSync,
   rmSync,
-  statSync,
   writeFileSync,
 } from "node:fs";
 import { availableParallelism } from "node:os";
 import { dirname } from "node:path";
-import { acquireLock } from "./mutation-lock";
 import {
   type Report,
   type Summary,
@@ -34,12 +32,9 @@ const args = process.argv.slice(2);
 const writeBaseline = args.includes("--update-baseline");
 const paths = args.filter((arg) => arg !== "--update-baseline");
 
-if (
-  process.env.GITHUB_ACTIONS !== "true" &&
-  statSync(".git", { throwIfNoEntry: false })?.isFile() !== true
-) {
+if (process.env.GITHUB_ACTIONS !== "true") {
   fail(
-    "Mutation testing edits source files in place. Run it in a linked git worktree (git worktree add), not in the main checkout.",
+    'Mutation testing runs only in CI, not on this machine. Start the mutation workflow on your pushed branch:\n  gh workflow run mutation.yaml --ref <branch> -f path="src/features/payouts src/lib/money.ts"\nLeave path empty for the default set, or pass -f since=origin/main for the files the branch changed.',
   );
 }
 if (writeBaseline && paths.length > 0) {
@@ -55,16 +50,12 @@ const globs = paths.flatMap((path) => {
 });
 
 const concurrency =
-  Number(process.env.MUTATION_CONCURRENCY) ||
-  (process.env.GITHUB_ACTIONS === "true"
-    ? availableParallelism()
-    : Math.max(1, Math.min(4, Math.floor(availableParallelism() / 2))));
+  Number(process.env.MUTATION_CONCURRENCY) || availableParallelism();
 const incrementalFile =
   process.env.MUTATION_INCREMENTAL_FILE ??
   `reports/incremental/${createHash("sha1").update(paths.join(" ")).digest("hex").slice(0, 12)}.json`;
 mkdirSync(dirname(incrementalFile), { recursive: true });
 
-if (process.env.GITHUB_ACTIONS !== "true") acquireLock();
 rmSync("reports/mutation", { recursive: true, force: true });
 const run = spawnSync(
   "stryker",

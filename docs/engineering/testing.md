@@ -138,19 +138,11 @@ To change a golden on purpose:
 
 Stryker changes the source in small ways, one mutant at a time, and runs the Vitest tests that cover it. A mutant that no test fails on is a bug the suite would miss. It runs the unit and the integration tests ([`vitest.mutation.config.ts`](../../vitest.mutation.config.ts)), not the Playwright suite.
 
-```bash
-pnpm test:mutation                              # the default set in stryker.config.json
-pnpm test:mutation src/features/payouts         # one directory or file
-pnpm test:mutation --update-baseline            # the default set, and rewrite the baseline
-```
-
-Stryker edits the files in the checkout and restores them at the end, because its copy mode needs a TypeScript API that TypeScript 7 does not have. So the command runs only in a linked git worktree or in GitHub Actions. Do not edit source while it runs. After a killed run, restore the files from `.stryker-tmp/backup-*`.
-
-A local run takes a machine-wide lock in the temp directory, so two runs started at once run one after the other. A run uses at most four workers (`MUTATION_CONCURRENCY` overrides). It keeps an incremental file in `reports/incremental/`, so a second run reruns only the mutants whose code or tests changed.
+Mutation testing runs only in CI. `pnpm test:mutation` refuses to run anywhere else and prints the `gh workflow run` command below, because several local runs at once overloaded the machine and a killed run left instrumented files in the worktree. A dry run of all tests comes first. Stryker stops it after 5 minutes by default, and for the invoices and campaigns sets it takes 4 to 5 minutes, so [`stryker.config.json`](../../stryker.config.json) sets `dryRunTimeoutMinutes` to 20. Each run keeps an incremental file, so a second run reruns only the mutants whose code or tests changed.
 
 ### Run it in CI
 
-Prefer CI to your machine. The repository is public, so the runners cost nothing.
+The repository is public, so the runners cost nothing.
 
 ```bash
 gh workflow run mutation.yaml --ref <branch> -f path="src/features/payouts src/lib/money.ts"
