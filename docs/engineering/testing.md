@@ -95,6 +95,10 @@ fc.assert(property, { seed: 1809259779, path: "41:0:1", endOnFailure: true });
 
 `path` jumps straight to the shrunk counterexample. Drop both once the bug is fixed. To pin one input for ever, add it as `examples: [[...]]` in the same options.
 
+### Type tests
+
+A `*.types.test.ts` next to the code asserts with Vitest's `expectTypeOf` what a type accepts and what it refuses. [`src/lib/money.types.test.ts`](../../src/lib/money.types.test.ts) pins that a plain `number` or a `Major` is not `Cents`. `pnpm typecheck` checks these files; at run time they assert nothing. Write one with each branded type or overload, and assert both sides: the right value fits and the wrong one does not.
+
 ## Integration tests
 
 **Config:** [`vitest.integration.config.ts`](../../vitest.integration.config.ts). Tests live in `tests/integration/` and end in `.integration.test.ts`, so the unit run never sees them. The `e2e` shards in CI run them on pull requests, a quarter each, and the `integration` job in the merge queue, half each, under `gate` (see above).

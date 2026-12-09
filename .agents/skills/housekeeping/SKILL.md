@@ -25,6 +25,8 @@ for the rest. "Nothing to tidy" is a fine answer.
    call and the database write move money twice, or leave money with no
    record? Does each lifecycle keep the gates in its `docs/domain/` file?
    Does a test assert the exact idempotency key of each new Stripe write?
+   Does each new `asCents` mark a field read from the database or Stripe,
+   and not a computed amount?
 5. **Misuse.** When the change touches roles, another organization's
    data, the API, the webhooks, the redirect service, auth or secrets:
    read it as a person who wants to misuse it. A brand or creator query by
@@ -44,8 +46,7 @@ for the rest. "Nothing to tidy" is a fine answer.
 Walk each layer. For each one, note what you fixed and what you filed.
 
 1. **Codebase shape.** Can the types make a wrong state impossible to
-   write: cents and major units, ids of different records, states of a
-   lifecycle? Does each feature keep its own `db.ts`, and does each
+   write: ids of different records, states of a lifecycle? Does each feature keep its own `db.ts`, and does each
    outside service sit behind its seam in `src/lib/`?
 2. **Static analysis.** Which rule in a skill, `AGENTS.md` or a doc could
    a rule in `lint/` or a scan test decide (`add-check` skill)? Which

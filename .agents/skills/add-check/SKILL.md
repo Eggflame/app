@@ -11,7 +11,7 @@ A check replaces prose: once it lands, delete the line in the skill, `AGENTS.md`
 
 Take the first form that can decide the rule:
 
-1. **A type**, when the compiler can make the wrong state impossible to write.
+1. **A type**, when the compiler can make the wrong state impossible to write. Prove it with a type test (`write-tests` skill).
 2. **A Biome rule** that ships with Biome. Turn it on in `biome.json`.
 3. **A GritQL rule** in `lint/`, when the rule is a pattern in one file: a call without an option, an import from a forbidden place, an expression in the wrong layer.
 4. **A scan test**, when the rule spans files or needs a table: each action on its client (`src/features/action-clients.test.ts`), each page behind its guard (`src/lib/page-guards.test.ts`), which feature may import which `db.ts` (`src/features/feature-db-imports.test.ts`), suppressions with a reason (`src/suppressions.test.ts`).
