@@ -9,7 +9,9 @@ import {
 
 const port = Number(process.env.SANDBOX_MONGO_PORT);
 const idleMs = Number(process.env.SANDBOX_MONGO_IDLE_MINUTES ?? 5) * 60_000;
-const CHECK_MS = Math.max(50, Math.min(1_000, idleMs / 10));
+const CHECK_MS = Number.isFinite(idleMs)
+  ? Math.max(50, Math.min(1_000, idleMs / 10))
+  : 1_000;
 
 const main = async () => {
   const replSet = await MongoMemoryReplSet.create({
