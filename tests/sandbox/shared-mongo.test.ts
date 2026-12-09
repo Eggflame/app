@@ -74,7 +74,7 @@ describe("shared MongoDB process", () => {
   it("starts once for two sandboxes, survives the first, and stops after the last leaves and the idle time passes", async () => {
     const dir = newDir();
     const port = 19000 + Math.floor(Math.random() * 900);
-    const env = { ...process.env, SANDBOX_MONGO_IDLE_MINUTES: "0.05" };
+    const env = { ...process.env, SANDBOX_MONGO_IDLE_MINUTES: "0.01" };
     const releaseFirst = acquireLease(process.pid, { dir });
     await ensureSharedMongo(port, { dir, env });
     const releaseSecond = acquireLease(process.ppid, { dir });
@@ -85,12 +85,12 @@ describe("shared MongoDB process", () => {
     const pid = state?.pid as number;
 
     releaseFirst();
-    await delay(4_000);
+    await delay(1_200);
     expect(readSharedMongo({ dir })?.pid).toBe(pid);
 
     releaseSecond();
     const deadline = Date.now() + 30_000;
-    while (readSharedMongo({ dir }) && Date.now() < deadline) await delay(500);
+    while (readSharedMongo({ dir }) && Date.now() < deadline) await delay(100);
     expect(readSharedMongo({ dir })).toBeUndefined();
   }, 180_000);
 });

@@ -97,6 +97,7 @@ jobs:
                   fetch-depth: 2
             - uses: ./.github/actions/setup-pnpm
             - run: pnpm install --frozen-lockfile
+            - uses: ./.github/actions/mongodb-binary
             - run: pnpm db:generate
             - run: pnpm lint
             - run: pnpm typecheck
