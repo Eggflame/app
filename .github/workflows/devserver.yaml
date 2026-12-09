@@ -85,6 +85,29 @@ jobs:
                   HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
                   BASE_REF: ${{ github.base_ref }}
               run: .github/scripts/is-hotfix.sh "$HEAD_REF" "$HEAD_REPO" "$BASE_REF" | tee -a "$GITHUB_OUTPUT"
+            - name: Scan the change for secrets
+              if: github.event_name == 'pull_request' || github.event_name == 'merge_group'
+              run: |
+                  set -o pipefail
+                  .github/scripts/install-tool.sh gitleaks
+                  "$RUNNER_TEMP/tools/gitleaks" git --no-banner --redact --config .gitleaks.toml \
+                      --log-opts="--diff-merges=first-parent -1 HEAD" . 2>&1 | tee "$RUNNER_TEMP/gitleaks.log"
+                  if ! grep -qE '(^|[^0-9])1 commits scanned' "$RUNNER_TEMP/gitleaks.log"; then
+                      echo "::error::gitleaks did not scan exactly one commit, so the change was not scanned. Check the checkout depth."
+                      exit 1
+                  fi
+            - name: Lint the workflows with actionlint
+              if: (github.event_name == 'pull_request' || github.event_name == 'merge_group') && steps.paths.outputs.workflows == 'true'
+              run: |
+                  .github/scripts/install-tool.sh actionlint
+                  "$RUNNER_TEMP/tools/actionlint"
+            - name: Audit the workflows with zizmor
+              if: ${{ !cancelled() && (github.event_name == 'pull_request' || github.event_name == 'merge_group') && steps.paths.outputs.workflows == 'true' }}
+              env:
+                  GH_TOKEN: ${{ github.token }}
+              run: |
+                  .github/scripts/install-tool.sh zizmor
+                  "$RUNNER_TEMP/tools/zizmor" --format github .
 
     quality:
         needs: changes

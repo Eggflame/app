@@ -22,6 +22,7 @@ const jobsFor = (...files: string[]) =>
   );
 
 const none = {
+  workflows: false,
   app_checks: false,
   integration: false,
   app_image: false,
@@ -32,6 +33,7 @@ const none = {
 };
 
 const every = {
+  workflows: true,
   app_checks: true,
   integration: true,
   app_image: true,
@@ -43,7 +45,22 @@ const every = {
 
 it.each([
   ["docs only", ["docs/roadmap.md", "README.md"], none],
-  ["dependabot config", [".github/dependabot.yml"], none],
+  [
+    "dependabot config",
+    [".github/dependabot.yml"],
+    { ...none, workflows: true },
+  ],
+  ["zizmor config", [".github/zizmor.yml"], { ...none, workflows: true }],
+  [
+    "actionlint config",
+    [".github/actionlint.yaml"],
+    { ...none, workflows: true },
+  ],
+  [
+    "scanner versions",
+    [".github/scripts/install-tool.sh"],
+    { ...none, workflows: true, codeql: true },
+  ],
   [
     "app source",
     ["src/app/page.tsx"],
