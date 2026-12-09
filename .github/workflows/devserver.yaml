@@ -101,15 +101,20 @@ jobs:
             - run: pnpm db:generate
             - run: pnpm lint
             - run: pnpm typecheck
-            - name: MEASURE unit test variants (temporary)
+            - name: Run the unit tests this change affects, or all of them
+              env:
+                  EVENT: ${{ github.event_name }}
               run: |
-                  nproc
-                  d() { grep -E 'Duration' | sed "s|^|$1 |"; }
-                  cold() { rm -rf node_modules/.vitest-cache node_modules/.vite/vitest; }
-                  for i in 1 2 3; do cold; pnpm test 2>&1 | d cold; done
-                  for i in 1 2 3; do pnpm test 2>&1 | d warm; done
-                  for s in 1/2 2/2 1/3 2/3 3/3; do cold; pnpm exec vitest run --shard=$s 2>&1 | d "shard-$s"; done
-                  for i in 1 2; do cold; pnpm exec vitest run --maxWorkers=4 2>&1 | d cold-4w; done
+                  set -o pipefail
+                  if [[ $EVENT == pull_request ]]; then
+                      git diff --no-renames --name-only HEAD^1 HEAD | pnpm exec tsx tests/setup/affected.ts unit > units.txt
+                  fi
+                  if [[ -s units.txt ]]; then
+                      mapfile -t units < units.txt
+                      pnpm exec vitest related --run "${units[@]}"
+                  else
+                      pnpm test
+                  fi
 
     app-image:
         needs: changes
