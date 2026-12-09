@@ -541,3 +541,22 @@ describe("getBrandBillingSettings", () => {
     );
   });
 });
+
+describe("an organization without a brand", () => {
+  it("has no campaigns, invoices or posts", async () => {
+    await invoiceBook();
+    const creator = await seedCreator();
+
+    for (const organizationId of [
+      creator.organizationId,
+      "000000000000000000000000",
+    ]) {
+      expect(await getBrandActiveCampaignNav(organizationId)).toEqual([]);
+      expect(await getBrandActiveCampaignsForHome(organizationId)).toEqual([]);
+      expect(await getBrandUnpaidInvoiceCount(organizationId)).toBe(0);
+      expect(await getBrandUnpaidInvoices(organizationId)).toEqual([]);
+      expect(await getBrandInvoices(organizationId)).toEqual([]);
+      expect(await getBrandLatestPosts(organizationId)).toEqual([]);
+    }
+  });
+});
