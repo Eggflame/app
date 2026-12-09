@@ -24,3 +24,11 @@ export function captureLogs(): () => string {
       .map((args) => JSON.stringify(args))
       .join("\n");
 }
+
+/** Each logged call as its argument list, for matching fields and message together. */
+export function logEntries(logged: () => string): unknown[][] {
+  return logged()
+    .split("\n")
+    .filter(Boolean)
+    .map((line) => JSON.parse(line) as unknown[]);
+}
