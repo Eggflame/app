@@ -201,7 +201,7 @@ jobs:
             - name: Count the shards the specs this change affects need, or all of them
               id: count
               env:
-                  MAX: "7"
+                  MAX: "5"
                   HOTFIX: ${{ needs.changes.outputs.hotfix }}
                   INTEGRATION: ${{ needs.changes.outputs.integration }}
               run: |
