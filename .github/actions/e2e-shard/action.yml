@@ -98,10 +98,11 @@ runs:
               fi
               if [[ -s integration.txt ]]; then
                   mapfile -t files < integration.txt
-                  pnpm exec vitest related --run --config vitest.integration.config.ts --passWithNoTests --shard "$SHARD/$TOTAL" "${files[@]}"
+                  command=(pnpm exec vitest related --run --config vitest.integration.config.ts --passWithNoTests "${files[@]}")
               else
-                  pnpm test:integration --shard "$SHARD/$TOTAL"
+                  command=(pnpm test:integration)
               fi
+              "${command[@]}" --shard "$SHARD/$TOTAL" || { echo "::error title=Integration tests failed::Shard $SHARD/$TOTAL"; exit 1; }
         - name: Wait for the app image
           id: image
           if: ${{ !cancelled() && steps.load.outcome == 'success' }}
@@ -109,7 +110,8 @@ runs:
           run: |
               while [[ ! -s $RUNNER_TEMP/app-image.status ]]; do sleep 1; done
               cat "$RUNNER_TEMP/app-image.log"
-              exit "$(cat "$RUNNER_TEMP/app-image.status")"
+              status=$(cat "$RUNNER_TEMP/app-image.status")
+              [[ $status == 0 ]] || { echo "::error title=The app image did not load::See the log of this step"; exit 1; }
         - name: Smoke check of the app image
           if: ${{ !cancelled() && inputs.smoke == 'true' && steps.image.outcome == 'success' }}
           shell: bash
@@ -122,12 +124,14 @@ runs:
               dir=$(mktemp -d)
               "$mongod" --dbpath "$dir" --port 27017 --bind_ip 127.0.0.1 --fork --logpath "$dir/mongod.log" --pidfilepath "$dir/mongod.pid" > /dev/null
               trap 'kill "$(cat "$dir/mongod.pid")"' EXIT
-              scripts/smoke-image.sh "$IMAGE"
+              scripts/smoke-image.sh "$IMAGE" || { echo "::error title=Smoke check of the app image failed::See the container log above"; exit 1; }
         - name: End-to-end tests
           if: ${{ !cancelled() && steps.plan.outcome == 'success' && steps.plan.outputs.tests != '0' && (inputs.image == '' || steps.image.outcome == 'success') }}
           shell: bash
-          run: pnpm test:e2e --test-list shard.txt
+          run: pnpm test:e2e --test-list shard.txt || { echo "::error title=End-to-end tests failed::Shard $SHARD/$TOTAL"; exit 1; }
           env:
+              SHARD: ${{ inputs.shard }}
+              TOTAL: ${{ inputs.total }}
               E2E_APP_IMAGE: ${{ inputs.image }}
         - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
           if: ${{ !cancelled() }}
