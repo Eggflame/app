@@ -4,6 +4,7 @@ import {
   adminUpdateCampaignAction,
 } from "@/features/campaigns/actions/admin-campaign";
 import { adminSetCampaignArchivedAction } from "@/features/campaigns/actions/admin-set-campaign-archived";
+import { setCampaignArchivedAt } from "@/features/campaigns/db";
 import { LOCKED_CAMPAIGN_MESSAGE } from "@/features/campaigns/lock";
 import { adminApproveDeliverableAction } from "@/features/deliverables/actions/admin-deliverable";
 import { adminReleaseSinglePayoutAction } from "@/features/payouts/actions/admin-release-single-payout";
@@ -273,5 +274,26 @@ describe("archiving a campaign", () => {
     expect((await campaign(active.campaignId)).internalNotes).toBe(
       "Brand asked to pause.",
     );
+  });
+
+  it("never stamps a draft, even when the action's status read is stale", async () => {
+    const draft = await draftCampaign();
+
+    expect(await setCampaignArchivedAt(draft.campaignId, new Date())).toBe(0);
+    expect((await campaign(draft.campaignId)).archivedAt).toBeNull();
+  });
+
+  it("skips auto-release and completion when the brand pays an archived campaign", async () => {
+    const active = await activeCampaign({ payoutMode: "auto" });
+    await approveAll(active.campaignId);
+    await adminSetCampaignArchivedAction({
+      campaignId: active.campaignId,
+      archived: true,
+    });
+
+    await payBrandInvoice(active.invoice.stripeInvoiceId);
+
+    expect(fake.services.requests("POST /v1/transfers")).toEqual([]);
+    expect((await campaign(active.campaignId)).status).toBe("active");
   });
 });

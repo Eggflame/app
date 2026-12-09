@@ -266,8 +266,40 @@ describe("invariant: a Stripe failure leaves the database unchanged", () => {
         invoices: [],
       });
       expect(after.payouts).toEqual([]);
+      const invoiceKeys = (rows: typeof before) =>
+        rows.invoices.map(({ id, stripeInvoiceId, stripeInvoiceStatus }) => ({
+          id,
+          stripeInvoiceId,
+          stripeInvoiceStatus,
+        }));
+      expect(invoiceKeys(after)).toEqual(invoiceKeys(before));
+      expect(invoiceKeys(after)).toEqual([
+        expect.objectContaining({ stripeInvoiceStatus: "draft" }),
+      ]);
     },
   );
+
+  it.fails("a brand switch whose new Stripe draft fails keeps the campaign on its old brand, with its draft invoice (#910)", async () => {
+    const draft = await draftCampaign();
+    const before = await campaignRows(draft.campaignId);
+    const newBrand = await seedBrand({
+      stripeCustomerId: await fake.client.seedCustomer(),
+    });
+    fake.services.failNext(STRIPE_ROUTES.createInvoice, { status: 500 });
+
+    const result = await adminUpdateCampaignAction({
+      id: draft.campaignId,
+      brandId: newBrand.brandId,
+      data: {},
+    });
+
+    expect(result?.serverError).toMatch(
+      /^Stripe could not save the draft invoice/,
+    );
+    const after = await campaignRows(draft.campaignId);
+    expect({ ...after, invoices: [] }).toEqual({ ...before, invoices: [] });
+    expect(after.invoices).toEqual(before.invoices);
+  });
 
   it("a draft save whose Stripe sync fails writes nothing", async () => {
     const draft = await draftCampaign({ amounts: [300] });
