@@ -1,0 +1,20 @@
+name: Eggflame - Agent checks
+
+on:
+    workflow_dispatch:
+        inputs:
+            suite:
+                description: The check to run.
+                required: true
+                type: choice
+                options: [integration, e2e, shots]
+
+permissions:
+    contents: read
+
+jobs:
+    stub:
+        runs-on: ubuntu-latest
+        timeout-minutes: 2
+        steps:
+            - run: echo stub
