@@ -117,19 +117,6 @@ jobs:
                       pnpm test
                   fi
 
-    integration:
-        needs: changes
-        if: (github.event_name == 'pull_request' || github.event_name == 'merge_group') && needs.changes.outputs.integration == 'true'
-        runs-on: ubuntu-latest
-        timeout-minutes: 10
-        steps:
-            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-            - uses: ./.github/actions/setup-pnpm
-            - run: pnpm install --frozen-lockfile
-            - run: pnpm db:generate
-            - uses: ./.github/actions/mongodb-binary
-            - run: pnpm test:integration
-
     app-image:
         needs: changes
         if: (github.event_name == 'pull_request' || github.event_name == 'merge_group') && (needs.changes.outputs.app_checks == 'true' || needs.changes.outputs.app_image == 'true')
@@ -159,28 +146,6 @@ jobs:
                   compression-level: 0
                   if-no-files-found: error
 
-    app-image-smoke:
-        needs: app-image
-        runs-on: ubuntu-latest
-        timeout-minutes: 10
-        permissions:
-            contents: read
-            actions: read
-        services:
-            mongo:
-                image: mongo:8@sha256:a387ca714af4a646dc05ae2006998315875726f93be45fe83be5f7076b636afa
-                ports:
-                    - 27017:27017
-        steps:
-            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-            - uses: ./.github/actions/setup-pnpm
-            - run: pnpm install --frozen-lockfile
-            - run: .github/scripts/load-app-image.sh eggflame-app:ci
-              env:
-                  GH_TOKEN: ${{ github.token }}
-            - name: Query the database through the built image
-              run: scripts/smoke-image.sh eggflame-app:ci
-
     preview:
         needs: changes
         if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login != 'dependabot[bot]' && contains(github.event.pull_request.labels.*.name, 'preview') && needs.changes.outputs.app_deploy == 'true'
@@ -194,7 +159,7 @@ jobs:
 
     e2e:
         needs: changes
-        if: (github.event_name == 'pull_request' || github.event_name == 'merge_group') && needs.changes.outputs.app_checks == 'true'
+        if: (github.event_name == 'pull_request' || github.event_name == 'merge_group') && (needs.changes.outputs.app_checks == 'true' || needs.changes.outputs.app_image == 'true')
         runs-on: ubuntu-latest
         timeout-minutes: 20
         permissions:
@@ -214,6 +179,8 @@ jobs:
               with:
                   shard: ${{ matrix.shard }}
                   critical: ${{ needs.changes.outputs.hotfix }}
+                  integration: ${{ needs.changes.outputs.integration }}
+                  smoke: ${{ matrix.shard == 1 }}
 
     e2e-report:
         needs: [e2e, hotfix-e2e]
@@ -246,7 +213,7 @@ jobs:
                   if-no-files-found: ignore
 
     gate:
-        needs: [changes, quality, integration, app-image, app-image-smoke, e2e, redirect-quality, codeql]
+        needs: [changes, quality, app-image, e2e, redirect-quality, codeql]
         if: ${{ always() && (github.event_name == 'pull_request' || github.event_name == 'merge_group') }}
         runs-on: ubuntu-latest
         timeout-minutes: 2
@@ -260,7 +227,7 @@ jobs:
 
     redirect-quality:
         needs: changes
-        if: github.event_name != 'schedule' && needs.changes.outputs.redirect == 'true'
+        if: (github.event_name == 'pull_request' || github.event_name == 'merge_group') && needs.changes.outputs.redirect == 'true'
         runs-on: ubuntu-latest
         timeout-minutes: 10
         defaults:
@@ -274,7 +241,6 @@ jobs:
             - run: pnpm typecheck
             - run: pnpm test
             - run: docker build -t eggflame-redirect .
-              if: github.event_name != 'push'
 
     tested-image:
         needs: changes
@@ -411,8 +377,8 @@ jobs:
               run: .github/scripts/rollback-traffic.sh devserver "$PREVIOUS" "$DEPLOYED"
 
     redirect-deploy:
-        needs: redirect-quality
-        if: github.event_name == 'push'
+        needs: changes
+        if: github.event_name == 'push' && needs.changes.outputs.redirect == 'true'
         permissions:
             contents: "read"
             id-token: "write"

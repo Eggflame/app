@@ -7,6 +7,15 @@ work and the choices behind it.
 
 Add an entry when the plan changes: what was decided, why, and what moved.
 
+## 2026-12-09: Integration tests run inside the e2e shards
+
+The integration tier no longer has its own CI job, which #850 gave it. Each
+e2e shard runs a quarter of it while it waits for the app image, and shard 1
+also runs the image smoke check. On pull requests integration was the
+slowest job, while every e2e shard sat idle for about a minute. A run now
+needs 2 jobs fewer, which leaves more of GitHub Free's 20 parallel jobs to
+the merge queue and to agent runs.
+
 ## 2026-12-06: Agent visibility, with creators closing the gaps
 
 Eggflame will audit how visible a brand is in AI agents

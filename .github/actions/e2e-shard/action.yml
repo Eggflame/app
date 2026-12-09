@@ -1,5 +1,5 @@
 name: Run an E2E shard
-description: Run one of the duration-balanced shards of the Playwright suite against the app image and upload its blob report. Run after a checkout with fetch-depth 2.
+description: Run one of the duration-balanced shards of the Playwright suite against the app image and upload its blob report. While the image loads, it can run its share of the integration tests, and after it loads, the image smoke check. Run after a checkout with fetch-depth 2.
 
 inputs:
     shard:
@@ -25,6 +25,14 @@ inputs:
         description: The run that uploaded the image. Empty waits for this run's app-image job.
         required: false
         default: ""
+    integration:
+        description: true runs this shard's share of the integration tests, on a pull request outside the hotfix lane only the ones it affects.
+        required: false
+        default: "false"
+    smoke:
+        description: true runs the smoke check of the image against a MongoDB of its own.
+        required: false
+        default: "false"
 
 runs:
     using: composite
@@ -35,6 +43,20 @@ runs:
         - shell: bash
           run: pnpm db:generate
         - uses: ./.github/actions/e2e-tools
+        - name: Start loading the app image
+          id: load
+          if: inputs.image != ''
+          shell: bash
+          env:
+              IMAGE: ${{ inputs.image }}
+              APP_IMAGE_RUN_ID: ${{ inputs.image-run-id }}
+              GH_TOKEN: ${{ github.token }}
+          run: |
+              {
+                  status=0
+                  .github/scripts/load-app-image.sh "$IMAGE" || status=$?
+                  echo "$status" > "$RUNNER_TEMP/app-image.status"
+              } < /dev/null > "$RUNNER_TEMP/app-image.log" 2>&1 &
         - name: Plan the critical specs, the specs this change affects, or all of them
           id: plan
           shell: bash
@@ -61,14 +83,56 @@ runs:
                   pnpm exec tsx tests/setup/shards.ts plan "$SHARD/$TOTAL" shard.txt specs.txt
               fi
               echo "tests=$(grep -c . shard.txt || true)" >> "$GITHUB_OUTPUT"
-        - shell: bash
-          if: steps.plan.outputs.tests != '0'
-          run: pnpm test:e2e --test-list shard.txt
+        - name: Integration tests
+          if: inputs.integration == 'true'
+          shell: bash
           env:
+              SHARD: ${{ inputs.shard }}
+              TOTAL: ${{ inputs.total }}
+              CRITICAL: ${{ inputs.critical }}
+              EVENT: ${{ github.event_name }}
+          run: |
+              set -o pipefail
+              if [[ $EVENT == pull_request && $CRITICAL != true ]]; then
+                  git diff --no-renames --name-only HEAD^1 HEAD | pnpm exec tsx tests/setup/affected.ts integration | tee integration.txt
+              fi
+              if [[ -s integration.txt ]]; then
+                  mapfile -t files < integration.txt
+                  command=(pnpm exec vitest related --run --config vitest.integration.config.ts --passWithNoTests "${files[@]}")
+              else
+                  command=(pnpm test:integration)
+              fi
+              "${command[@]}" --shard "$SHARD/$TOTAL" || { echo "::error title=Integration tests failed::Shard $SHARD/$TOTAL"; exit 1; }
+        - name: Wait for the app image
+          id: image
+          if: ${{ !cancelled() && steps.load.outcome == 'success' }}
+          shell: bash
+          run: |
+              while [[ ! -s $RUNNER_TEMP/app-image.status ]]; do sleep 1; done
+              cat "$RUNNER_TEMP/app-image.log"
+              status=$(cat "$RUNNER_TEMP/app-image.status")
+              [[ $status == 0 ]] || { echo "::error title=The app image did not load::See the log of this step"; exit 1; }
+        - name: Smoke check of the app image
+          if: ${{ !cancelled() && inputs.smoke == 'true' && steps.image.outcome == 'success' }}
+          shell: bash
+          env:
+              IMAGE: ${{ inputs.image }}
+              SMOKE_FAKE_PORT: "3199"
+          run: |
+              set -euo pipefail
+              mongod=$(node -e "require('mongodb-memory-server').MongoBinary.getPath().then(console.log)")
+              dir=$(mktemp -d)
+              "$mongod" --dbpath "$dir" --port 27017 --bind_ip 127.0.0.1 --fork --logpath "$dir/mongod.log" --pidfilepath "$dir/mongod.pid" > /dev/null
+              trap 'kill "$(cat "$dir/mongod.pid")"' EXIT
+              scripts/smoke-image.sh "$IMAGE" || { echo "::error title=Smoke check of the app image failed::See the container log above"; exit 1; }
+        - name: End-to-end tests
+          if: ${{ !cancelled() && steps.plan.outcome == 'success' && steps.plan.outputs.tests != '0' && (inputs.image == '' || steps.image.outcome == 'success') }}
+          shell: bash
+          run: pnpm test:e2e --test-list shard.txt || { echo "::error title=End-to-end tests failed::Shard $SHARD/$TOTAL"; exit 1; }
+          env:
+              SHARD: ${{ inputs.shard }}
+              TOTAL: ${{ inputs.total }}
               E2E_APP_IMAGE: ${{ inputs.image }}
-              E2E_APP_IMAGE_LOADER: .github/scripts/load-app-image.sh
-              APP_IMAGE_RUN_ID: ${{ inputs.image-run-id }}
-              GH_TOKEN: ${{ github.token }}
         - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
           if: ${{ !cancelled() }}
           with:
