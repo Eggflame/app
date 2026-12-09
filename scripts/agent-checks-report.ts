@@ -12,7 +12,13 @@ export interface Failure {
 }
 
 export type Parsed =
-  | { suite: Suite; persona: string; targets: string[] }
+  | {
+      suite: Suite;
+      persona: string;
+      targets: string[];
+      update: boolean;
+      runs: string;
+    }
   | { error: string };
 
 const SPEC = /^tests\/(e2e|api)\/.+\.spec\.ts$/;
@@ -29,13 +35,29 @@ export const parseArgs = (
     };
   }
   let persona = "admin";
+  let update = false;
+  let runs = "";
   const targets: string[] = [];
   for (let i = 0; i < rest.length; i++) {
     if (rest[i] === "--persona") {
       persona = rest[++i] ?? "";
       continue;
     }
+    if (rest[i] === "-u" || rest[i] === "--update") {
+      update = true;
+      continue;
+    }
+    if (rest[i] === "--runs") {
+      runs = rest[++i] ?? "";
+      continue;
+    }
     targets.push(rest[i]);
+  }
+  if ((update || runs) && suite !== "integration") {
+    return { error: "-u and --runs work only for the integration suite." };
+  }
+  if (runs && !/^[1-9]\d{0,4}$/.test(runs)) {
+    return { error: "--runs takes a whole number from 1 to 99999." };
   }
   if (!PERSONAS.includes(persona as (typeof PERSONAS)[number])) {
     return { error: `--persona must be one of ${PERSONAS.join(", ")}.` };
@@ -65,7 +87,7 @@ export const parseArgs = (
       };
     }
   }
-  return { suite: suite as Suite, persona, targets };
+  return { suite: suite as Suite, persona, targets, update, runs };
 };
 
 export const runIdOf = (output: string) =>

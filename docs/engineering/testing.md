@@ -17,7 +17,7 @@ pnpm test:e2e:ui       # Playwright UI mode
 The local loop is `pnpm verify`. An agent runs integration, end-to-end and screenshot checks on free CI runners, not on the shared machine:
 
 ```bash
-pnpm test:ci integration [tests/integration/<path>...]
+pnpm test:ci integration [-u] [--runs <n>] [tests/integration/<path>...]
 pnpm test:ci e2e [tests/e2e/<spec> tests/api/<spec>...]   # no spec runs the whole suite
 pnpm test:ci shots [--persona admin|brand|creator] <route>...
 ```
@@ -79,7 +79,7 @@ The service takes its Mongo lookup as an argument, so the suite exercises the re
 
 fast-check is a dev dependency of the root package and of `services/redirect/`. Property suites are named `*.property.test.ts` and sit next to the code they cover. `src/features/campaigns/lifecycle.model.test.ts` is the one stateful model test. It runs random command sequences (activate, approve, unapprove, pay, void, archive, unarchive, cancel, release with a Stripe outcome, invoice voided or marked uncollectible in Stripe, issue replacement invoice, complete check) against a small in-memory app built on the real pure functions, and compares each step with a plain spec of the rules in [`docs/domain/campaigns.md`](../domain/campaigns.md) and [`docs/domain/billing.md`](../domain/billing.md). Rules with no pure function (the void and cancel guards, the transfer key step, adopting a transfer from an earlier attempt) are modelled from those docs, so a change to them needs a change to the model too.
 
-[`tests/integration/models/payouts-and-invoices.model.integration.test.ts`](../../tests/integration/models/payouts-and-invoices.model.integration.test.ts) is the model test on the integration tier. Its commands call the real admin actions and webhook routes against the database and the fake Stripe: release (with and without the unpaid override), bulk release, pay, a replayed `invoice.paid`, void in the app, void in Stripe, reactivate, issue replacement invoice, a 500 on the next transfer, and a short or topped-up balance. After each step it compares a plain model written from `billing.md` and `campaigns.md` with the rows and the Stripe records: campaign and invoice status, at most one live invoice, one transfer per released payout at the line amount, tied to the paid charge or not, the refusal count and the idempotency key. It imports no rule from `src/`. Each run wipes the database and the fake itself, because `beforeEach` does not run between fast-check runs. It keeps `numRuns` at 30 so the integration job stays short. Raise it locally when you change a payout or invoice rule.
+[`tests/integration/models/payouts-and-invoices.model.integration.test.ts`](../../tests/integration/models/payouts-and-invoices.model.integration.test.ts) is the model test on the integration tier. Its commands call the real admin actions and webhook routes against the database and the fake Stripe: release (with and without the unpaid override), bulk release, pay, a replayed `invoice.paid`, void in the app, void in Stripe, reactivate, issue replacement invoice, a 500 on the next transfer, and a short or topped-up balance. After each step it compares a plain model written from `billing.md` and `campaigns.md` with the rows and the Stripe records: campaign and invoice status, at most one live invoice, one transfer per released payout at the line amount, tied to the paid charge or not, the refusal count and the idempotency key. It imports no rule from `src/`. Each run wipes the database and the fake itself, because `beforeEach` does not run between fast-check runs. It keeps `numRuns` at 30 so the integration job stays short. Raise it when you change a payout or invoice rule: an agent runs `pnpm test:ci integration --runs 200 tests/integration/models`, a person sets `MODEL_RUNS=200` locally. The value lasts for that run only, so the test needs no edit.
 
 Rules for these suites:
 
@@ -126,12 +126,12 @@ Never snapshot a component tree or page markup. Never put real data in a golden:
 
 [`golden.ts`](../../tests/integration/golden/golden.ts) makes an output stable. Stripe ids, Mongo ids, invoice numbers and the random suffix of seeded names become placeholders such as `<cus-1>` and `<id-2>`, numbered by first appearance, so a golden still shows which request used which id. Times become `<time>`, and random SDK idempotency keys become `stripe-node-retry-<uuid>`. Fix any other value that changes between runs in the test, not by loosening the check: pin the clock with `vi.useFakeTimers({ toFake: ["Date"] })`, or add the pattern to `golden.ts`.
 
-CI never writes a golden. With `CI=true`, Vitest fails on a missing golden and on a changed one, and does not write either. Locally a missing golden is written on the first run and a changed one fails.
+CI never writes a golden. With `CI=true`, Vitest fails on a missing golden and on a changed one, and does not write either. Locally a missing golden is written on the first run and a changed one fails. The one exception is an agent run started by hand: `pnpm test:ci integration -u <path>` starts `agent-checks.yaml` with `update_goldens`, which passes `-u` to Vitest. [`agent-checks.test.ts`](../../scripts/agent-checks.test.ts) pins that no other workflow does.
 
 To change a golden on purpose:
 
 1. Change the code and run `pnpm test:integration tests/integration/golden`. The failure shows the diff.
-2. Read the diff. When every line is intended, run `pnpm test:integration tests/integration/golden -u`.
+2. Read the diff. When every line is intended, run `pnpm test:integration tests/integration/golden -u`. An agent instead pushes, runs `pnpm test:ci integration -u tests/integration/golden`, and finds the rewritten files in `tests/integration/golden/goldens/`. The run commits and pushes nothing; the agent reads `git diff`, then commits.
 3. Commit the golden files with the change. The PR diff of a golden is the review of the new contract. For a change to how money moves, also update the file in `docs/domain/`.
 
 ## Mutation testing

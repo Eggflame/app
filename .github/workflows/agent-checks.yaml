@@ -17,6 +17,14 @@ on:
                 description: Separated by spaces. Test files for integration and spec files for e2e (empty runs all), routes for shots.
                 type: string
                 default: ""
+            update_goldens:
+                description: Integration only. Rewrite the golden files and return them as the goldens artifact. Nothing is committed.
+                type: boolean
+                default: false
+            model_runs:
+                description: Integration only. The run count of the payouts and invoices model test. Empty keeps the number in the test.
+                type: string
+                default: ""
             persona:
                 description: The persona that takes the screenshots.
                 type: choice
@@ -51,14 +59,25 @@ jobs:
             - uses: ./.github/actions/mongodb-binary
             - env:
                   TARGETS: ${{ inputs.targets }}
+                  UPDATE_GOLDENS: ${{ inputs.update_goldens }}
+                  MODEL_RUNS: ${{ inputs.model_runs }}
               run: |
+                  update=()
+                  [[ $UPDATE_GOLDENS == "true" ]] && update=(-u)
                   # shellcheck disable=SC2086
-                  pnpm test:integration --reporter=default --reporter=json --outputFile.json=results/integration.json $TARGETS
+                  pnpm test:integration "${update[@]}" --reporter=default --reporter=json --outputFile.json=results/integration.json $TARGETS
             - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
               if: ${{ !cancelled() }}
               with:
                   name: integration-results
                   path: results/
+                  retention-days: 7
+                  if-no-files-found: ignore
+            - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+              if: ${{ !cancelled() && inputs.update_goldens }}
+              with:
+                  name: goldens
+                  path: tests/integration/golden/goldens/
                   retention-days: 7
                   if-no-files-found: ignore
 

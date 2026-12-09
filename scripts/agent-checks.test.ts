@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
@@ -61,7 +61,70 @@ describe("agent-checks.yaml", () => {
   });
 });
 
+describe("golden updates and model runs", () => {
+  const inputs = workflow.on.workflow_dispatch.inputs as Record<
+    string,
+    { type?: string }
+  >;
+  const text = readFileSync(
+    join(import.meta.dirname, "..", ".github/workflows/agent-checks.yaml"),
+    "utf8",
+  );
+
+  it("takes the update flag and the run count as inputs", () => {
+    expect(inputs.update_goldens.type).toBe("boolean");
+    expect(inputs.model_runs.type).toBe("string");
+  });
+
+  it("writes goldens only when the input says so, and returns them as an artifact", () => {
+    expect(text).toContain('[[ $UPDATE_GOLDENS == "true" ]] && update=(-u)');
+    expect(text).toMatch(
+      /if: \$\{\{ !cancelled\(\) && inputs\.update_goldens \}\}/,
+    );
+  });
+
+  it("is the only workflow that updates goldens or sets the model run count", () => {
+    const dir = join(import.meta.dirname, "..", ".github/workflows");
+    for (const name of readdirSync(dir).filter(
+      (n) => n !== "agent-checks.yaml",
+    )) {
+      const other = readFileSync(join(dir, name), "utf8");
+      expect(other, name).not.toMatch(/MODEL_RUNS/);
+      expect(other, name).not.toMatch(
+        /test:integration[^\n]*(\s-u\b|--update)/,
+      );
+    }
+  });
+});
+
 describe("parseArgs", () => {
+  it("reads -u and --runs for integration", () => {
+    expect(
+      parseArgs(
+        ["integration", "-u", "--runs", "200", "tests/integration/invoices"],
+        (p) => p === "tests/integration/invoices",
+      ),
+    ).toEqual({
+      suite: "integration",
+      persona: "admin",
+      targets: ["tests/integration/invoices"],
+      update: true,
+      runs: "200",
+    });
+  });
+
+  it("refuses -u and --runs for other suites and a bad count", () => {
+    expect(parseArgs(["e2e", "-u"])).toEqual({
+      error: expect.stringContaining("integration"),
+    });
+    expect(parseArgs(["integration", "--runs", "0"])).toEqual({
+      error: expect.stringContaining("--runs"),
+    });
+    expect(parseArgs(["integration", "--runs", "abc"])).toEqual({
+      error: expect.stringContaining("--runs"),
+    });
+  });
+
   const exists = (path: string) =>
     ["tests/e2e/auth.spec.ts", "tests/integration/invoices"].includes(path);
 
@@ -70,6 +133,8 @@ describe("parseArgs", () => {
       suite: "e2e",
       persona: "admin",
       targets: ["tests/e2e/auth.spec.ts"],
+      update: false,
+      runs: "",
     });
   });
 
@@ -96,7 +161,13 @@ describe("parseArgs", () => {
     ).toHaveProperty("error");
     expect(
       parseArgs(["shots", "--persona", "brand", "/brand"], exists),
-    ).toEqual({ suite: "shots", persona: "brand", targets: ["/brand"] });
+    ).toEqual({
+      suite: "shots",
+      persona: "brand",
+      targets: ["/brand"],
+      update: false,
+      runs: "",
+    });
   });
 
   it("refuses an unknown suite", () => {

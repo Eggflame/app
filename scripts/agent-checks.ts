@@ -45,10 +45,10 @@ const parsed = parseArgs(process.argv.slice(2), (path) =>
 );
 if ("error" in parsed) {
   fail(
-    `${parsed.error}\n\nusage: pnpm test:ci integration [tests/integration/<file>...]\n       pnpm test:ci e2e [tests/e2e/<spec>...]\n       pnpm test:ci shots [--persona admin|brand|creator] <route>...`,
+    `${parsed.error}\n\nusage: pnpm test:ci integration [-u] [--runs <n>] [tests/integration/<file>...]\n       pnpm test:ci e2e [tests/e2e/<spec>...]\n       pnpm test:ci shots [--persona admin|brand|creator] <route>...`,
   );
 }
-const { suite, persona, targets } = parsed as Exclude<
+const { suite, persona, targets, update, runs } = parsed as Exclude<
   typeof parsed,
   { error: string }
 >;
@@ -86,6 +86,10 @@ const dispatch = spawnSync(
     `targets=${targets.join(" ")}`,
     "-f",
     `persona=${persona}`,
+    "-f",
+    `update_goldens=${update}`,
+    "-f",
+    `model_runs=${runs}`,
   ],
   { cwd: ROOT, encoding: "utf8" },
 );
@@ -168,6 +172,19 @@ if (suite === "integration") {
     );
     failures.push(...result.failures);
     total = result.total;
+  }
+}
+
+if (update) {
+  const dir = join(out, "goldens");
+  const target = join(ROOT, "tests/integration/golden/goldens");
+  if (existsSync(dir)) {
+    cpSync(dir, target, { recursive: true });
+    console.log(
+      `Golden files copied into ${target}. Read the diff with git diff, then commit it.`,
+    );
+  } else {
+    console.error("The run returned no goldens.");
   }
 }
 

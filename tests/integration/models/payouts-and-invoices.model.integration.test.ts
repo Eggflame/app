@@ -541,7 +541,7 @@ describe("payouts and brand invoices model", () => {
           await fc.asyncModelRun(() => ({ model, real }), cmds);
         },
       ),
-      { numRuns: 30 },
+      { numRuns: Number(process.env.MODEL_RUNS) || 30 },
     );
   }, 300_000);
 });
