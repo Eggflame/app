@@ -89,7 +89,7 @@ async function resolveTaxRateId(
     return undefined;
   }
   return await ensureNlVatTaxRate({
-    inclusive: true,
+    inclusive: vatTreatment === "nl_vat_inclusive",
     stripeAccountId: creator.stripeAccountId,
     idempotencyKey: stripeIdempotencyKey("creator", creator.id, {
       step: "nl-vat-tax-rate",
@@ -151,7 +151,14 @@ export async function createSelfBilledInvoiceDraft(
     stripeAccountId,
     customerId: buyerCustomerId,
     invoiceId: invoice.id,
-    lineItem: { ...lineItem, description },
+    lineItem: {
+      ...lineItem,
+      description,
+      amountCents:
+        vatTreatment === "nl_vat"
+          ? (Math.round((lineItem.amountCents * 100) / 121) as typeof lineItem.amountCents)
+          : lineItem.amountCents,
+    },
     taxRateId,
     idempotencyKey: key("invoice-item"),
   });
