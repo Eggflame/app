@@ -91,7 +91,7 @@ async function withSelfBillingClaim<T>(
   try {
     return await run();
   } finally {
-    if (payoutId === "") await releasePayoutSelfBilling(payoutId, claimedAt);
+    await releasePayoutSelfBilling(payoutId, claimedAt);
   }
 }
 
