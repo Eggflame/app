@@ -263,6 +263,7 @@ model Campaign {
   updatedAt           DateTime       @updatedAt
   activatedAt         DateTime? // set on draft → active flip
   activationStartedAt DateTime? // claim held while activation runs; null or missing means no activation in flight
+  invoiceWriteStartedAt DateTime? // claim held while a draft save or an invoice retry writes the Stripe invoice; null or missing means none
   completedAt         DateTime? // set on active → completed flip
   cancelledAt         DateTime? // set on active → cancelled flip
   archivedAt          DateTime? // null or missing means current
