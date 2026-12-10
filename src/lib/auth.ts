@@ -16,6 +16,7 @@ import {
   organizationRoles,
 } from "@/lib/organization-roles";
 import { db } from "@/lib/prisma";
+import { rateLimitStorage } from "@/lib/rate-limit";
 
 const organizationPlugin = organization({
   allowUserToCreateOrganization: false,
@@ -119,6 +120,7 @@ const authSetup = () =>
       enabled: process.env.DISABLE_RATE_LIMIT !== "true",
       window: 60, // 1 minute
       max: 30, // 30 requests per minute
+      customStorage: rateLimitStorage,
       customRules: {
         "/sign-in/email": { window: 60, max: 5 },
         "/sign-in/magic-link": { window: 60, max: 3 },

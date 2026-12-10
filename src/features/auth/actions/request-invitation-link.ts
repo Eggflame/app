@@ -15,7 +15,7 @@ export const requestInvitationLinkAction = actionClient
   .action(async ({ parsedInput }) => {
     const email = parsedInput.email.toLowerCase();
 
-    const { allowed } = rateLimit(`invitation-link:${email}`, {
+    const { allowed } = await rateLimit(`invitation-link:${email}`, {
       limit: 3,
       windowMs: 60_000,
     });

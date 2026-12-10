@@ -13,6 +13,10 @@ vi.mock("next/headers", () => ({
 
 vi.mock("@/lib/logger");
 
+vi.mock("@/lib/rate-limit", () => ({
+  rateLimit: vi.fn(async () => ({ allowed: true, retryAfterMs: 0 })),
+}));
+
 import { loginAction } from "@/features/auth/actions/login";
 import { auth } from "@/lib/auth";
 import { logger } from "@/lib/logger";
