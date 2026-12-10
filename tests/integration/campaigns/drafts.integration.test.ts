@@ -303,6 +303,8 @@ describe("deleting a draft", () => {
     expect(await fake.client.getInvoice(stripeDraft.id)).toBeNull();
     expect(await prisma.campaign.count()).toBe(0);
     expect(await prisma.invoice.count()).toBe(0);
+    expect(await prisma.campaignLineItem.count()).toBe(0);
+    expect(await prisma.deliverable.count()).toBe(0);
   });
 
   it("refuses an active campaign", async () => {

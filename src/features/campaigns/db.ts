@@ -701,12 +701,15 @@ export const updateCampaign = async (
   return { kind: "updated" as const, campaign };
 };
 
+/** Deletes a draft campaign only while it is still a draft; returns null when none matched. */
 export const deleteCampaign = async (id: string, brandId: string) => {
   const existing = await db.campaign.findFirst({
-    where: { id, brandId },
+    where: { id, brandId, status: "draft" },
   });
   if (!existing) return null;
 
-  await db.campaign.delete({ where: { id } });
-  return existing;
+  const deleted = await db.campaign.deleteMany({
+    where: { id, brandId, status: "draft" },
+  });
+  return deleted.count === 1 ? existing : null;
 };

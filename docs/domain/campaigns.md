@@ -58,7 +58,7 @@ The draft holds exactly one invoice item at all times: amount equal to the campa
 
 A campaign cannot be created, duplicated, or moved onto a brand with no Stripe customer: the create form blocks inline and points at the brand's billing settings, and the server actions reject it the same way.
 
-Deleting a draft campaign deletes its Stripe draft invoice first (tolerating one already deleted in the dashboard), then the campaign's local `Invoice` rows, then the campaign.
+Deleting a draft campaign deletes its Stripe draft invoice first (tolerating one already deleted in the dashboard), then the campaign's local `Invoice` rows, then the campaign. The delete takes the same save claim (`Campaign.invoiceWriteStartedAt`, see [Save claim](#activation-activatecampaign-srcfeaturescampaignsactivatets)) before it touches Stripe and holds it to the end. Without it, an activation could finalize and send the invoice after the delete's checks, and the delete would remove the campaign and the open invoice row while Stripe keeps the sent invoice (`#1054`). A delete that meets a fresh activation claim is refused with "This campaign is being activated. Try again in a moment." and touches nothing. An activation that meets a delete in flight is refused with the save message and finalizes nothing. The final campaign delete is also guarded on `status: draft`.
 
 Legacy draft campaigns with no invoice row acquire one lazily the first time any of the above run for them (their next save, or activation); there is no backfill script.
 
