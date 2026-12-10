@@ -2,7 +2,11 @@
 
 import { z } from "zod";
 import { issueCampaignInvoice } from "@/features/campaigns/activate";
-import { getCampaignForActivation } from "@/features/campaigns/db";
+import {
+  claimCampaignInvoiceWrite,
+  getCampaignForActivation,
+  releaseCampaignInvoiceWrite,
+} from "@/features/campaigns/db";
 import {
   isCampaignLocked,
   LOCKED_CAMPAIGN_MESSAGE,
@@ -11,6 +15,9 @@ import { getLatestInvoiceForCampaign } from "@/features/invoices/db";
 import { dueDateFor } from "@/features/invoices/payment-terms";
 import { logger } from "@/lib/logger";
 import { ActionError, adminActionClient } from "@/lib/safe-action";
+
+const INVOICE_BEING_ISSUED_MESSAGE =
+  "The brand invoice is already being issued. Try again in a moment.";
 
 const schema = z.object({ campaignId: z.string().min(1) });
 
@@ -27,13 +34,21 @@ export const adminRetryCampaignInvoiceAction = adminActionClient
       throw new ActionError(LOCKED_CAMPAIGN_MESSAGE);
     }
 
-    const existing = await getLatestInvoiceForCampaign(campaignId);
-    if (existing) {
-      throw new ActionError("Campaign already has an invoice");
+    const claimedAt = new Date();
+    if (!(await claimCampaignInvoiceWrite(campaignId, "issued", claimedAt))) {
+      throw new ActionError(INVOICE_BEING_ISSUED_MESSAGE);
     }
-
-    const dueDate = dueDateFor(campaign, campaign.brand);
-    const result = await issueCampaignInvoice(campaignId, dueDate);
+    let result: Awaited<ReturnType<typeof issueCampaignInvoice>>;
+    try {
+      const existing = await getLatestInvoiceForCampaign(campaignId);
+      if (existing) {
+        throw new ActionError("Campaign already has an invoice");
+      }
+      const dueDate = dueDateFor(campaign, campaign.brand);
+      result = await issueCampaignInvoice(campaignId, dueDate);
+    } finally {
+      await releaseCampaignInvoiceWrite(campaignId, claimedAt);
+    }
     if (result.kind === "failed") {
       throw new ActionError(result.reason);
     }

@@ -336,6 +336,59 @@ describe("invariant: a campaign gets one brand invoice", () => {
     expect(await invoiceRows(seeded.campaign.campaignId)).toHaveLength(1);
   });
 
+  it("leaves one open brand invoice on Stripe and one live invoice row when two retries overlap", async () => {
+    const seeded = await activeCampaignWithoutInvoice();
+    const held = fake.services.holdNext(STRIPE_ROUTES.createInvoice);
+
+    const first = retry(seeded.campaign.campaignId);
+    await held.arrived;
+    const second = await retry(seeded.campaign.campaignId);
+    held.release();
+    const results = [await first, second];
+
+    expect(results.filter((result) => result?.data)).toHaveLength(1);
+    expect(
+      stripeInvoicesOf(seeded.customerId).map((invoice) => invoice.status),
+    ).toEqual(["open"]);
+    expect(await invoiceRows(seeded.campaign.campaignId)).toEqual([
+      expect.objectContaining({ stripeInvoiceStatus: "open" }),
+    ]);
+  });
+
+  it("refuses the retry that loses the overlap before it calls Stripe", async () => {
+    const seeded = await activeCampaignWithoutInvoice();
+    const held = fake.services.holdNext(STRIPE_ROUTES.createInvoice);
+
+    const first = retry(seeded.campaign.campaignId);
+    await held.arrived;
+    const requestsBefore = fake.services.requests().length;
+    const second = await retry(seeded.campaign.campaignId);
+    const requestsDuringSecond =
+      fake.services.requests().length - requestsBefore;
+    held.release();
+    await first;
+
+    expect(second).toEqual({
+      serverError:
+        "The brand invoice is already being issued. Try again in a moment.",
+    });
+    expect(requestsDuringSecond).toBe(0);
+  });
+
+  it("releases its lock when a retry fails, so the next retry issues the invoice", async () => {
+    const seeded = await activeCampaignWithoutInvoice();
+    await fake.client.failNext(STRIPE_ROUTES.createInvoice, { status: 400 });
+
+    const failed = await retry(seeded.campaign.campaignId);
+    const next = await retry(seeded.campaign.campaignId);
+
+    expect(failed?.serverError).toBeDefined();
+    expect(next?.data).toBeDefined();
+    expect(
+      stripeInvoicesOf(seeded.customerId).map((invoice) => invoice.status),
+    ).toEqual(["open"]);
+  });
+
   it("judges each campaign by its own invoices", async () => {
     await activeCampaign({ lineAmounts: [30_000] });
     const seeded = await activeCampaignWithoutInvoice();

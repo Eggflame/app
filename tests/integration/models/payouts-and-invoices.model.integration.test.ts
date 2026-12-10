@@ -90,6 +90,8 @@ const BALANCE = 100_000_000;
 const BEING_ACTIVATED =
   "This campaign is being activated. Try again in a moment.";
 
+const BEING_SAVED = "This campaign is being saved. Try again in a moment.";
+
 const latest = (model: Model) => model.invoices.at(-1) as Invoice;
 
 const total = (model: Model) =>
@@ -997,7 +999,8 @@ class SaveRacesActivation implements Command {
       live(model) &&
       model.campaign === "draft" &&
       this.index < model.lines.length &&
-      model.lines[this.index].amount !== this.amount
+      model.lines[this.index].amount !== this.amount &&
+      latest(model).status === "draft"
     );
   }
   async run(model: Model, real: Real) {
@@ -1014,21 +1017,25 @@ class SaveRacesActivation implements Command {
         ]);
         if (!reached)
           throw new Error(`never reached ${STRIPE_ROUTES.getInvoice}`);
-        const [activated] = await interleave(
+        const finalizesBefore = fake.services.requests(
           STRIPE_ROUTES.finalizeInvoice,
-          () => activateAction(real),
-          async () => {
-            saveHeld.release();
-            return saving;
-          },
+        ).length;
+        const activated = await activateAction(real);
+        expect(activated?.serverError, JSON.stringify(activated)).toBe(
+          BEING_SAVED,
         );
+        expect(
+          fake.services.requests(STRIPE_ROUTES.finalizeInvoice),
+          "an activation that meets a save in flight finalizes nothing",
+        ).toHaveLength(finalizesBefore);
+        saveHeld.release();
         const saved = await saving;
-        expect(activated?.data, JSON.stringify(activated)).toBeDefined();
-        expect(saved?.serverError, JSON.stringify(saved)).toBe(BEING_ACTIVATED);
+        expect(saved?.data, JSON.stringify(saved)).toBeDefined();
       } finally {
         saveHeld.release();
       }
-      await afterActivation(model, real);
+      model.lines[this.index].amount = this.amount;
+      latest(model).total = total(model);
     });
   }
   toString() {
@@ -1284,6 +1291,9 @@ const families = (lines: number) => {
   const edit = fc
     .tuple(index, lineAmount)
     .map(([at, amount]) => new EditLine(at, amount));
+  const saveRacesActivation = fc
+    .tuple(index, lineAmount)
+    .map(([at, amount]) => new SaveRacesActivation(at, amount));
   const editWhileActivating = fc
     .tuple(index, lineAmount, fc.constantFrom("finalize", "send"))
     .map(
@@ -1334,6 +1344,7 @@ const families = (lines: number) => {
       ),
       ...weighted(2, edit),
       ...weighted(2, editWhileActivating),
+      ...weighted(2, saveRacesActivation),
       fc.constant(new FinalizeInStripe()),
       ...weighted(3, fc.constant(new Delete())),
       ...weighted(3, lost),
@@ -1494,15 +1505,14 @@ describe("payouts and brand invoices model", () => {
       TIMEOUT,
     );
 
-    it.fails(
-      "keeps the bill on the stored line items when a save passes its activation check just before the activation claims the draft (#1051): voidInStripe, saveRacesActivation(0, 100)",
+    it(
+      "refuses an activation while a save that passed its activation check holds the draft, then bills the saved amounts (#1051): voidInStripe, saveRacesActivation(0, 100), activate",
       async () => {
-        await reproducesOnly("bills", 1, () =>
-          runModel({ lineAmounts: [19_192], platformFeeCents: 0 }, [
-            new VoidInStripe(),
-            new SaveRacesActivation(0, 100),
-          ]),
-        );
+        await runModel({ lineAmounts: [19_192], platformFeeCents: 0 }, [
+          new VoidInStripe(),
+          new SaveRacesActivation(0, 100),
+          new Activate(),
+        ]);
       },
       TIMEOUT,
     );

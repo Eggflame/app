@@ -184,25 +184,43 @@ export const deleteCampaignById = async (id: string) => {
 
 export const ACTIVATION_CLAIM_TTL_MS = 10 * 60 * 1000;
 
+const isClaimFresh = (startedAt: Date | null | undefined, now: Date) =>
+  Boolean(startedAt) &&
+  now.getTime() - (startedAt as Date).getTime() < ACTIVATION_CLAIM_TTL_MS;
+
 export const isActivationInFlight = (
   campaign: { activationStartedAt?: Date | null },
   now: Date = new Date(),
-) =>
-  Boolean(campaign.activationStartedAt) &&
-  now.getTime() - (campaign.activationStartedAt as Date).getTime() <
-    ACTIVATION_CLAIM_TTL_MS;
+) => isClaimFresh(campaign.activationStartedAt, now);
 
-/** Atomically claims a draft campaign for activation; returns rows changed. A claim older than the TTL counts as abandoned. */
-export const claimCampaignActivation = async (id: string, claimedAt: Date) => {
+export const isInvoiceWriteInFlight = (
+  campaign: { invoiceWriteStartedAt?: Date | null },
+  now: Date = new Date(),
+) => isClaimFresh(campaign.invoiceWriteStartedAt, now);
+
+const claimFree = (
+  field: "activationStartedAt" | "invoiceWriteStartedAt",
+  claimedAt: Date,
+): Prisma.CampaignWhereInput => {
   const staleBefore = new Date(claimedAt.getTime() - ACTIVATION_CLAIM_TTL_MS);
+  return {
+    OR: [
+      { [field]: null },
+      { [field]: { isSet: false } },
+      { [field]: { lt: staleBefore } },
+    ],
+  };
+};
+
+/** Atomically claims a draft campaign for activation; returns rows changed. Refused while a draft save holds the invoice. A claim older than the TTL counts as abandoned. */
+export const claimCampaignActivation = async (id: string, claimedAt: Date) => {
   const result = await db.campaign.updateMany({
     where: {
       id,
       status: "draft",
-      OR: [
-        { activationStartedAt: null },
-        { activationStartedAt: { isSet: false } },
-        { activationStartedAt: { lt: staleBefore } },
+      AND: [
+        claimFree("activationStartedAt", claimedAt),
+        claimFree("invoiceWriteStartedAt", claimedAt),
       ],
     },
     data: { activationStartedAt: claimedAt },
@@ -219,6 +237,83 @@ export const releaseCampaignActivation = async (
     where: { id, activationStartedAt: claimedAt },
     data: { activationStartedAt: null },
   });
+};
+
+const mongoDate = (date: Date) => ({ $date: date.toISOString() });
+
+const rawClaimFree = (
+  field: "activationStartedAt" | "invoiceWriteStartedAt",
+  claimedAt: Date,
+) => ({
+  $or: [
+    { [field]: null },
+    {
+      [field]: {
+        $lt: mongoDate(new Date(claimedAt.getTime() - ACTIVATION_CLAIM_TTL_MS)),
+      },
+    },
+  ],
+});
+
+async function updateCampaignClaimRaw(
+  filter: Prisma.InputJsonObject,
+  invoiceWriteStartedAt: Date | null,
+): Promise<number> {
+  const result = (await db.$runCommandRaw({
+    update: "campaign",
+    updates: [
+      {
+        q: filter,
+        u: {
+          $set: {
+            invoiceWriteStartedAt: invoiceWriteStartedAt
+              ? mongoDate(invoiceWriteStartedAt)
+              : null,
+          },
+        },
+      },
+    ],
+  })) as { n?: number };
+  return result.n ?? 0;
+}
+
+/**
+ * Atomically claims the campaign's Stripe invoice for a draft save (`draft`)
+ * or an invoice retry (`issued`); returns rows changed. A draft save is also
+ * refused while an activation holds the campaign, so the two never write the
+ * same Stripe draft at once. A claim older than the TTL counts as abandoned.
+ * The claim is a lock, not an edit, so it leaves `updatedAt` as it is.
+ */
+export const claimCampaignInvoiceWrite = async (
+  id: string,
+  stage: "draft" | "issued",
+  claimedAt: Date,
+) =>
+  await updateCampaignClaimRaw(
+    {
+      _id: { $oid: id },
+      $and: [
+        stage === "draft"
+          ? {
+              status: "draft",
+              ...rawClaimFree("activationStartedAt", claimedAt),
+            }
+          : { status: { $ne: "draft" } },
+        rawClaimFree("invoiceWriteStartedAt", claimedAt),
+      ],
+    },
+    claimedAt,
+  );
+
+/** Releases only the caller's own invoice write claim, leaving `updatedAt` as it is. */
+export const releaseCampaignInvoiceWrite = async (
+  id: string,
+  claimedAt: Date,
+) => {
+  await updateCampaignClaimRaw(
+    { _id: { $oid: id }, invoiceWriteStartedAt: mongoDate(claimedAt) },
+    null,
+  );
 };
 
 /** Atomic status flip guarded on the current status; returns rows changed. */
@@ -303,6 +398,7 @@ export const getCampaignForDraftInvoice = async (id: string) => {
       status: true,
       archivedAt: true,
       activationStartedAt: true,
+      invoiceWriteStartedAt: true,
       brand: {
         select: {
           stripeCustomerId: true,

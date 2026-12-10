@@ -36,6 +36,10 @@ sequenceDiagram
     App->>App: Complete campaign once all deliverables approved + invoice paid
 ```
 
+## Invoice retry
+
+An active campaign with no brand invoice gets one through the retry action. Two retries at once must not both create one, because Stripe would send both and bill the brand twice (`#909`). The draft create carries no idempotency key (see [`./campaigns.md`](./campaigns.md#activation-activatecampaign-srcfeaturescampaignsactivatets)), so the lock is a claim in the database: the retry claims `Campaign.invoiceWriteStartedAt` with one `updateMany` guarded on a non-draft status and no fresh claim, and only then checks that the campaign has no invoice. A retry that finds the claim taken is refused with "The brand invoice is already being issued. Try again in a moment." and calls no Stripe. The retry clears its own claim on every exit, and a claim older than 10 minutes counts as abandoned.
+
 ## Release gates
 
 A payout is releasable once **both** hold, in either order:

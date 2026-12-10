@@ -6,9 +6,13 @@ import {
   getBrandForDraftInvoice,
   getBrandPaymentSettings,
 } from "@/features/brands/db";
-import { activateCampaign } from "@/features/campaigns/activate";
+import {
+  activateCampaign,
+  CAMPAIGN_BEING_SAVED_MESSAGE,
+} from "@/features/campaigns/activate";
 import { cancelCampaign } from "@/features/campaigns/cancel";
 import {
+  claimCampaignInvoiceWrite,
   createCampaign,
   type DraftInvoiceCampaign,
   deleteCampaign,
@@ -17,6 +21,7 @@ import {
   getCampaignForDraftInvoice,
   getCampaignWithBrand,
   isActivationInFlight,
+  releaseCampaignInvoiceWrite,
   updateCampaign,
 } from "@/features/campaigns/db";
 import {
@@ -295,9 +300,8 @@ function invoiceFieldsChanged(
 /**
  * Keeps a draft campaign's Stripe draft invoice in sync with an incoming
  * edit before the DB write lands, so a Stripe failure never leaves a saved
- * change unbilled. A no-op for edits that change neither the brand nor any
- * invoice-affecting value (name, reference, line items, platform fee,
- * payment terms): a brief-only or internal-notes-only save never calls Stripe.
+ * change unbilled. Runs only under the save's claim, for edits that change
+ * the brand or an invoice-affecting value (see `draftInvoiceSyncNeeded`).
  *
  * A brand switch onto a brand missing a Stripe customer, or a brand that no
  * longer exists, is left for `updateCampaign`'s own lookup to report so the
@@ -309,9 +313,6 @@ async function syncDraftInvoiceForUpdate(
   parsedInput: { brandId: string; data: UpdateCampaignInput },
 ): Promise<void> {
   const brandChanged = parsedInput.brandId !== existing.brandId;
-  if (!brandChanged && !invoiceFieldsChanged(existing, parsedInput.data)) {
-    return;
-  }
 
   let newBrand: NonNullable<
     Awaited<ReturnType<typeof getBrandForDraftInvoice>>
@@ -353,6 +354,31 @@ async function syncDraftInvoiceForUpdate(
   }
 }
 
+function draftInvoiceSyncNeeded(
+  existing: DraftInvoiceCampaign,
+  parsedInput: { brandId: string; data: UpdateCampaignInput },
+): boolean {
+  return (
+    existing.status === "draft" &&
+    (parsedInput.brandId !== existing.brandId ||
+      invoiceFieldsChanged(existing, parsedInput.data))
+  );
+}
+
+async function claimDraftSave(campaignId: string): Promise<Date | null> {
+  const claimedAt = new Date();
+  if (await claimCampaignInvoiceWrite(campaignId, "draft", claimedAt)) {
+    return claimedAt;
+  }
+  const current = await getCampaignForDraftInvoice(campaignId);
+  if (current?.status !== "draft") return null;
+  throw new ActionError(
+    isActivationInFlight(current)
+      ? CAMPAIGN_BEING_ACTIVATED_MESSAGE
+      : CAMPAIGN_BEING_SAVED_MESSAGE,
+  );
+}
+
 export const adminUpdateCampaignAction = adminActionClient
   .inputSchema(
     z.object({
@@ -376,50 +402,52 @@ export const adminUpdateCampaignAction = adminActionClient
       ),
     });
 
-    if (existing.status === "draft") {
-      if (isActivationInFlight(existing)) {
-        throw new ActionError(CAMPAIGN_BEING_ACTIVATED_MESSAGE);
-      }
-      await syncDraftInvoiceForUpdate(existing, {
-        brandId: parsedInput.brandId,
-        data,
-      });
+    const update = { brandId: parsedInput.brandId, data };
+    const claimedAt = draftInvoiceSyncNeeded(existing, update)
+      ? await claimDraftSave(existing.id)
+      : null;
+    try {
+      if (claimedAt) await syncDraftInvoiceForUpdate(existing, update);
+      return await saveCampaign(parsedInput.id, update);
+    } finally {
+      if (claimedAt) await releaseCampaignInvoiceWrite(existing.id, claimedAt);
     }
-
-    const result = await updateCampaign(
-      parsedInput.id,
-      parsedInput.brandId,
-      data,
-    );
-
-    if (result.kind === "not_found") {
-      throw new ActionError("Campaign not found");
-    }
-    if (result.kind === "activating") {
-      throw new ActionError(CAMPAIGN_BEING_ACTIVATED_MESSAGE);
-    }
-    if (result.kind === "campaign_locked") {
-      throw new ActionError(LOCKED_CAMPAIGN_MESSAGE);
-    }
-    if (result.kind === "locked") {
-      throw new ActionError(
-        "Campaign is locked. Void the invoice to edit line items, fees, or reference ID.",
-      );
-    }
-    if (result.kind === "line_item_not_in_campaign") {
-      throw new ActionError("A line item does not belong to this campaign.");
-    }
-    if (result.kind === "brand_locked") {
-      throw new ActionError(
-        "Brand can only be changed while the campaign is a draft.",
-      );
-    }
-    if (result.kind === "brand_not_found") {
-      throw new ActionError("Brand not found");
-    }
-
-    return result.campaign;
   });
+
+async function saveCampaign(
+  id: string,
+  update: { brandId: string; data: UpdateCampaignInput },
+) {
+  const result = await updateCampaign(id, update.brandId, update.data);
+
+  if (result.kind === "not_found") {
+    throw new ActionError("Campaign not found");
+  }
+  if (result.kind === "activating") {
+    throw new ActionError(CAMPAIGN_BEING_ACTIVATED_MESSAGE);
+  }
+  if (result.kind === "campaign_locked") {
+    throw new ActionError(LOCKED_CAMPAIGN_MESSAGE);
+  }
+  if (result.kind === "locked") {
+    throw new ActionError(
+      "Campaign is locked. Void the invoice to edit line items, fees, or reference ID.",
+    );
+  }
+  if (result.kind === "line_item_not_in_campaign") {
+    throw new ActionError("A line item does not belong to this campaign.");
+  }
+  if (result.kind === "brand_locked") {
+    throw new ActionError(
+      "Brand can only be changed while the campaign is a draft.",
+    );
+  }
+  if (result.kind === "brand_not_found") {
+    throw new ActionError("Brand not found");
+  }
+
+  return result.campaign;
+}
 
 export const adminDeleteCampaignAction = adminActionClient
   .inputSchema(

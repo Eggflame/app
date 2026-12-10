@@ -10,6 +10,7 @@ import {
   getCampaignForDraftInvoice,
   getCampaignForPayoutSeeding,
   getCampaignWithBrandAndLineItems,
+  isInvoiceWriteInFlight,
   releaseCampaignActivation,
 } from "@/features/campaigns/db";
 import {
@@ -51,6 +52,9 @@ const ACTIVATION_RUNNING = {
   kind: "failed",
   reason: "Activation is already running",
 } as const;
+
+export const CAMPAIGN_BEING_SAVED_MESSAGE =
+  "This campaign is being saved. Try again in a moment.";
 
 export type ActivationResult =
   | { kind: "activated"; campaign: ActivatedCampaign; invoice: Invoice }
@@ -139,7 +143,12 @@ export async function activateCampaign(
 
   const claimedAt = new Date();
   const claimed = await claimCampaignActivation(campaign.id, claimedAt);
-  if (claimed === 0) return ACTIVATION_RUNNING;
+  if (claimed === 0) {
+    const current = await getCampaignForDraftInvoice(campaign.id);
+    return current && isInvoiceWriteInFlight(current)
+      ? { kind: "failed", reason: CAMPAIGN_BEING_SAVED_MESSAGE }
+      : ACTIVATION_RUNNING;
+  }
 
   let result: ActivationResult;
   try {
