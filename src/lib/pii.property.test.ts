@@ -138,7 +138,7 @@ describe("logged errors", () => {
 });
 
 describe("thrown errors", () => {
-  it("never carry the name a unique slug was asked for", async () => {
+  it("never carry the name a unique slug was asked for, nor its slug", async () => {
     await fc.assert(
       fc.asyncProperty(
         fc.oneof(
@@ -146,12 +146,15 @@ describe("thrown errors", () => {
           fc.tuple(filler, email).map(([a, b]) => a + b),
         ),
         async (base) => {
+          const slug = await resolveUniqueSlug(base, async () => false);
           const error = await resolveUniqueSlug(base, async () => true).catch(
             (caught: unknown) => caught,
           );
 
           expect(error).toBeInstanceOf(Error);
-          expect(String(field(error, "message"))).not.toContain(base);
+          const message = String(field(error, "message"));
+          expect(message).not.toContain(base);
+          expect(message).not.toContain(slug);
         },
       ),
       RUNS,
@@ -251,6 +254,21 @@ describe("admin-facing action error messages", () => {
         }
       }),
       RUNS,
+    );
+  });
+});
+
+describe("logged third-party errors", () => {
+  it.fails('never carry an email in the logged message of an error, as for an SDK error "http error 400: recipient a@a.com is blocked"', () => {
+    fc.assert(
+      fc.property(email, filler, (value, text) => {
+        const line = JSON.stringify(
+          logJson({ err: new Error(`${text} ${value}`) }, "error"),
+        );
+
+        expect(line).not.toContain(value);
+      }),
+      { ...RUNS, examples: [["a@a.com", "http error 400: recipient"]] },
     );
   });
 });
