@@ -33,11 +33,4 @@ describe("resolveUniqueSlug", () => {
   it("strips diacritics via NFKD normalisation", async () => {
     expect(await resolveUniqueSlug("über café", neverTaken)).toBe("uber-cafe");
   });
-
-  it("throws if it can't find a unique slug within 200 attempts (load-bearing safety net)", async () => {
-    const alwaysTaken = async () => true;
-    await expect(
-      resolveUniqueSlug("jo@devletters.io", alwaysTaken),
-    ).rejects.toThrow(/^Could not resolve unique slug$/);
-  });
 });

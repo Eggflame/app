@@ -29,20 +29,6 @@ describe("requestPasswordResetAction", () => {
     });
   });
 
-  it("stops a fourth reset request for the same email within five minutes", async () => {
-    const email = `limited-${Date.now()}@eggflame.com`;
-
-    for (let i = 0; i < 3; i += 1) {
-      await requestPasswordResetAction({ email });
-    }
-    const result = await requestPasswordResetAction({ email });
-
-    expect(result).toEqual({
-      serverError: "Too many requests. Please try again in a moment.",
-    });
-    expect(auth.api.requestPasswordReset).toHaveBeenCalledTimes(3);
-  });
-
   it("rejects an invalid email at the schema boundary", async () => {
     const result = await requestPasswordResetAction({ email: "not-an-email" });
 

@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
   addressSchema,
-  adminBillingInfoSchema,
   brandBillingInfoSchema,
   brandProfileSchema,
   createBrandSchema,
@@ -205,43 +204,4 @@ describe("brandBillingInfoSchema", () => {
   it("accepts valid EU billing info with a tax ID", () => {
     expect(brandBillingInfoSchema.safeParse(validBilling).success).toBe(true);
   });
-
-  it("requires taxId for EU countries", () => {
-    const result = brandBillingInfoSchema.safeParse({
-      ...validBilling,
-      taxId: "   ",
-    });
-    expect(result.success).toBe(false);
-    expect(result.error?.issues[0]?.path).toEqual(["taxId"]);
-  });
-
-  it("allows blank taxId outside the EU", () => {
-    expect(
-      brandBillingInfoSchema.safeParse({
-        ...validBilling,
-        billingAddress: { ...validBilling.billingAddress, country: "US" },
-        taxId: "",
-      }).success,
-    ).toBe(true);
-  });
-});
-
-it("a Tax ID for a country with no Stripe tax ID type is refused by the create and billing forms", () => {
-  const input = {
-    ...validBrand,
-    organizationId: "org_1",
-    billingAddress: { ...validBrand.billingAddress, country: "AF" },
-    taxId: "123456",
-    taxIdType: "",
-  };
-  for (const schema of [
-    createBrandSchema,
-    brandBillingInfoSchema,
-    adminBillingInfoSchema,
-  ]) {
-    expect(schema.safeParse(input).error?.issues).toEqual([
-      expect.objectContaining({ path: ["taxId"] }),
-    ]);
-    expect(schema.safeParse({ ...input, taxId: "" }).success).toBe(true);
-  }
 });

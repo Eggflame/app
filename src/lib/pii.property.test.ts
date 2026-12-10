@@ -8,6 +8,7 @@ import {
 } from "@/lib/action-errors";
 import { logger, pinoOptions } from "@/lib/logger";
 import { ActionError } from "@/lib/safe-action";
+import { resolveUniqueSlug } from "@/lib/slug";
 
 beforeEach(() => {
   vi.spyOn(logger, "error").mockImplementation(() => {});
@@ -28,7 +29,10 @@ const personalData = fc.oneof(email, iban, taxId);
 const requestId = fc.stringMatching(/^req_[A-Za-z0-9]{10,24}$/);
 const filler = fc.stringMatching(/^[a-z ]{0,30}$/);
 
-function logJson(fields: Record<string, unknown>): Record<string, unknown> {
+function logJson(
+  fields: Record<string, unknown>,
+  level: "info" | "warn" | "error" = "info",
+): Record<string, unknown> {
   const lines: string[] = [];
   const logger = pino(
     { ...pinoOptions, transport: undefined },
@@ -38,7 +42,7 @@ function logJson(fields: Record<string, unknown>): Record<string, unknown> {
       },
     },
   );
-  logger.info(fields, "event");
+  logger[level](fields, "event");
   return JSON.parse(lines.join(""));
 }
 
@@ -95,6 +99,59 @@ describe("logger email redaction", () => {
         fc.string({ maxLength: 30 }).filter((value) => !value.includes("@")),
         (value) => {
           expect(logJson({ email: value }).email).toBe(value);
+        },
+      ),
+      RUNS,
+    );
+  });
+});
+
+describe("logged errors", () => {
+  const errorClass = fc.constantFrom(Error, TypeError, RangeError, SyntaxError);
+
+  it("keeps the type, message and stack of an error under err or error, and sends the stack to Error Reporting only at error level", () => {
+    fc.assert(
+      fc.property(
+        errorClass,
+        fc.string({ maxLength: 40 }),
+        fc.constantFrom("err", "error"),
+        fc.constantFrom("info", "warn", "error") as fc.Arbitrary<
+          "info" | "warn" | "error"
+        >,
+        (ErrorClass, message, key, level) => {
+          const error = new ErrorClass(message);
+          const logged = logJson({ [key]: error }, level);
+
+          expect(logged[key]).toMatchObject({
+            type: ErrorClass.name,
+            message,
+            stack: error.stack,
+          });
+          expect(logged.stack_trace).toBe(
+            level === "error" ? error.stack : undefined,
+          );
+        },
+      ),
+      RUNS,
+    );
+  });
+});
+
+describe("thrown errors", () => {
+  it("never carry the name a unique slug was asked for", async () => {
+    await fc.assert(
+      fc.asyncProperty(
+        fc.oneof(
+          personalData,
+          fc.tuple(filler, email).map(([a, b]) => a + b),
+        ),
+        async (base) => {
+          const error = await resolveUniqueSlug(base, async () => true).catch(
+            (caught: unknown) => caught,
+          );
+
+          expect(error).toBeInstanceOf(Error);
+          expect(String(field(error, "message"))).not.toContain(base);
         },
       ),
       RUNS,

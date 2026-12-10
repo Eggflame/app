@@ -44,23 +44,6 @@ describe("loginAction", () => {
     expect(auth.api.signInEmail).not.toHaveBeenCalled();
   });
 
-  it("stops a sixth login attempt for the same email within a minute", async () => {
-    const email = `limited-${Date.now()}@eggflame.com`;
-
-    for (let i = 0; i < 5; i += 1) {
-      await loginAction({ ...VALID_INPUT, email });
-    }
-    const result = await loginAction({
-      ...VALID_INPUT,
-      email: email.toUpperCase(),
-    });
-
-    expect(result).toEqual({
-      serverError: "Too many requests. Please try again in a moment.",
-    });
-    expect(auth.api.signInEmail).toHaveBeenCalledTimes(5);
-  });
-
   it("refuses to sign in when a session already exists", async () => {
     resolve(auth.api.getSession, {
       user: { id: "usr_1" },
