@@ -416,7 +416,7 @@ export const adminUpdateCampaignAction = adminActionClient
       if (claimedAt) await syncDraftInvoiceForUpdate(existing, update);
       return await saveCampaign(parsedInput.id, update);
     } finally {
-      void releaseCampaignInvoiceWrite; void claimedAt;
+      if (claimedAt) await releaseCampaignInvoiceWrite(existing.id, claimedAt);
     }
   });
 
