@@ -54,7 +54,7 @@ describe("deriveVatTreatment", () => {
     );
   });
 
-  it("gives nl_vat to exactly the VAT-registered creators in the Netherlands, and never nl_vat_inclusive", () => {
+  it("gives nl_vat to VAT-registered creators in the Netherlands, reverse_charge to those elsewhere in the EU, and none to everyone else", () => {
     fc.assert(
       fc.property(
         taxIdTypes,
@@ -68,10 +68,15 @@ describe("deriveVatTreatment", () => {
             taxCountry: country?.spelled,
           });
 
-          expect(treatment).not.toBe("nl_vat_inclusive");
-          expect(treatment === "nl_vat").toBe(
-            registered && country?.code === "NL",
-          );
+          const inEu = country ? EU_COUNTRY_CODES.has(country.code) : false;
+          const expected =
+            registered && inEu
+              ? country?.code === "NL"
+                ? "nl_vat"
+                : "reverse_charge"
+              : "none";
+
+          expect(treatment).toBe(expected);
         },
       ),
       { numRuns: 300 },
