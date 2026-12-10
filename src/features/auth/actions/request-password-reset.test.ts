@@ -54,27 +54,27 @@ describe("requestPasswordResetAction", () => {
     expect(auth.api.requestPasswordReset).not.toHaveBeenCalled();
   });
 
-  it("surfaces the raw internal error message to the caller", async () => {
-    vi.mocked(auth.api.requestPasswordReset).mockRejectedValue(
-      new Error("SMTP relay down"),
-    );
+  it.each([
+    ["an Error", new Error("SMTP relay down")],
+    ["a non-Error value", "boom"],
+  ])(
+    "answers fixed copy and logs the failure when the library throws %s",
+    async (_, thrown) => {
+      vi.mocked(auth.api.requestPasswordReset).mockRejectedValue(thrown);
 
-    const result = await requestPasswordResetAction({
-      email: "admin@eggflame.com",
-    });
+      const result = await requestPasswordResetAction({
+        email: "admin@eggflame.com",
+      });
 
-    expect(result?.serverError).toBe("SMTP relay down");
-  });
-
-  it("falls back to a generic message for a non-Error rejection", async () => {
-    vi.mocked(auth.api.requestPasswordReset).mockRejectedValue("boom");
-
-    const result = await requestPasswordResetAction({
-      email: "admin@eggflame.com",
-    });
-
-    expect(result?.serverError).toBe("Failed to send reset link");
-  });
+      expect(result?.serverError).toBe(
+        "Failed to send reset link. Please try again in a moment.",
+      );
+      expect(logger.error).toHaveBeenCalledWith(
+        { err: thrown },
+        "Password reset request failed",
+      );
+    },
+  );
 
   it("warns and still limits per email when no client address resolves", async () => {
     vi.mocked(getIP).mockReturnValue(null);
