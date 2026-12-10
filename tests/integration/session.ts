@@ -15,10 +15,17 @@ export interface Credentials {
 }
 
 let member: { credentials: Credentials; actor: unknown } | undefined;
+let forwardedFor: string | undefined;
 
 export function forgetSessions(): void {
   cookieByRole.clear();
   member = undefined;
+  forwardedFor = undefined;
+}
+
+/** Sends this X-Forwarded-For header, as Google's front end does, until the next test. */
+export function setForwardedFor(value: string): void {
+  forwardedFor = value;
 }
 
 /** Sends the session of this user instead of the actor's role, until the next `setActor` or test. */
@@ -100,8 +107,13 @@ export async function switchActiveOrganization(
 
 export async function requestHeaders(): Promise<Headers> {
   const actor = currentActor();
-  if (!actor.signedIn) return new Headers();
-  return new Headers({ cookie: await sessionCookie(actor.user.role) });
+  const headers = new Headers(
+    forwardedFor ? { "x-forwarded-for": forwardedFor } : {},
+  );
+  if (actor.signedIn) {
+    headers.set("cookie", await sessionCookie(actor.user.role));
+  }
+  return headers;
 }
 
 export async function requestCookies() {

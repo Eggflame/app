@@ -3,11 +3,24 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("@/lib/safe-action");
 
 vi.mock("@/lib/auth", () => ({
-  auth: { api: { requestPasswordReset: vi.fn() } },
+  auth: { api: { requestPasswordReset: vi.fn() }, options: {} },
 }));
 
+vi.mock("@/lib/logger");
+
+vi.mock("next/headers", () => ({
+  headers: vi.fn(async () => new Headers()),
+}));
+
+vi.mock("better-auth/api", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("better-auth/api")>();
+  return { ...actual, getIP: vi.fn(actual.getIP) };
+});
+
+import { getIP } from "better-auth/api";
 import { requestPasswordResetAction } from "@/features/auth/actions/request-password-reset";
 import { auth } from "@/lib/auth";
+import { logger } from "@/lib/logger";
 import { resolve } from "@/test/helpers";
 
 describe("requestPasswordResetAction", () => {
@@ -56,5 +69,23 @@ describe("requestPasswordResetAction", () => {
     });
 
     expect(result?.serverError).toBe("Failed to send reset link");
+  });
+
+  it("warns and still limits per email when no client address resolves", async () => {
+    vi.mocked(getIP).mockReturnValue(null);
+    const email = "no-address@example.com";
+
+    const results = [];
+    for (let i = 0; i < 4; i += 1) {
+      results.push(await requestPasswordResetAction({ email }));
+    }
+
+    expect(results.slice(0, 3)).toEqual(Array(3).fill({ data: undefined }));
+    expect(results[3]?.serverError).toBe(
+      "Too many requests. Please try again in a moment.",
+    );
+    expect(logger.warn).toHaveBeenCalledWith(
+      "Password reset request has no client address",
+    );
   });
 });

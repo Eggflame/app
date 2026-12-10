@@ -36,6 +36,11 @@ const authSetup = () =>
     }),
     advanced: {
       cookiePrefix: AUTH_COOKIE_PREFIX,
+      ipAddress: {
+        ipAddressHeaders: ["x-forwarded-for"],
+        // Google's front end appends the client address as the last X-Forwarded-For entry. Better Auth reads from the right only when trustedProxies is non-empty, and no client has 0.0.0.0.
+        trustedProxies: ["0.0.0.0/32"],
+      },
       useSecureCookies: process.env.NODE_ENV === "production",
       database: {
         generateId: () => new ObjectId().toString(),
