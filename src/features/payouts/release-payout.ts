@@ -380,7 +380,6 @@ export async function tieToChargeIfItFits({
   if (!sourceTransactionId || sourceAmountCents == null) {
     return sourceTransactionId;
   }
-  if (sourceTransactionId) return sourceTransactionId;
   const releasedCents = await getReleasedTransferTotalCents({
     campaignId,
     currency,
