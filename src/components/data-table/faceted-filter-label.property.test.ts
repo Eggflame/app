@@ -38,7 +38,7 @@ describe("getFacetedFilterLabel", () => {
     );
   });
 
-  it.fails('never shows a blank label while a filter is applied, as for a saved value "gone" that no option has', () => {
+  it('names a selected value no option has, as for a saved value "gone", so the label is never blank while a filter is applied', () => {
     fc.assert(
       fc.property(
         options,
@@ -50,6 +50,13 @@ describe("getFacetedFilterLabel", () => {
           const label = getFacetedFilterLabel(list, new Set(values));
           if (label.kind === "options") {
             expect(label.options.length).toBeGreaterThan(0);
+            for (const value of values) {
+              expect(
+                label.options.find((option) => option.value === value)?.label,
+              ).toBe(
+                list.find((option) => option.value === value)?.label ?? value,
+              );
+            }
           }
         },
       ),
