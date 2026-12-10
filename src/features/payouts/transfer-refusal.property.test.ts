@@ -79,11 +79,15 @@ describe("transferIdempotencyKey", () => {
   it("is a different key for every other payout or refusal count", () => {
     fc.assert(
       fc.property(
-        payoutId,
-        refusals,
-        payoutId,
-        refusals,
-        (idA, countA, idB, countB) => {
+        payoutId.chain((idA) =>
+          fc.tuple(
+            fc.constant(idA),
+            refusals,
+            fc.oneof(fc.constant(idA), payoutId),
+            refusals,
+          ),
+        ),
+        ([idA, countA, idB, countB]) => {
           const same = idA === idB && countA === countB;
           expect(
             transferIdempotencyKey(idA, countA) ===
@@ -94,8 +98,8 @@ describe("transferIdempotencyKey", () => {
       {
         numRuns: 300,
         examples: [
-          ["0".repeat(24), 0, "0".repeat(24), 1],
-          ["0".repeat(24), 1, "0".repeat(24), 2],
+          [["0".repeat(24), 0, "0".repeat(24), 1]],
+          [["0".repeat(24), 1, "0".repeat(24), 2]],
         ],
       },
     );

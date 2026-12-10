@@ -840,6 +840,35 @@ describe("releasePayout", () => {
       });
     });
 
+    it("advances the key after a 402 refusal and shows Stripe's reason", async () => {
+      resolve(getPayoutForRelease, buildPayout());
+      vi.mocked(createStripeTransfer).mockRejectedValueOnce({
+        type: "StripeCardError",
+        code: "account_invalid",
+        message: "The destination account is invalid",
+        statusCode: 402,
+      });
+
+      const refused = await releasePayout({ payoutId: "po_1" });
+
+      expect(refused).toEqual({
+        kind: "transfer_failed",
+        payoutId: "po_1",
+        reason:
+          "Stripe Transfer creation failed: The destination account is invalid",
+      });
+      expect(recordPayoutTransferRefusal).toHaveBeenCalledExactlyOnceWith(
+        "po_1",
+        0,
+      );
+
+      resolve(getPayoutForRelease, buildPayout({ transferRefusals: 1 }));
+      const retried = await releasePayout({ payoutId: "po_1" });
+
+      expect(retried.kind).toBe("released");
+      expect(transferKeys()).toEqual(["payout-po_1", "payout-po_1-retry-1"]);
+    });
+
     it("keeps the same key for the retry after a thrown network error", async () => {
       resolve(getPayoutForRelease, buildPayout());
       vi.mocked(createStripeTransfer).mockRejectedValueOnce(
