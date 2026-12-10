@@ -5,7 +5,7 @@
  *   tsx tests/setup/shards.ts plan 2/4 shard.txt   writes shard 2's test list
  *   tsx tests/setup/shards.ts plan 2/4 shard.txt specs.txt   only from those spec files
  *   tsx tests/setup/shards.ts plan 2/4 shard.txt --critical   only CRITICAL_SPECS
- *   tsx tests/setup/shards.ts count 7 specs.txt   how many of 7 shards those spec files need
+ *   tsx tests/setup/shards.ts count 5 specs.txt   how many of 5 shards those spec files need
  *   tsx tests/setup/shards.ts update report.json   refreshes the durations
  *
  * `plan` feeds `playwright test --test-list shard.txt`. `update` reads a JSON

@@ -84,18 +84,18 @@ describe("shardCount", () => {
     Math.max(...planShards(keys, durations, total).map(weight));
   const specs = [...new Set(all.map((key) => key.split(" › ")[1]))];
 
-  it("keeps all 7 shards for the full suite", () => {
-    expect(shardCount(all, all, durations, 7)).toBe(7);
+  it("keeps all 5 shards for the full suite", () => {
+    expect(shardCount(all, all, durations, 5)).toBe(5);
   });
 
   it("needs one shard for the money and auth core that every narrowed run plans", () => {
     const core = onlySpecs(all, CORE_SPECS);
-    expect(weight(core)).toBeLessThan(weight(all) / 7);
-    expect(shardCount(core, all, durations, 7)).toBe(1);
+    expect(weight(core)).toBeLessThan(weight(all) / 5);
+    expect(shardCount(core, all, durations, 5)).toBe(1);
   });
 
   it("never plans 0 shards or more shards than tests", () => {
-    expect(shardCount([], all, durations, 7)).toBe(1);
+    expect(shardCount([], all, durations, 5)).toBe(1);
     expect(shardCount(all.slice(0, 2), all, durations, 40)).toBeLessThanOrEqual(
       2,
     );
@@ -108,11 +108,11 @@ describe("shardCount", () => {
     "plans no shard heavier than a full run's heaviest, and none empty: %s",
     (...chosen) => {
       const planned = onlySpecs(all, chosen);
-      const count = shardCount(planned, all, durations, 7);
+      const count = shardCount(planned, all, durations, 5);
       const shards = planShards(planned, durations, count);
       expect(shards.every((shard) => shard.length > 0)).toBe(true);
       expect(Math.max(...shards.map(weight))).toBeLessThanOrEqual(
-        heaviest(all, 7),
+        heaviest(all, 5),
       );
     },
   );
