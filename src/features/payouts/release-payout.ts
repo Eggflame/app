@@ -31,14 +31,16 @@ import {
   findTransferForPayout,
   getStripeAvailableBalance,
 } from "@/features/payouts/stripe";
-import { isDeterministicRefusal } from "@/features/payouts/transfer-refusal";
+import {
+  isDeterministicRefusal,
+  transferIdempotencyKey,
+} from "@/features/payouts/transfer-refusal";
 import { SelfBilledInvoiceExistsError } from "@/features/self-billed-invoices/db";
 import { issueForPayout } from "@/features/self-billed-invoices/issue-for-payout";
 import { deriveVatTreatment } from "@/features/self-billed-invoices/vat-treatment";
 import { describeStripeFailureOrRef, isStripeError } from "@/lib/action-errors";
 import { logger } from "@/lib/logger";
 import { asCents, type Cents, MAX_AMOUNT_CENTS, toMajor } from "@/lib/money";
-import { stripeIdempotencyKey } from "@/lib/stripe-idempotency";
 
 // See docs/domain/billing.md and docs/domain/self-billed-invoices.md
 
@@ -428,12 +430,6 @@ async function adoptExistingTransfer(
     "Linked a Stripe Transfer from an earlier attempt that was never recorded",
   );
   return await recordTransfer({ payout, transfer, amountCents: null });
-}
-
-function transferIdempotencyKey(payoutId: string, refusals: number) {
-  return stripeIdempotencyKey("payout", payoutId, {
-    step: refusals > 0 ? `retry-${refusals}` : undefined,
-  });
 }
 
 function isSourceAmountRefusal(error: {

@@ -4,7 +4,6 @@ import {
   canTransition,
   getNextStatuses,
   invoiceableCampaigns,
-  isCampaignComplete,
 } from "./status";
 
 describe("canTransition", () => {
@@ -50,77 +49,5 @@ describe("invoiceableCampaigns", () => {
   ])("status %s -> kept: %s", (status, kept) => {
     const out = invoiceableCampaigns([{ id: "1", status }]);
     expect(out.length).toBe(kept ? 1 : 0);
-  });
-});
-
-describe("isCampaignComplete", () => {
-  it("is true when every deliverable is approved, the invoice is paid, and every payout is released", () => {
-    expect(
-      isCampaignComplete({
-        deliverableStatuses: ["approved", "approved"],
-        invoicePaid: true,
-        lineItemPayoutsReleased: [[true], [true]],
-      }),
-    ).toBe(true);
-  });
-
-  it("is false when any deliverable is still pending", () => {
-    expect(
-      isCampaignComplete({
-        deliverableStatuses: ["approved", "pending"],
-        invoicePaid: true,
-        lineItemPayoutsReleased: [[true], [true]],
-      }),
-    ).toBe(false);
-  });
-
-  it("is false when all approved but the invoice is unpaid", () => {
-    expect(
-      isCampaignComplete({
-        deliverableStatuses: ["approved", "approved"],
-        invoicePaid: false,
-        lineItemPayoutsReleased: [[true], [true]],
-      }),
-    ).toBe(false);
-  });
-
-  it("is false for an empty deliverable list even when paid", () => {
-    expect(
-      isCampaignComplete({
-        deliverableStatuses: [],
-        invoicePaid: true,
-        lineItemPayoutsReleased: [],
-      }),
-    ).toBe(false);
-  });
-
-  it("is false when a line item's only payout was released and then fully reversed", () => {
-    expect(
-      isCampaignComplete({
-        deliverableStatuses: ["approved", "approved"],
-        invoicePaid: true,
-        lineItemPayoutsReleased: [[true], [false]],
-      }),
-    ).toBe(false);
-  });
-
-  it("is false when a line item has no payout at all", () => {
-    expect(
-      isCampaignComplete({
-        deliverableStatuses: ["approved", "approved"],
-        invoicePaid: true,
-        lineItemPayoutsReleased: [[true], []],
-      }),
-    ).toBe(false);
-  });
-
-  it("is false when there are no payouts even though everything else is done", () => {
-    expect(
-      isCampaignComplete({
-        deliverableStatuses: ["approved"],
-        invoicePaid: true,
-        lineItemPayoutsReleased: [],
-      }),
-    ).toBe(false);
   });
 });

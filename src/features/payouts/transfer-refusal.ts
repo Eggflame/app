@@ -1,3 +1,5 @@
+import { stripeIdempotencyKey } from "@/lib/stripe-idempotency";
+
 const REFUSAL_STATUSES = new Set([400, 402, 403, 404]);
 const REFUSAL_TYPES = new Set([
   "StripeInvalidRequestError",
@@ -22,4 +24,13 @@ export function isDeterministicRefusal(error: {
     error.code !== "idempotency_error" &&
     error.code !== "idempotency_key_in_use"
   );
+}
+
+export function transferIdempotencyKey(
+  payoutId: string,
+  refusals: number,
+): string {
+  return stripeIdempotencyKey("payout", payoutId, {
+    step: refusals > 0 ? `retry-${refusals}` : undefined,
+  });
 }
