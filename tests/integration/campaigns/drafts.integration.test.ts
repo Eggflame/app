@@ -11,6 +11,7 @@ import { prisma } from "../../helpers/db";
 import { seedBrand, seedCreatorWithVerifiedConnect } from "../../helpers/seed";
 import { fake } from "../stripe";
 import {
+  activate,
   activeCampaign,
   campaign,
   campaignRows,
@@ -341,6 +342,77 @@ describe("deleting a draft", () => {
       "This campaign has 1 payout and cannot be deleted.",
     );
     expect(await prisma.campaign.count()).toBe(1);
+  });
+
+  it("a delete that meets an activation in flight is refused and changes nothing in Stripe or the database", async () => {
+    const draft = await draftCampaign();
+    const held = fake.services.holdNext(STRIPE_ROUTES.finalizeInvoice);
+
+    const activating = activate(draft.campaignId);
+    await held.arrived;
+    const requestsBefore = fake.services.requests().length;
+    const deleted = await adminDeleteCampaignAction({
+      id: draft.campaignId,
+      brandId: draft.brand.brandId,
+    });
+    const requestsDuringDelete =
+      fake.services.requests().length - requestsBefore;
+    held.release();
+    const activated = await activating;
+
+    expect(deleted?.serverError).toBe(
+      "This campaign is being activated. Try again in a moment.",
+    );
+    expect(requestsDuringDelete).toBe(0);
+    expect(activated?.data?.status).toBe("active");
+    expect((await campaign(draft.campaignId)).status).toBe("active");
+    expect(await latestInvoice(draft.campaignId)).toMatchObject({
+      stripeInvoiceStatus: "open",
+    });
+    expect(
+      stripeInvoices(draft.customerId).map((invoice) => invoice.status),
+    ).toEqual(["open"]);
+  });
+
+  it("an activation that meets a delete in flight finalizes nothing", async () => {
+    const draft = await draftCampaign();
+    const held = fake.services.holdNext(STRIPE_ROUTES.deleteInvoice);
+
+    const deleting = adminDeleteCampaignAction({
+      id: draft.campaignId,
+      brandId: draft.brand.brandId,
+    });
+    await held.arrived;
+    const activated = await activate(draft.campaignId);
+    held.release();
+    const deleted = await deleting;
+
+    expect(activated?.serverError).toBe(
+      "This campaign is being saved. Try again in a moment.",
+    );
+    expect(fake.services.requests(STRIPE_ROUTES.finalizeInvoice)).toEqual([]);
+    expect(fake.services.requests(STRIPE_ROUTES.sendInvoice)).toEqual([]);
+    expect(deleted?.data?.id).toBe(draft.campaignId);
+    expect(await prisma.campaign.count()).toBe(0);
+    expect(await prisma.invoice.count()).toBe(0);
+    expect(
+      stripeInvoices(draft.customerId).filter(
+        (invoice) => invoice.status !== "draft",
+      ),
+    ).toEqual([]);
+  });
+
+  it("a delete that fails in Stripe releases its claim, so the next activation goes through", async () => {
+    const draft = await draftCampaign();
+    fake.services.failNext(STRIPE_ROUTES.deleteInvoice, { status: 500 });
+
+    const failed = await adminDeleteCampaignAction({
+      id: draft.campaignId,
+      brandId: draft.brand.brandId,
+    });
+
+    expect(failed?.serverError).toBeDefined();
+    expect((await activate(draft.campaignId))?.data?.status).toBe("active");
   });
 
   it("refuses a campaign of another brand", async () => {
