@@ -470,3 +470,34 @@ describe("settlement split", () => {
     );
   });
 });
+
+describe("toMajor replaces a hand-written cents / 100", () => {
+  const anyCents = fc.integer({
+    min: -Number(MAX_AMOUNT_CENTS),
+    max: Number(MAX_AMOUNT_CENTS),
+  });
+
+  it("returns the same number as cents / 100", () => {
+    fc.assert(
+      fc.property(anyCents, (value) => {
+        expect(Object.is(toMajor(asCents(value)), value / 100)).toBe(true);
+      }),
+      RUNS,
+    );
+  });
+
+  it("formats the line item amount cell the same way", () => {
+    const cell = { minimumFractionDigits: 2, maximumFractionDigits: 2 };
+    fc.assert(
+      fc.property(anyCents, (value) => {
+        expect(toMajor(asCents(value)).toLocaleString("en-US", cell)).toBe(
+          (value / 100).toLocaleString("en-US", cell),
+        );
+        expect(toMajor(asCents(value)).toLocaleString("nl-NL", cell)).toBe(
+          (value / 100).toLocaleString("nl-NL", cell),
+        );
+      }),
+      RUNS,
+    );
+  });
+});
