@@ -1005,7 +1005,15 @@ class SaveRacesActivation implements Command {
       const saveHeld = fake.services.holdNext(STRIPE_ROUTES.getInvoice);
       const saving = editLine(real, this.index, this.amount);
       try {
-        await saveHeld.arrived;
+        const reached = await Promise.race([
+          saveHeld.arrived.then(() => true),
+          saving.then(
+            () => false,
+            () => false,
+          ),
+        ]);
+        if (!reached)
+          throw new Error(`never reached ${STRIPE_ROUTES.getInvoice}`);
         const [activated] = await interleave(
           STRIPE_ROUTES.finalizeInvoice,
           () => activateAction(real),
