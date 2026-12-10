@@ -300,9 +300,8 @@ function invoiceFieldsChanged(
 /**
  * Keeps a draft campaign's Stripe draft invoice in sync with an incoming
  * edit before the DB write lands, so a Stripe failure never leaves a saved
- * change unbilled. A no-op for edits that change neither the brand nor any
- * invoice-affecting value (name, reference, line items, platform fee,
- * payment terms): a brief-only or internal-notes-only save never calls Stripe.
+ * change unbilled. Runs only under the save's claim, for edits that change
+ * the brand or an invoice-affecting value (see `draftInvoiceSyncNeeded`).
  *
  * A brand switch onto a brand missing a Stripe customer, or a brand that no
  * longer exists, is left for `updateCampaign`'s own lookup to report so the
@@ -366,11 +365,6 @@ function draftInvoiceSyncNeeded(
   );
 }
 
-/**
- * Claims the campaign's Stripe draft for this save, so an activation cannot
- * finalize the draft while the save writes it. Returns the claim, or null when
- * the campaign left draft and `updateCampaign` reports why.
- */
 async function claimDraftSave(campaignId: string): Promise<Date | null> {
   const claimedAt = new Date();
   if (await claimCampaignInvoiceWrite(campaignId, "draft", claimedAt)) {
