@@ -25,7 +25,6 @@ export {
   seedInvoice,
   serializeInvoice,
   settleInvoice,
-  voidCreditNote,
 } from "./invoices";
 export {
   type BalanceAmount,

@@ -63,7 +63,6 @@ export interface CreditNoteRecord {
   id: string;
   invoice: string;
   amount: number;
-  status: "issued" | "void";
 }
 
 export interface InvoiceRecord {
@@ -319,44 +318,28 @@ function serializePayment(
 function creditedAmount(store: StripeStore, invoice: InvoiceRecord): number {
   let sum = 0;
   for (const note of store.creditNotes.values()) {
-    if (note.invoice === invoice.id && note.status === "issued") {
+    if (note.invoice === invoice.id) {
       sum += note.amount;
     }
   }
   return sum;
 }
 
-/**
- * Issues a credit note on a paid invoice, which Stripe keeps paid and reports
- * through `post_payment_credit_notes_amount`. Null when the invoice is unknown
- * or not paid.
- */
 export function createCreditNote(
   store: StripeStore,
   invoiceId: string,
   amount: number,
-): string | null {
+): { id: string } | { error: string } {
   const invoice = store.invoices.get(invoiceId);
   if (invoice === undefined || invoice.status !== "paid") {
-    return null;
+    return { error: `Invoice ${invoiceId} is not paid.` };
+  }
+  if (creditedAmount(store, invoice) + amount > invoiceTotal(store, invoice)) {
+    return { error: "Credit notes cannot exceed the invoice total." };
   }
   const id = store.nextId("cn");
-  store.creditNotes.set(id, {
-    id,
-    invoice: invoice.id,
-    amount,
-    status: "issued",
-  });
-  return id;
-}
-
-export function voidCreditNote(store: StripeStore, id: string): boolean {
-  const note = store.creditNotes.get(id);
-  if (note === undefined) {
-    return false;
-  }
-  note.status = "void";
-  return true;
+  store.creditNotes.set(id, { id, invoice: invoice.id, amount });
+  return { id };
 }
 
 /** Stripe finalizes a one-off draft with `auto_advance` one hour after creation. */

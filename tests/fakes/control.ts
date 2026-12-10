@@ -22,7 +22,6 @@ import {
   setBalancePending,
   settleInvoice,
   type TransferSeed,
-  voidCreditNote,
 } from "./stripe";
 
 /**
@@ -109,25 +108,19 @@ export function controlOperations(fake: StripeFake, traffic: TrafficControl) {
     },
 
     refundCharge: (input: { id: string; amount: number }) => {
-      if (!refundCharge(fake.store, input.id, input.amount)) {
-        throw new ControlError(404, `No such charge: ${input.id}.`);
+      const error = refundCharge(fake.store, input.id, input.amount);
+      if (error !== null) {
+        throw new ControlError(400, error);
       }
       return OK;
     },
 
     createCreditNote: (input: { invoice: string; amount: number }) => {
-      const id = createCreditNote(fake.store, input.invoice, input.amount);
-      if (id === null) {
-        throw new ControlError(400, `Invoice ${input.invoice} is not paid.`);
+      const created = createCreditNote(fake.store, input.invoice, input.amount);
+      if ("error" in created) {
+        throw new ControlError(400, created.error);
       }
-      return { id };
-    },
-
-    voidCreditNote: (input: { id: string }) => {
-      if (!voidCreditNote(fake.store, input.id)) {
-        throw new ControlError(404, `No such credit note: ${input.id}.`);
-      }
-      return OK;
+      return created;
     },
 
     setAccountVerified: (input: { id: string; verified: boolean }) => {

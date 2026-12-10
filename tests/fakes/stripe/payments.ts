@@ -95,21 +95,20 @@ export function recordCharge(
   return { chargeId, balanceTransactionId };
 }
 
-/** Refunds part of a charge, capped at what is left. Stripe keeps its invoice paid. */
 export function refundCharge(
   store: StripeStore,
   id: string,
   amount: number,
-): boolean {
+): string | null {
   const charge = store.charges.get(id);
   if (charge === undefined) {
-    return false;
+    return `No such charge: ${id}.`;
   }
-  charge.amount_refunded = Math.min(
-    charge.amount,
-    charge.amount_refunded + amount,
-  );
-  return true;
+  if (charge.amount_refunded + amount > charge.amount) {
+    return "Refund exceeds the unrefunded amount of the charge.";
+  }
+  charge.amount_refunded += amount;
+  return null;
 }
 
 export function setBalance(

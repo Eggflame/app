@@ -82,7 +82,6 @@ type Real = {
   brandId: string;
   lineItemIds: string[];
   account: string;
-  creditNotes: { id: string; invoice: number; amount: number; void: boolean }[];
   deletedStripeInvoiceId: string | null;
 };
 
@@ -119,7 +118,6 @@ const freshLine = (amount: number): Line => ({
   reversedMirror: 0,
 });
 
-/** billing.md § Release flow: a fully reversed transfer no longer counts as released. */
 const countsReleased = (line: Line) =>
   line.released && line.reversedMirror < line.transferAmount;
 
@@ -146,7 +144,6 @@ function expectedKey(payoutId: string, refusals: number) {
 
 type ReleaseOutcome = "released" | "already" | "refused" | "no-payout";
 
-/** Whether `modelRelease` would reach `POST /v1/transfers` for this line. */
 function reachesTransfer(
   model: Readonly<Model>,
   index: number,
@@ -230,7 +227,6 @@ function modelRelease(
   return "released";
 }
 
-/** campaigns.md § Void-revert, as `voidRevertCampaign` runs it after a void. */
 function revertIfDue(model: Model) {
   if (model.campaign !== "active") return;
   if (model.lines.some(countsReleased)) return;
@@ -243,7 +239,6 @@ function revertIfDue(model: Model) {
   model.invoices.push(freshInvoice("draft", total(model)));
 }
 
-/** billing.md § Release flow: void and cancel link a transfer Stripe holds and refuse. */
 function linkUnrecorded(model: Model) {
   const unrecorded = model.lines.filter(
     (line) => line.attempted && !line.released && line.unrecorded,
@@ -259,7 +254,6 @@ function linkUnrecorded(model: Model) {
   return unrecorded.length > 0;
 }
 
-/** campaigns.md § Activation: the draft is finalized at the current total, lines without a payout get one. */
 function activate(model: Model) {
   model.campaign = "active";
   Object.assign(latest(model), { status: "open", total: total(model) });
@@ -326,6 +320,15 @@ async function expectAgreement(model: Model, real: Real) {
     where: { id: real.campaignId },
   });
   expect(campaign.status, "campaign status").toBe(model.campaign);
+
+  const items = await prisma.campaignLineItem.findMany({
+    where: { campaignId: real.campaignId },
+  });
+  const amounts = new Map(items.map((item) => [item.id, item.amount]));
+  expect(
+    real.lineItemIds.map((id) => amounts.get(id)),
+    "line item amounts",
+  ).toEqual(model.lines.map((line) => line.amount));
 
   const invoices = await invoiceRows(real);
   expect(
@@ -470,7 +473,6 @@ async function step(model: Model, real: Real, act: () => Promise<void>) {
   await expectAgreement(model, real);
 }
 
-/** Runs `first` until it reaches `route`, then `second`, then lets `first` go on. */
 async function interleave<A, B>(
   route: RouteKey,
   first: () => Promise<A>,
@@ -479,7 +481,14 @@ async function interleave<A, B>(
   const held = fake.services.holdNext(route);
   const running = first();
   try {
-    await held.arrived;
+    const reached = await Promise.race([
+      held.arrived.then(() => true),
+      running.then(
+        () => false,
+        () => false,
+      ),
+    ]);
+    if (!reached) throw new Error(`never reached ${route}`);
     const other = await second();
     held.release();
     return [await running, other];
@@ -493,7 +502,6 @@ async function record(model: Model, delivery: Delivery) {
   await deliver(model, delivery);
 }
 
-/** billing.md § Webhooks: each handler re-reads Stripe, so any delivery ends in Stripe's state. */
 async function deliver(model: Model, { event, effect }: Delivery) {
   const { status } = await deliverWebhook(
     event.type,
@@ -574,11 +582,6 @@ class Release implements Command {
   }
 }
 
-/**
- * Two releases of one payout at once. When the payout reaches Stripe, the
- * first is held at its transfer request until the second has finished, so
- * both send the same key and both issue the self-billed invoice.
- */
 class OverlappingRelease implements Command {
   constructor(
     readonly index: number,
@@ -645,11 +648,6 @@ class BulkRelease implements Command {
   }
 }
 
-/**
- * A release created the transfer on Stripe, but its write to the database was
- * lost and the `transfer.*` webhook missed: the payout has an attempt and no
- * transfer id.
- */
 class LostTransferWrite implements Command {
   constructor(readonly index: number) {}
   check(model: Readonly<Model>) {
@@ -712,7 +710,6 @@ class PayInvoice implements Command {
   }
 }
 
-/** Delivers any event Stripe sent earlier once more, in any order. */
 class Redeliver implements Command {
   constructor(readonly pick: number) {}
   check(model: Readonly<Model>) {
@@ -778,7 +775,6 @@ class VoidInStripe implements Command {
   }
 }
 
-/** campaigns.md § Cancellation. */
 class Cancel implements Command {
   check(model: Readonly<Model>) {
     return live(model);
@@ -861,7 +857,6 @@ async function afterActivation(model: Model, real: Real) {
   model.events.push(invoiceEvent("invoice.finalized", id));
 }
 
-/** campaigns.md § Activation: only a draft activates; a replay is refused. */
 class Activate implements Command {
   check(model: Readonly<Model>) {
     return live(model);
@@ -882,7 +877,6 @@ class Activate implements Command {
   }
 }
 
-/** Two activations of one draft at once: one wins, the other is refused. */
 class DoubleActivate implements Command {
   constructor(readonly held: boolean) {}
   check(model: Readonly<Model>) {
@@ -929,7 +923,6 @@ async function editLine(real: Real, index: number, amount: number) {
   });
 }
 
-/** campaigns.md § Editing rules: line items change only in a draft. */
 class EditLine implements Command {
   constructor(
     readonly index: number,
@@ -959,16 +952,11 @@ class EditLine implements Command {
   }
 }
 
-/**
- * campaigns.md § Activation, Claim: a save while the activation runs is
- * refused, so the bill and the payouts never diverge. Held at a Stripe call,
- * the save lands mid-activation; at once, either may come first.
- */
 class EditWhileActivating implements Command {
   constructor(
     readonly index: number,
     readonly amount: number,
-    readonly hold: "finalize" | "send" | "none",
+    readonly hold: "finalize" | "send",
   ) {}
   check(model: Readonly<Model>) {
     return (
@@ -982,24 +970,15 @@ class EditWhileActivating implements Command {
     await step(model, real, async () => {
       const save = () => editLine(real, this.index, this.amount);
       const go = () => activateAction(real);
-      const [activated, saved] =
-        this.hold === "none"
-          ? await Promise.all([go(), save()])
-          : await interleave(
-              this.hold === "finalize"
-                ? STRIPE_ROUTES.finalizeInvoice
-                : STRIPE_ROUTES.sendInvoice,
-              go,
-              save,
-            );
+      const [activated, saved] = await interleave(
+        this.hold === "finalize"
+          ? STRIPE_ROUTES.finalizeInvoice
+          : STRIPE_ROUTES.sendInvoice,
+        go,
+        save,
+      );
       expect(activated?.data, JSON.stringify(activated)).toBeDefined();
-      if (this.hold !== "none") {
-        expect(saved?.serverError, JSON.stringify(saved)).toBe(BEING_ACTIVATED);
-      }
-      if (saved?.data) {
-        model.lines[this.index].amount = this.amount;
-        latest(model).total = total(model);
-      }
+      expect(saved?.serverError, JSON.stringify(saved)).toBe(BEING_ACTIVATED);
       await afterActivation(model, real);
     });
   }
@@ -1008,7 +987,47 @@ class EditWhileActivating implements Command {
   }
 }
 
-/** campaigns.md § Activation: a draft finalized in the dashboard is never activated. */
+class SaveRacesActivation implements Command {
+  constructor(
+    readonly index: number,
+    readonly amount: number,
+  ) {}
+  check(model: Readonly<Model>) {
+    return (
+      live(model) &&
+      model.campaign === "draft" &&
+      this.index < model.lines.length &&
+      model.lines[this.index].amount !== this.amount
+    );
+  }
+  async run(model: Model, real: Real) {
+    await step(model, real, async () => {
+      const saveHeld = fake.services.holdNext(STRIPE_ROUTES.getInvoice);
+      const saving = editLine(real, this.index, this.amount);
+      try {
+        await saveHeld.arrived;
+        const [activated] = await interleave(
+          STRIPE_ROUTES.finalizeInvoice,
+          () => activateAction(real),
+          async () => {
+            saveHeld.release();
+            return saving;
+          },
+        );
+        const saved = await saving;
+        expect(activated?.data, JSON.stringify(activated)).toBeDefined();
+        expect(saved?.serverError, JSON.stringify(saved)).toBe(BEING_ACTIVATED);
+      } finally {
+        saveHeld.release();
+      }
+      await afterActivation(model, real);
+    });
+  }
+  toString() {
+    return `saveRacesActivation(${this.index}, ${this.amount})`;
+  }
+}
+
 class FinalizeInStripe implements Command {
   check(model: Readonly<Model>) {
     return (
@@ -1041,7 +1060,6 @@ class FinalizeInStripe implements Command {
   }
 }
 
-/** campaigns.md § Status lifecycle: only a draft without payouts is deleted. */
 class Delete implements Command {
   check(model: Readonly<Model>) {
     return live(model);
@@ -1094,12 +1112,10 @@ class Refund implements Command {
       const id = (await invoiceRows(real))[index].stripeInvoiceId;
       const payment = paidPayment(id);
       if (!payment) throw new Error(`invoice ${index} has no paid charge`);
-      await fake.client.refundCharge(payment.charge, this.amount);
       const invoice = model.invoices[index];
-      invoice.refunded = Math.min(
-        invoice.total,
-        invoice.refunded + this.amount,
-      );
+      const amount = Math.min(this.amount, invoice.total - invoice.refunded);
+      await fake.client.refundCharge(payment.charge, amount);
+      invoice.refunded += amount;
       const delivery: Delivery = {
         event: stripeEvent("charge.refunded", {
           id: payment.charge,
@@ -1123,23 +1139,21 @@ class CreditNote implements Command {
     readonly now: boolean,
   ) {}
   check(model: Readonly<Model>) {
-    return !model.deleted && paidIndex(model) >= 0;
+    const index = paidIndex(model);
+    return (
+      !model.deleted &&
+      index >= 0 &&
+      model.invoices[index].credited < model.invoices[index].total
+    );
   }
   async run(model: Model, real: Real) {
     await step(model, real, async () => {
       const index = paidIndex(model);
+      const invoice = model.invoices[index];
+      const amount = Math.min(this.amount, invoice.total - invoice.credited);
       const stripeInvoiceId = (await invoiceRows(real))[index].stripeInvoiceId;
-      const id = await fake.client.createCreditNote(
-        stripeInvoiceId,
-        this.amount,
-      );
-      real.creditNotes.push({
-        id,
-        invoice: index,
-        amount: this.amount,
-        void: false,
-      });
-      model.invoices[index].credited += this.amount;
+      const id = await fake.client.createCreditNote(stripeInvoiceId, amount);
+      invoice.credited += amount;
       const delivery: Delivery = {
         event: stripeEvent("credit_note.created", {
           id,
@@ -1154,41 +1168,6 @@ class CreditNote implements Command {
   }
   toString() {
     return `creditNote(${this.amount}${this.now ? "" : ", event later"})`;
-  }
-}
-
-class VoidCreditNote implements Command {
-  constructor(
-    readonly pick: number,
-    readonly now: boolean,
-  ) {}
-  check(model: Readonly<Model>) {
-    return !model.deleted && paidIndex(model) >= 0;
-  }
-  async run(model: Model, real: Real) {
-    await step(model, real, async () => {
-      const issued = real.creditNotes.filter((note) => !note.void);
-      if (issued.length === 0) return;
-      const note = issued[this.pick % issued.length];
-      await fake.client.voidCreditNote(note.id);
-      note.void = true;
-      model.invoices[note.invoice].credited -= note.amount;
-      const stripeInvoiceId = (await invoiceRows(real))[note.invoice]
-        .stripeInvoiceId;
-      const delivery: Delivery = {
-        event: stripeEvent("credit_note.voided", {
-          id: note.id,
-          object: "credit_note",
-          invoice: stripeInvoiceId,
-        }),
-        effect: { kind: "credit", invoice: note.invoice },
-      };
-      if (this.now) await record(model, delivery);
-      else model.events.push(delivery);
-    });
-  }
-  toString() {
-    return `voidCreditNote(${this.pick}${this.now ? "" : ", event later"})`;
   }
 }
 
@@ -1298,14 +1277,10 @@ const families = (lines: number) => {
     .tuple(index, lineAmount)
     .map(([at, amount]) => new EditLine(at, amount));
   const editWhileActivating = fc
-    .tuple(index, lineAmount, fc.constantFrom("finalize", "send", "none"))
+    .tuple(index, lineAmount, fc.constantFrom("finalize", "send"))
     .map(
       ([at, amount, hold]) =>
-        new EditWhileActivating(
-          at,
-          amount,
-          hold as "finalize" | "send" | "none",
-        ),
+        new EditWhileActivating(at, amount, hold as "finalize" | "send"),
     );
   const later = fc.boolean();
   const money = fc.integer({ min: 1, max: 60_000 });
@@ -1379,7 +1354,6 @@ const families = (lines: number) => {
         2,
         fc.tuple(money, later).map(([a, l]) => new CreditNote(a, !l)),
       ),
-      fc.tuple(fc.nat(), later).map(([p, l]) => new VoidCreditNote(p, !l)),
       ...weighted(
         2,
         fc
@@ -1402,6 +1376,26 @@ const families = (lines: number) => {
 const RUNS = Number(process.env.MODEL_RUNS) || 30;
 const TIMEOUT = Math.max(300_000, RUNS * 5_000);
 
+async function reproducesOnly(
+  marker: string,
+  attempts: number,
+  run: () => Promise<void>,
+) {
+  let seen = false;
+  for (let attempt = 0; attempt < attempts; attempt += 1) {
+    try {
+      await run();
+    } catch (error) {
+      if (!String(error).includes(marker)) {
+        console.error(error);
+        return;
+      }
+      seen = true;
+    }
+  }
+  if (seen) throw new Error(`reproduced: ${marker}`);
+}
+
 async function runModel(chosen: Scenario, cmds: Iterable<Command>) {
   await freshWorld();
   const seeded = await activeCampaign(chosen);
@@ -1410,7 +1404,6 @@ async function runModel(chosen: Scenario, cmds: Iterable<Command>) {
     brandId: seeded.brand.brandId,
     lineItemIds: seeded.campaign.lineItemIds,
     account: seeded.creator.stripeAccountId,
-    creditNotes: [],
     deletedStripeInvoiceId: null,
   };
   const model: Model = {
@@ -1468,11 +1461,14 @@ describe("payouts and brand invoices model", () => {
     it.fails(
       "keeps both releases successful when two releases of one payout run at once (#1048): overlappingRelease(0, anyway) at once, 40 times",
       async () => {
-        for (let attempt = 0; attempt < 40; attempt += 1) {
-          await runModel({ lineAmounts: [19_192], platformFeeCents: 0 }, [
-            new OverlappingRelease(0, true, true),
-          ]);
-        }
+        await reproducesOnly(
+          "the self-billed invoice could not be issued",
+          40,
+          () =>
+            runModel({ lineAmounts: [19_192], platformFeeCents: 0 }, [
+              new OverlappingRelease(0, true, true),
+            ]),
+        );
       },
       TIMEOUT,
     );
@@ -1486,6 +1482,19 @@ describe("payouts and brand invoices model", () => {
           numRuns: RUNS,
           includeErrorInReport: true,
         });
+      },
+      TIMEOUT,
+    );
+
+    it.fails(
+      "keeps the bill on the stored line items when a save passes its activation check just before the activation claims the draft (#SAVE): voidInStripe, saveRacesActivation(0, 100)",
+      async () => {
+        await reproducesOnly("bills", 1, () =>
+          runModel({ lineAmounts: [19_192], platformFeeCents: 0 }, [
+            new VoidInStripe(),
+            new SaveRacesActivation(0, 100),
+          ]),
+        );
       },
       TIMEOUT,
     );

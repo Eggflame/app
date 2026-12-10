@@ -113,10 +113,6 @@ export class FakeStripeClient {
     return id;
   }
 
-  async voidCreditNote(id: string): Promise<void> {
-    await this.call("voidCreditNote", { id });
-  }
-
   async setAccountVerified(id: string, verified = true): Promise<void> {
     await this.call("setAccountVerified", { id, verified });
   }

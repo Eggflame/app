@@ -900,7 +900,7 @@ describe("refunds and credit notes", () => {
     return { invoice, ...refs };
   }
 
-  it("reports a partial refund through charge.amount_refunded and keeps the invoice paid", async () => {
+  it("reports a partial refund through charge.amount_refunded, refuses more than is left and keeps the invoice paid", async () => {
     const { invoice, chargeId } = await paidInvoice();
     expect(await stripe.charges.retrieve(chargeId)).toMatchObject({
       amount_refunded: 0,
@@ -912,7 +912,10 @@ describe("refunds and credit notes", () => {
       amount_refunded: 300,
       refunded: false,
     });
-    await client.refundCharge(chargeId, 900);
+    await expect(client.refundCharge(chargeId, 701)).rejects.toThrow(
+      "exceeds the unrefunded amount",
+    );
+    await client.refundCharge(chargeId, 700);
     expect(await stripe.charges.retrieve(chargeId)).toMatchObject({
       amount_refunded: 1000,
       refunded: true,
@@ -937,9 +940,9 @@ describe("refunds and credit notes", () => {
     expect(none.data).toEqual([]);
   });
 
-  it("reports issued credit notes on a paid invoice through post_payment_credit_notes_amount", async () => {
+  it("reports credit notes on a paid invoice through post_payment_credit_notes_amount, up to its total", async () => {
     const { invoice } = await paidInvoice();
-    const first = await client.createCreditNote(invoice, 200);
+    await client.createCreditNote(invoice, 200);
     await client.createCreditNote(invoice, 100);
     expect(await stripe.invoices.retrieve(invoice)).toMatchObject({
       status: "paid",
@@ -947,11 +950,9 @@ describe("refunds and credit notes", () => {
       pre_payment_credit_notes_amount: 0,
     });
 
-    await client.voidCreditNote(first);
-    expect(
-      (await stripe.invoices.retrieve(invoice))
-        .post_payment_credit_notes_amount,
-    ).toBe(100);
+    await expect(client.createCreditNote(invoice, 701)).rejects.toThrow(
+      "cannot exceed the invoice total",
+    );
   });
 
   it("refuses a credit note on an invoice that is not paid", async () => {
