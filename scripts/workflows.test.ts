@@ -270,13 +270,13 @@ describe("workflows", () => {
       expect(e2e.needs).toContain("e2e-plan");
       expect(e2e.strategy.matrix.shard).toBe(
         expression(
-          "fromJSON(needs.e2e-plan.outputs.shards || '[1, 2, 3, 4, 5, 6, 7]')",
+          "fromJSON(needs.e2e-plan.outputs.shards || '[1, 2, 3, 4, 5]')",
         ),
       );
       const max = (jobs["e2e-plan"].steps ?? []).find((step) => step.env?.MAX)
         ?.env?.MAX;
       expect(Array.from({ length: Number(max) }, (_, i) => i + 1)).toEqual([
-        1, 2, 3, 4, 5, 6, 7,
+        1, 2, 3, 4, 5,
       ]);
       expect(shardSteps("e2e")[0].with?.total).toBe(
         expression("strategy.job-total"),

@@ -54,6 +54,17 @@ a quarter of the CPU. The 15% spread between shards stays out of reach:
 GitHub gives each job one of several CPU models, and the same 53 tests took
 51 s on one and 70 s on another (#817).
 
+## 2026-12-10: Pull request runs use at most 5 e2e shards
+
+A pull request's `e2e` job starts at most 5 shards, not 7. With many agent
+pull requests at once, the 7-shard runs filled GitHub Free's 20 concurrent
+jobs: over one day, a job waited a median 3 s for a runner but 62 s at the
+95th percentile, and in the busiest hour 192 of 559 jobs were pull request
+e2e shards (#946). A full pull request run now takes longer, but each one
+holds 2 fewer runners, so more pull requests and merge queue entries run at
+once. A narrowed run, which most pull requests get, starts fewer shards
+anyway.
+
 ## 2026-12-09: The merge queue runs no end-to-end tests
 
 The merge queue no longer runs the Playwright suite. Every merge that
