@@ -15,8 +15,15 @@ export function getFacetedFilterLabel(
   if (selectedValues.size > 2) {
     return { kind: "count", count: selectedValues.size };
   }
+  const known = new Set(options.map((option) => option.value));
+  const unknown = [...selectedValues]
+    .filter((value) => !known.has(value))
+    .map((value): Option => ({ value, label: value }));
   return {
     kind: "options",
-    options: options.filter((option) => selectedValues.has(option.value)),
+    options: [
+      ...options.filter((option) => selectedValues.has(option.value)),
+      ...unknown,
+    ],
   };
 }
