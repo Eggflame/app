@@ -22,7 +22,11 @@ const retry = (payoutId: string) =>
 function issuanceRequests() {
   return fake.services
     .requests()
-    .filter((request) => request.path.startsWith("/v1/invoice"));
+    .filter(
+      (request) =>
+        request.stripeAccount !== null &&
+        request.path.startsWith("/v1/invoice"),
+    );
 }
 
 const heldAt = (route: RouteKey) => fake.services.holdNext(route);
