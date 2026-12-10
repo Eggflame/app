@@ -1,7 +1,10 @@
 "use server";
 
 import { getPayoutSelfBillingState } from "@/features/payouts/db";
-import { issueForPayout } from "@/features/self-billed-invoices/issue-for-payout";
+import {
+  issueForPayout,
+  SelfBillingInFlightError,
+} from "@/features/self-billed-invoices/issue-for-payout";
 import { retrySelfBilledInvoiceSchema } from "@/features/self-billed-invoices/schemas";
 import { logger } from "@/lib/logger";
 import { ActionError, adminActionClient } from "@/lib/safe-action";
@@ -43,6 +46,11 @@ export const adminRetrySelfBilledInvoiceAction = adminActionClient
       );
       return { payoutId, status: "issued" as const };
     } catch (error) {
+      if (error instanceof SelfBillingInFlightError) {
+        throw new ActionError(
+          "The self-billed invoice is already being issued. Try again in a moment.",
+        );
+      }
       logger.error(
         { error, payoutId },
         "Retry: self-billed invoice issuance failed again",

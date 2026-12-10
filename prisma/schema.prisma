@@ -518,6 +518,8 @@ model Payout {
 
   selfBillingStatus SelfBillingStatus  @default(pending)
   selfBilledInvoice SelfBilledInvoice?
+  // Claim held while one call issues the self-billed invoice; null or missing means none. See docs/domain/self-billed-invoices.md.
+  selfBillingStartedAt DateTime?
 
   transferRefusals Int?
 

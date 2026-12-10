@@ -1395,26 +1395,6 @@ const families = (lines: number) => {
 const RUNS = Number(process.env.MODEL_RUNS) || 30;
 const TIMEOUT = Math.max(300_000, RUNS * 5_000);
 
-async function reproducesOnly(
-  marker: string,
-  attempts: number,
-  run: () => Promise<void>,
-) {
-  let seen = false;
-  for (let attempt = 0; attempt < attempts; attempt += 1) {
-    try {
-      await run();
-    } catch (error) {
-      if (!String(error).includes(marker)) {
-        console.error(error);
-        return;
-      }
-      seen = true;
-    }
-  }
-  if (seen) throw new Error(`reproduced: ${marker}`);
-}
-
 async function runModel(chosen: Scenario, cmds: Iterable<Command>) {
   await freshWorld();
   const seeded = await activeCampaign(chosen);
@@ -1477,17 +1457,14 @@ describe("payouts and brand invoices model", () => {
       TIMEOUT,
     );
 
-    it.fails(
+    it(
       "keeps both releases successful when two releases of one payout run at once (#1048): overlappingRelease(0, anyway) at once, 40 times",
       async () => {
-        await reproducesOnly(
-          "the self-billed invoice could not be issued",
-          40,
-          () =>
-            runModel({ lineAmounts: [19_192], platformFeeCents: 0 }, [
-              new OverlappingRelease(0, true, true),
-            ]),
-        );
+        for (let attempt = 0; attempt < 40; attempt += 1) {
+          await runModel({ lineAmounts: [19_192], platformFeeCents: 0 }, [
+            new OverlappingRelease(0, true, true),
+          ]);
+        }
       },
       TIMEOUT,
     );

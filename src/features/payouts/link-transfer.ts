@@ -19,6 +19,7 @@ import {
 import {
   draftForPayout,
   issueForPayout,
+  SelfBillingInFlightError,
 } from "@/features/self-billed-invoices/issue-for-payout";
 import { isStripeError } from "@/lib/action-errors";
 import { logger } from "@/lib/logger";
@@ -30,7 +31,8 @@ export type LinkTransferResult =
       payoutId: string;
       campaignId: string;
       transferId: string;
-      stripeInvoiceId: string;
+      /** Null when another call holds the self-billing claim and issues it. */
+      stripeInvoiceId: string | null;
     }
   | {
       kind: "issuance_failed";
@@ -187,6 +189,19 @@ export async function linkPayoutTransfer({
       stripeInvoiceId: issued.stripeInvoiceId,
     };
   } catch (error) {
+    if (error instanceof SelfBillingInFlightError) {
+      logger.info(
+        { payoutId, transferId },
+        "Self-billed invoice already being issued by an overlapping call",
+      );
+      return {
+        kind: "linked",
+        payoutId,
+        campaignId,
+        transferId,
+        stripeInvoiceId: null,
+      };
+    }
     logger.error(
       { error, payoutId, transferId },
       "Self-billed invoice issuance failed after linking a transfer",

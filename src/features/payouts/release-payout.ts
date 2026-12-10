@@ -36,7 +36,10 @@ import {
   transferIdempotencyKey,
 } from "@/features/payouts/transfer-refusal";
 import { SelfBilledInvoiceExistsError } from "@/features/self-billed-invoices/db";
-import { issueForPayout } from "@/features/self-billed-invoices/issue-for-payout";
+import {
+  issueForPayout,
+  SelfBillingInFlightError,
+} from "@/features/self-billed-invoices/issue-for-payout";
 import { deriveVatTreatment } from "@/features/self-billed-invoices/vat-treatment";
 import { describeStripeFailureOrRef, isStripeError } from "@/lib/action-errors";
 import { logger } from "@/lib/logger";
@@ -575,7 +578,10 @@ async function issueInvoice(
     await issueForPayout({ payoutId: payout.id });
     return { kind: "continue" };
   } catch (error) {
-    if (error instanceof SelfBilledInvoiceExistsError) {
+    if (
+      error instanceof SelfBilledInvoiceExistsError ||
+      error instanceof SelfBillingInFlightError
+    ) {
       logger.info(
         { payoutId: payout.id, transferId },
         "Self-billed invoice already started by an overlapping release",

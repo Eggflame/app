@@ -819,3 +819,36 @@ export function toEnrichedPayouts(
 ): EnrichedPayout[] {
   return payouts.map(toEnrichedPayout);
 }
+
+export const SELF_BILLING_CLAIM_TTL_MS = 10 * 60 * 1000;
+
+/** Atomically claims a payout's self-billed invoice issuance; true when taken. A claim older than the TTL counts as abandoned. */
+export async function claimPayoutSelfBilling(
+  payoutId: string,
+  claimedAt: Date,
+): Promise<boolean> {
+  const staleBefore = new Date(claimedAt.getTime() - SELF_BILLING_CLAIM_TTL_MS);
+  const { count } = await db.payout.updateMany({
+    where: {
+      id: payoutId,
+      OR: [
+        { selfBillingStartedAt: null },
+        { selfBillingStartedAt: { isSet: false } },
+        { selfBillingStartedAt: { lt: staleBefore } },
+      ],
+    },
+    data: { selfBillingStartedAt: claimedAt },
+  });
+  return count > 0;
+}
+
+/** Releases only the caller's own self-billing claim. */
+export async function releasePayoutSelfBilling(
+  payoutId: string,
+  claimedAt: Date,
+) {
+  await db.payout.updateMany({
+    where: { id: payoutId, selfBillingStartedAt: claimedAt },
+    data: { selfBillingStartedAt: null },
+  });
+}
