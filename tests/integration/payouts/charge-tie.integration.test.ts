@@ -1,9 +1,11 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
+import { adminReleaseSinglePayoutAction } from "@/features/payouts/actions/admin-release-single-payout";
 import { tieToChargeIfItFits } from "@/features/payouts/release-payout";
 import { asCents } from "@/lib/money";
 import { prisma } from "../../helpers/db";
 import { seedBrand, seedCampaign, seedCreator } from "../../helpers/seed";
+import { activeCampaign, payBrandInvoice, transferRequests } from "./scenario";
 
 const CHARGE = "ch_tie";
 
@@ -80,4 +82,28 @@ describe("invariant: transfers tied to one charge never add up to more than the 
       { numRuns: 40 },
     );
   }, 120_000);
+
+  it("releases the payout that no longer fits in the charge without source_transaction", async () => {
+    const { payoutIds, stripeInvoiceId } = await activeCampaign({
+      lineAmounts: [50_000, 50_000],
+      creator: { taxCountry: "NL", taxIdTypes: ["nl_kvk", "nl_vat"] },
+    });
+    const { chargeId } = await payBrandInvoice(stripeInvoiceId);
+
+    for (const payoutId of payoutIds) {
+      expect(await adminReleaseSinglePayoutAction({ payoutId })).toEqual({
+        data: expect.objectContaining({ payoutId }),
+      });
+    }
+
+    expect(
+      transferRequests().map(({ input }) => [
+        input.amount,
+        input.source_transaction,
+      ]),
+    ).toEqual([
+      ["60500", chargeId],
+      ["60500", undefined],
+    ]);
+  });
 });
