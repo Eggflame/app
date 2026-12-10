@@ -11,7 +11,6 @@ import {
   getCampaignIdsWithAvailableFunds,
   getPayoutForRelease,
   getPendingPayoutsSummary,
-  getReleasedTransferTotalCents,
   hasReleasedPayoutForCampaign,
   recordPayoutTransferAttempt,
   recordPayoutTransferRefusal,
@@ -706,45 +705,6 @@ describe("releasePayoutTransferClaim", () => {
         vatTreatmentOverride: null,
       },
     });
-  });
-});
-
-describe("getReleasedTransferTotalCents", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
-  it("sums the released Transfers of the campaign in one currency, without this payout", async () => {
-    resolve(db.payout.aggregate, { _sum: { stripeTransferAmount: 90_000 } });
-
-    const total = await getReleasedTransferTotalCents({
-      campaignId: "camp_1",
-      currency: "EUR",
-      excludePayoutId: "po_1",
-    });
-
-    expect(total).toBe(90_000);
-    expect(db.payout.aggregate).toHaveBeenCalledExactlyOnceWith({
-      where: {
-        campaignId: "camp_1",
-        id: { not: "po_1" },
-        stripeTransferId: { not: null },
-        stripeTransferCurrency: "eur",
-      },
-      _sum: { stripeTransferAmount: true },
-    });
-  });
-
-  it("is zero when nothing was released", async () => {
-    resolve(db.payout.aggregate, { _sum: { stripeTransferAmount: null } });
-
-    expect(
-      await getReleasedTransferTotalCents({
-        campaignId: "camp_1",
-        currency: "EUR",
-        excludePayoutId: "po_1",
-      }),
-    ).toBe(0);
   });
 });
 

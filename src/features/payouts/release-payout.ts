@@ -362,7 +362,7 @@ async function prepareTransfer(
  * more than the charge. A payout that would cross that line is paid from the
  * platform balance instead. See docs/domain/billing.md § Release flow.
  */
-async function tieToChargeIfItFits({
+export async function tieToChargeIfItFits({
   payoutId,
   campaignId,
   amountCents,

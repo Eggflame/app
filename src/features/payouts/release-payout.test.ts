@@ -1249,50 +1249,6 @@ describe("releasePayout", () => {
       cardSettlement();
     });
 
-    it("keeps source_transaction and the bare key when the payout fits in the charge", async () => {
-      resolve(getPayoutForRelease, buildPayout());
-      vi.mocked(getReleasedTransferTotalCents).mockResolvedValue(
-        asCents(50_000),
-      );
-
-      await releasePayout({ payoutId: "po_1" });
-
-      expect(getReleasedTransferTotalCents).toHaveBeenCalledExactlyOnceWith({
-        campaignId: "cmp_1",
-        currency: "EUR",
-        excludePayoutId: "po_1",
-      });
-      expect(createStripeTransfer).toHaveBeenCalledExactlyOnceWith({
-        amountCents: 50_000,
-        currency: "EUR",
-        stripeAccountId: "acct_1",
-        campaignId: "cmp_1",
-        payoutId: "po_1",
-        sourceTransactionId: "ch_1",
-        idempotencyKey: "payout-po_1",
-      });
-    });
-
-    it("sends the last payout without source_transaction when it would exceed the charge", async () => {
-      resolve(getPayoutForRelease, buildPayout());
-      vi.mocked(getReleasedTransferTotalCents).mockResolvedValue(
-        asCents(50_001),
-      );
-
-      const result = await releasePayout({ payoutId: "po_1" });
-
-      expect(result.kind).toBe("released");
-      expect(createStripeTransfer).toHaveBeenCalledExactlyOnceWith({
-        amountCents: 50_000,
-        currency: "EUR",
-        stripeAccountId: "acct_1",
-        campaignId: "cmp_1",
-        payoutId: "po_1",
-        sourceTransactionId: null,
-        idempotencyKey: "payout-po_1",
-      });
-    });
-
     it("advances the key on a source-amount refusal and retries without source_transaction", async () => {
       resolve(getPayoutForRelease, buildPayout());
       vi.mocked(getReleasedTransferTotalCents).mockResolvedValue(

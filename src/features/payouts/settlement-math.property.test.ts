@@ -53,3 +53,35 @@ describe("converted-currency settlement split", () => {
     );
   });
 });
+
+describe("unmatched-currency split", () => {
+  it("gives each line its exact share of the received amount rounded down, so the parts never add up to more", () => {
+    fc.assert(
+      fc.property(
+        lineAmounts,
+        feeCents,
+        fc.integer({ min: 0, max: 1_000_000_000 }),
+        (lines, fee, received) => {
+          const total = lines.reduce((sum, n) => sum + n, 0) + fee;
+          const parts = lines.map((line) =>
+            proportionalSplit({
+              receivedCents: asCents(received),
+              brandInvoiceTotalCents: asCents(total),
+              lineItemBrandAmountCents: asCents(line),
+            }),
+          );
+
+          parts.forEach((part, i) => {
+            const exact = BigInt(received) * BigInt(lines[i]);
+            expect(BigInt(part) * BigInt(total)).toBeLessThanOrEqual(exact);
+            expect(BigInt(part + 1) * BigInt(total)).toBeGreaterThan(exact);
+          });
+          expect(parts.reduce((sum, n) => sum + n, 0)).toBeLessThanOrEqual(
+            received,
+          );
+        },
+      ),
+      { numRuns: 300 },
+    );
+  });
+});
