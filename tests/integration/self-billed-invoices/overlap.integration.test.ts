@@ -118,14 +118,19 @@ describe("two releases of one payout at once (#1048)", () => {
     await releasesThatMeetAtIssuance(scenario.payoutId);
 
     const [invoice] = selfBilledInvoices(scenario.payoutId);
-    expect(invoice.status).toBe("paid");
-    expect(await payout(scenario.payoutId)).toMatchObject({
+    const state = await payout(scenario.payoutId);
+    expect({
+      stripeStatus: invoice.status,
+      selfBillingStatus: state.selfBillingStatus,
+      selfBillingStartedAt: state.selfBillingStartedAt,
+      stripeInvoiceId: state.selfBilledInvoice?.stripeInvoiceId,
+      stripeInvoiceStatus: state.selfBilledInvoice?.stripeInvoiceStatus,
+    }).toEqual({
+      stripeStatus: "paid",
       selfBillingStatus: "issued",
       selfBillingStartedAt: null,
-      selfBilledInvoice: expect.objectContaining({
-        stripeInvoiceId: invoice.id,
-        stripeInvoiceStatus: "paid",
-      }),
+      stripeInvoiceId: invoice.id,
+      stripeInvoiceStatus: "paid",
     });
   });
 
