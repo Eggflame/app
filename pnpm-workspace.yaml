@@ -13,6 +13,16 @@ overrides:
   '@prisma/config>effect': ^3.22.1
   '@prisma/config>deepmerge-ts': ^8.0.2
   'better-auth>mysql2': ^3.23.1
+  # Dev and build tools only. Remove each once its parent moves past it.
+  '@babel/preset-env>@babel/plugin-transform-modules-systemjs': ^7.29.4
+  '@stryker-mutator/core>minimatch': ^11.0.10
+  '@svgr/plugin-svgo>svgo': ^3.3.5
+  '@ts-morph/common>minimatch': ^11.0.10
+  'cosmiconfig>js-yaml': ^4.3.2
+  'css-select>css-what': ^8.1.0
+  'mongodb-memory-server-core>mongodb': ^7.9.1
+  'svgo>css-what': ^8.1.0
+  'typed-rest-client>qs': ^6.16.1
 
 permissions:
   '@prisma/client':
