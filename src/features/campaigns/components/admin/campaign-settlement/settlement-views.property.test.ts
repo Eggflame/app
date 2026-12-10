@@ -235,15 +235,13 @@ describe("invariant: Next up in the campaign list always matches the campaign pa
   it("shows the list step of the page's Next up for every campaign", () => {
     fc.assert(
       fc.property(campaign, (chosen) => {
-        const next = page(chosen);
-        fc.pre(!(chosen.archived && next.kind === "payouts-blocked"));
-        expect(list(chosen)).toEqual(listStepFor(next));
+        expect(list(chosen)).toEqual(listStepFor(page(chosen)));
       }),
       { numRuns: 300 },
     );
   });
 
-  it.fails("shows the blocked step on an archived campaign whose page shows payouts blocked: active, archived, paid invoice with a 1 cent credit note, one approved unreleased payout", () => {
+  it("shows the blocked step on an archived campaign whose page shows payouts blocked: active, archived, paid invoice with a 1 cent credit note, one approved unreleased payout", () => {
     fc.assert(
       fc.property(
         campaign.filter((chosen) => chosen.archived),
