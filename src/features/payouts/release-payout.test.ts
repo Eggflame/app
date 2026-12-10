@@ -4,6 +4,7 @@ import { asCents } from "@/lib/money";
 
 vi.mock("@/features/self-billed-invoices/issue-for-payout", () => ({
   issueForPayout: vi.fn(),
+  SelfBillingInFlightError: class extends Error {},
 }));
 
 vi.mock("@/features/creators/stripe-account", () => ({
