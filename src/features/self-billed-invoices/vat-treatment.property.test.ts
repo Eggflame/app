@@ -11,17 +11,20 @@ const countryCode = fc.constantFrom(
   "NO",
   "TR",
 );
-const taxIdTypes = fc.array(
-  fc.constantFrom(
-    "nl_vat",
-    "de_vat",
-    "eu_vat",
-    "nl_kvk",
-    "nl_bsn",
-    "gb_vat",
-    "us_ein",
+const taxIdTypes = fc.option(
+  fc.array(
+    fc.constantFrom(
+      "nl_vat",
+      "de_vat",
+      "eu_vat",
+      "nl_kvk",
+      "nl_bsn",
+      "gb_vat",
+      "us_ein",
+    ),
+    { maxLength: 3 },
   ),
-  { maxLength: 3 },
+  { nil: undefined },
 );
 const spacing = fc.stringMatching(/^[ \t\n]{0,3}$/);
 
@@ -55,12 +58,14 @@ describe("deriveVatTreatment", () => {
     fc.assert(
       fc.property(
         taxIdTypes,
-        fc.option(respelled, { nil: null }),
+        fc.option(respelled, { nil: undefined }),
         (types, country) => {
-          const registered = types.some((type) => type.endsWith("_vat"));
+          const registered = (types ?? []).some((type) =>
+            type.endsWith("_vat"),
+          );
           const treatment = deriveVatTreatment({
             taxIdTypes: types,
-            taxCountry: country?.spelled ?? null,
+            taxCountry: country?.spelled,
           });
 
           expect(treatment).not.toBe("nl_vat_inclusive");

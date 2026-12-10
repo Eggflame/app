@@ -42,8 +42,15 @@ describe("invariant: transfers tied to one charge never add up to more than the 
         fc.integer({ min: 1, max: 200_000 }),
         async (planned, charge) => {
           const { campaignId, payoutIds } = await campaignWithPayouts(
-            planned.length,
+            planned.length + 1,
           );
+          await prisma.payout.update({
+            where: { id: payoutIds[planned.length] },
+            data: {
+              stripeTransferAmount: 200_000,
+              stripeTransferCurrency: "eur",
+            },
+          });
           const released = new Map<string, number>();
           let tied = 0;
 
@@ -83,27 +90,41 @@ describe("invariant: transfers tied to one charge never add up to more than the 
     );
   }, 120_000);
 
-  it("releases the payout that no longer fits in the charge without source_transaction", async () => {
-    const { payoutIds, stripeInvoiceId } = await activeCampaign({
-      lineAmounts: [50_000, 50_000],
-      creator: { taxCountry: "NL", taxIdTypes: ["nl_kvk", "nl_vat"] },
-    });
-    const { chargeId } = await payBrandInvoice(stripeInvoiceId);
-
-    for (const payoutId of payoutIds) {
-      expect(await adminReleaseSinglePayoutAction({ payoutId })).toEqual({
-        data: expect.objectContaining({ payoutId }),
+  it.each([
+    { currency: "EUR", settled: {} },
+    {
+      currency: "GBP",
+      settled: {
+        settledAmountCents: 100_000,
+        settledCurrency: "eur",
+        exchangeRate: 1,
+      },
+    },
+  ])(
+    "releases the $currency payout that no longer fits in the charge without source_transaction",
+    async ({ currency, settled }) => {
+      const { payoutIds, stripeInvoiceId } = await activeCampaign({
+        currency,
+        lineAmounts: [50_000, 50_000],
+        creator: { taxCountry: "NL", taxIdTypes: ["nl_kvk", "nl_vat"] },
       });
-    }
+      const { chargeId } = await payBrandInvoice(stripeInvoiceId, settled);
 
-    expect(
-      transferRequests().map(({ input }) => [
-        input.amount,
-        input.source_transaction,
-      ]),
-    ).toEqual([
-      ["60500", chargeId],
-      ["60500", undefined],
-    ]);
-  });
+      for (const payoutId of payoutIds) {
+        expect(await adminReleaseSinglePayoutAction({ payoutId })).toEqual({
+          data: expect.objectContaining({ payoutId }),
+        });
+      }
+
+      expect(
+        transferRequests().map(({ input }) => [
+          input.amount,
+          input.source_transaction,
+        ]),
+      ).toEqual([
+        ["60500", chargeId],
+        ["60500", undefined],
+      ]);
+    },
+  );
 });
