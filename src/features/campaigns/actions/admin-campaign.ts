@@ -482,7 +482,6 @@ export const adminDeleteCampaignAction = adminActionClient
     try {
       return await deleteClaimedDraft(parsedInput.id, parsedInput.brandId);
     } finally {
-      await releaseCampaignInvoiceWrite(parsedInput.id, claimedAt);
     }
   });
 
