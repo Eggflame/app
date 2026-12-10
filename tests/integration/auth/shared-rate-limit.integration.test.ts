@@ -59,8 +59,8 @@ describe("Better Auth rate limit across server instances", () => {
     (await auth.$context).rateLimit.enabled = false;
   });
 
-  async function requestReset(client: string): Promise<number> {
-    const response = await auth.handler(
+  async function requestReset(client: string): Promise<Response> {
+    return await auth.handler(
       new Request(`http://127.0.0.1:3000/api/auth${PATH}`, {
         method: "POST",
         headers: {
@@ -71,7 +71,6 @@ describe("Better Auth rate limit across server instances", () => {
         body: JSON.stringify({ email: "nobody@example.com" }),
       }),
     );
-    return response.status;
   }
 
   it("refuses a client whose requests another instance already counted", async () => {
@@ -81,7 +80,12 @@ describe("Better Auth rate limit across server instances", () => {
       await other(`${client}|${PATH}`, { limit: LIMIT, windowMs: 300_000 });
     }
 
-    expect(await requestReset(client)).toBe(429);
-    expect(await requestReset(uniqueAddress())).toBe(200);
+    const refused = await requestReset(client);
+    expect(refused.status).toBe(429);
+    const retryAfter = Number(refused.headers.get("x-retry-after"));
+    expect(Number.isInteger(retryAfter)).toBe(true);
+    expect(retryAfter).toBeGreaterThanOrEqual(1);
+    expect(retryAfter).toBeLessThanOrEqual(300);
+    expect((await requestReset(uniqueAddress())).status).toBe(200);
   });
 });
