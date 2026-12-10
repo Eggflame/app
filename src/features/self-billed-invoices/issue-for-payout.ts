@@ -85,7 +85,7 @@ async function withSelfBillingClaim<T>(
   run: () => Promise<T>,
 ): Promise<T> {
   const claimedAt = new Date();
-  if (payoutId === "" && !(await claimPayoutSelfBilling(payoutId, claimedAt))) {
+  if (!(await claimPayoutSelfBilling(payoutId, claimedAt))) {
     throw new SelfBillingInFlightError(payoutId);
   }
   try {
