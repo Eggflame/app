@@ -30,6 +30,7 @@ import {
 import type { Invoice } from "@/generated/prisma/client";
 import { asCents } from "@/lib/money";
 import { ensureNlVatTaxRate } from "@/lib/nl-vat-tax-rate";
+import { stripeIdempotencyKey } from "@/lib/stripe-idempotency";
 
 /** Wraps a Stripe failure encountered while saving a draft invoice, so callers can tell it apart from a DB error. */
 export class StripeDraftInvoiceError extends Error {
@@ -66,8 +67,7 @@ export async function buildStripeInvoiceSpec(
     vatTreatment === "nl_vat"
       ? await ensureNlVatTaxRate({
           inclusive: false,
-          // biome-ignore lint/plugin: existing case, see #884
-          idempotencyKey: "platform-nl-vat-tax-rate",
+          idempotencyKey: stripeIdempotencyKey("platform", "nl-vat-tax-rate"),
         })
       : undefined;
 

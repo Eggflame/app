@@ -19,7 +19,7 @@ export async function updateStripeBillingDetails(
   billingAddress: BillingAddress,
   email?: string | null,
 ) {
-  // biome-ignore lint/plugin: existing case, see #884
+  // biome-ignore lint/plugin: existing case, see #1065
   return stripe.customers.update(stripeCustomerId, {
     address: {
       line1: billingAddress.line1,
@@ -45,7 +45,7 @@ export async function createStripeCustomer(params: {
 }): Promise<Stripe.Customer> {
   const { email, name, billingAddress, currency, taxId, taxIdType } = params;
   const type = resolveTaxIdType(billingAddress.country, taxIdType);
-  // biome-ignore lint/plugin: existing case, see #884
+  // biome-ignore lint/plugin: existing case, see #1065
   return await stripe.customers.create({
     email,
     name,
@@ -90,7 +90,7 @@ export async function createStripeTaxId(
   }
 
   try {
-    // biome-ignore lint/plugin: existing case, see #884
+    // biome-ignore lint/plugin: existing case, see #1065
     return await stripe.taxIds.create({
       type: resolvedType,
       value: taxId,
