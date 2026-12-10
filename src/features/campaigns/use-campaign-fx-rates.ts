@@ -30,10 +30,7 @@ export function useCampaignFxRates(
   });
 
   const fetchedBaseRef = React.useRef<string | null>(null);
-  // `execute` from useAction gets a new reference each render, so it is
-  // intentionally excluded from the deps. The ref guard prevents refetching a
-  // base currency we've already requested.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: see note above (#886)
+  const fetchRates = React.useEffectEvent((base: string) => execute({ base }));
   React.useEffect(() => {
     if (!baseCurrency) {
       fetchedBaseRef.current = null;
@@ -43,7 +40,7 @@ export function useCampaignFxRates(
     if (fetchedBaseRef.current === baseCurrency) return;
     fetchedBaseRef.current = baseCurrency;
     setFxRates(null);
-    execute({ base: baseCurrency });
+    fetchRates(baseCurrency);
   }, [baseCurrency]);
 
   return fxRates;
