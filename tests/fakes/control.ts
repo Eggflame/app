@@ -3,9 +3,11 @@ import type { RouteKey } from "./routes";
 import {
   type BalanceAmount,
   type ConnectAccountSeed,
+  createCreditNote,
   finalizeDraft,
   type PaidInvoiceRefs,
   type PayInvoiceOptions,
+  refundCharge,
   reverseTransfer,
   type StripeCustomerSeed,
   type StripeFake,
@@ -103,6 +105,22 @@ export function controlOperations(fake: StripeFake, traffic: TrafficControl) {
         throw new ControlError(404, `No such transfer: ${input.id}.`);
       }
       return OK;
+    },
+
+    refundCharge: (input: { id: string; amount: number }) => {
+      const error = refundCharge(fake.store, input.id, input.amount);
+      if (error !== null) {
+        throw new ControlError(400, error);
+      }
+      return OK;
+    },
+
+    createCreditNote: (input: { invoice: string; amount: number }) => {
+      const created = createCreditNote(fake.store, input.invoice, input.amount);
+      if ("error" in created) {
+        throw new ControlError(400, created.error);
+      }
+      return created;
     },
 
     setAccountVerified: (input: { id: string; verified: boolean }) => {

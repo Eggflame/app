@@ -104,6 +104,15 @@ export class FakeStripeClient {
     await this.call("reverseTransfer", { id, amount });
   }
 
+  async refundCharge(id: string, amount: number): Promise<void> {
+    await this.call("refundCharge", { id, amount });
+  }
+
+  async createCreditNote(invoice: string, amount: number): Promise<string> {
+    const { id } = await this.call("createCreditNote", { invoice, amount });
+    return id;
+  }
+
   async setAccountVerified(id: string, verified = true): Promise<void> {
     await this.call("setAccountVerified", { id, verified });
   }

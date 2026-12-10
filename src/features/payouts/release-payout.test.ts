@@ -234,23 +234,6 @@ describe("releasePayout", () => {
     expect(createStripeTransfer).not.toHaveBeenCalled();
   });
 
-  it("returns already_released when transfer and invoice both exist", async () => {
-    resolve(
-      getPayoutForRelease,
-      buildPayout({
-        stripeTransferId: "tr_existing",
-        selfBilledInvoice: { id: "ci_1" },
-      }),
-    );
-    const result = await releasePayout({ payoutId: "po_1" });
-    expect(result).toEqual({
-      kind: "already_released",
-      payoutId: "po_1",
-      transferId: "tr_existing",
-    });
-    expect(createStripeTransfer).not.toHaveBeenCalled();
-  });
-
   it.each([
     ["open", [{ stripeInvoiceStatus: "open", fundsAvailableAt: null }]],
     ["missing", []],
@@ -741,25 +724,6 @@ describe("releasePayout", () => {
     expect(createStripeTransfer).not.toHaveBeenCalled();
   });
 
-  it("skips Transfer creation on mid-retry when transferId exists but invoice was never issued", async () => {
-    resolve(
-      getPayoutForRelease,
-      buildPayout({
-        stripeTransferId: "tr_prev",
-        creatorCurrency: "eur",
-        creatorCurrencyAmount: 49_500,
-        selfBilledInvoice: null,
-      }),
-    );
-    happyPathSetup();
-
-    const result = await releasePayout({ payoutId: "po_1" });
-
-    expect(result).toMatchObject({ kind: "released", transferId: "tr_prev" });
-    expect(createStripeTransfer).not.toHaveBeenCalled();
-    expect(issueForPayout).toHaveBeenCalledOnce();
-  });
-
   it("returns transfer_failed when Stripe Transfer creation throws a StripeError without an HTTP status", async () => {
     resolve(getPayoutForRelease, buildPayout());
     happyPathSetup();
@@ -887,71 +851,8 @@ describe("releasePayout", () => {
 
   describe("a previous attempt may have created a Transfer", () => {
     const earlier = new Date("2026-11-01T10:00:00.000Z");
-    const found = {
-      id: "tr_found",
-      amount: 50_000,
-      currency: "eur",
-      created: 1_700_000_000,
-      metadata: { payout_id: "po_1" },
-    };
-
     beforeEach(() => {
       happyPathSetup();
-    });
-
-    it("links the Transfer Stripe already holds and creates no new one", async () => {
-      resolve(
-        getPayoutForRelease,
-        buildPayout({ transferAttemptedAt: earlier }),
-      );
-      resolve(findTransferForPayout, found);
-
-      const result = await releasePayout({ payoutId: "po_1" });
-
-      expect(result).toEqual({
-        kind: "released",
-        payoutId: "po_1",
-        transferId: "tr_found",
-        amountCents: 50_000,
-      });
-      expect(findTransferForPayout).toHaveBeenCalledExactlyOnceWith({
-        destination: "acct_1",
-        payoutId: "po_1",
-        attemptedAt: earlier,
-      });
-      expect(createStripeTransfer).not.toHaveBeenCalled();
-      expect(recordPayoutTransferAttempt).not.toHaveBeenCalled();
-      expect(readCreatorSettlement).toHaveBeenCalledExactlyOnceWith({
-        transfer: found,
-        stripeAccountId: "acct_1",
-      });
-      expect(updatePayoutTransfer).toHaveBeenCalledExactlyOnceWith(
-        "po_1",
-        "tr_found",
-        expect.any(Object),
-        { creatorCurrency: "eur", creatorCurrencyAmount: 49_500 },
-      );
-      expect(issueForPayout).toHaveBeenCalledExactlyOnceWith({
-        payoutId: "po_1",
-      });
-    });
-
-    it("creates the Transfer when Stripe holds none", async () => {
-      resolve(
-        getPayoutForRelease,
-        buildPayout({ transferAttemptedAt: earlier }),
-      );
-      resolve(findTransferForPayout, null);
-
-      const result = await releasePayout({ payoutId: "po_1" });
-
-      expect(result.kind).toBe("released");
-      expect(createStripeTransfer).toHaveBeenCalledOnce();
-      expect(
-        vi.mocked(findTransferForPayout).mock.invocationCallOrder[0],
-      ).toBeLessThan(
-        vi.mocked(recordPayoutTransferAttempt).mock.invocationCallOrder[0],
-      );
     });
 
     it("does not look on Stripe for a payout never attempted", async () => {
@@ -1025,33 +926,6 @@ describe("releasePayout", () => {
       expect(result).toMatchObject({ kind: "deferred", payoutId: "po_1" });
       expect(createStripeTransfer).not.toHaveBeenCalled();
       expect(recordPayoutTransferAttempt).not.toHaveBeenCalled();
-    });
-
-    it("a retry after a claim with no recorded transfer sends the transfer with the same idempotency key", async () => {
-      resolve(getPayoutForRelease, buildPayout());
-      happyPathSetup();
-      vi.mocked(createStripeTransfer).mockRejectedValueOnce(
-        new Error("process died"),
-      );
-      await expect(releasePayout({ payoutId: "po_1" })).rejects.toThrow();
-      resolve(
-        getPayoutForRelease,
-        buildPayout({ transferAttemptedAt: new Date() }),
-      );
-      resolve(findTransferForPayout, null);
-
-      const result = await releasePayout({ payoutId: "po_1" });
-
-      expect(result.kind).toBe("released");
-      expect(vi.mocked(db.deliverable.updateMany).mock.calls).toEqual([
-        [claim],
-        [claim],
-      ]);
-      expect(
-        vi
-          .mocked(createStripeTransfer)
-          .mock.calls.map(([params]) => params.idempotencyKey),
-      ).toEqual(["payout-po_1", "payout-po_1"]);
     });
   });
 

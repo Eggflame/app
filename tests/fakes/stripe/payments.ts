@@ -29,6 +29,8 @@ export interface ChargeRecord {
   payment_method_type: string | null;
   balance_transaction: string;
   created: number;
+  amount_refunded: number;
+  payment_intent: string | null;
 }
 
 type PaymentRoutes = RouteHandlers<
@@ -86,9 +88,27 @@ export function recordCharge(
     payment_method_type: draft.paymentMethodType,
     balance_transaction: balanceTransactionId,
     created,
+    amount_refunded: 0,
+    payment_intent: null,
   });
 
   return { chargeId, balanceTransactionId };
+}
+
+export function refundCharge(
+  store: StripeStore,
+  id: string,
+  amount: number,
+): string | null {
+  const charge = store.charges.get(id);
+  if (charge === undefined) {
+    return `No such charge: ${id}.`;
+  }
+  if (charge.amount_refunded + amount > charge.amount) {
+    return "Refund exceeds the unrefunded amount of the charge.";
+  }
+  charge.amount_refunded += amount;
+  return null;
 }
 
 export function setBalance(
@@ -174,6 +194,9 @@ export function paymentRoutes(store: StripeStore): PaymentRoutes {
           livemode: false,
           paid: true,
           status: "succeeded",
+          amount_refunded: charge.amount_refunded,
+          refunded: charge.amount_refunded >= charge.amount,
+          payment_intent: charge.payment_intent,
           payment_method_details: charge.payment_method_type
             ? {
                 type: charge.payment_method_type,

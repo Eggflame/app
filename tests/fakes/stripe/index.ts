@@ -17,6 +17,7 @@ export {
 } from "./accounts";
 export { type StripeCustomerSeed, seedCustomer } from "./customers";
 export {
+  createCreditNote,
   finalizeDraft,
   type PaidInvoiceRefs,
   type PayInvoiceOptions,
@@ -25,7 +26,12 @@ export {
   serializeInvoice,
   settleInvoice,
 } from "./invoices";
-export { type BalanceAmount, setBalance, setBalancePending } from "./payments";
+export {
+  type BalanceAmount,
+  refundCharge,
+  setBalance,
+  setBalancePending,
+} from "./payments";
 export type { StripeStore } from "./store";
 export { reverseTransfer, seedTransfer, type TransferSeed } from "./transfers";
 
