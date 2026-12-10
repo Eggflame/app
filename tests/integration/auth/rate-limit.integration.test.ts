@@ -6,6 +6,7 @@ import { setActor } from "@/test/actor";
 import { seedBrandUser } from "../../helpers/brand-app";
 import { prisma } from "../../helpers/db";
 import { seedCreator } from "../../helpers/seed";
+import { setForwardedFor } from "../session";
 
 const TOO_MANY = "Too many requests. Please try again in a moment.";
 const WRONG_PASSWORD = "Wr0ng!Pass";
@@ -34,6 +35,13 @@ const ACTIONS = [
   },
 ];
 
+let block = 0;
+
+function uniqueAddress(): string {
+  block += 1;
+  return `198.51.${block}.${Math.floor(Math.random() * 250) + 1}`;
+}
+
 const casing = fc.array(fc.boolean(), { minLength: 8, maxLength: 8 });
 
 beforeEach(() => {
@@ -46,6 +54,7 @@ describe.each(ACTIONS)(
     it("refuses every attempt past the limit for one email in any letter case, sends no more reset links, and leaves another email alone", async () => {
       await fc.assert(
         fc.asyncProperty(casing, async (upper) => {
+          setForwardedFor(uniqueAddress());
           const { organizationId } = await seedCreator();
           const limited = await seedBrandUser(organizationId);
           const other = await seedBrandUser(organizationId);
@@ -71,3 +80,35 @@ describe.each(ACTIONS)(
     });
   },
 );
+
+describe("password reset rate limit per client", () => {
+  const CLIENT_LIMIT = 5;
+
+  it("refuses one client past the limit across many emails, sends no more reset links, and leaves another client alone", async () => {
+    const { organizationId } = await seedCreator();
+    const users = [];
+    for (let i = 0; i <= CLIENT_LIMIT + 1; i += 1) {
+      users.push(await seedBrandUser(organizationId));
+    }
+    const [other, ...targets] = users;
+    const client = uniqueAddress();
+
+    const results = [];
+    for (const user of targets) {
+      setForwardedFor(`203.0.113.${results.length + 1}, ${client}`);
+      results.push(await requestPasswordResetAction({ email: user.email }));
+    }
+
+    expect(results.slice(0, CLIENT_LIMIT)).toEqual(
+      Array(CLIENT_LIMIT).fill({ data: undefined }),
+    );
+    expect(results[CLIENT_LIMIT]).toEqual({ serverError: TOO_MANY });
+    expect(await resetLinks(targets[CLIENT_LIMIT].userId)).toBe(0);
+
+    setForwardedFor(uniqueAddress());
+    expect(await requestPasswordResetAction({ email: other.email })).toEqual({
+      data: undefined,
+    });
+    expect(await resetLinks(other.userId)).toBe(1);
+  });
+});
