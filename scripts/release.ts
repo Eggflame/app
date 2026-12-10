@@ -125,7 +125,7 @@ export const refuseUnhealthy = (
           .map(jobId);
         blockers.push({
           run,
-          needs: back ? [...failed, "app-deploy"] : failed,
+          needs: back ? [...failed, "app-deploy-check"] : failed,
         });
       }
     }
