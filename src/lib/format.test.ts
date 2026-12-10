@@ -44,8 +44,8 @@ describe("formatDate", () => {
   });
 
   it("returns empty string when Intl rejects the options (graceful fallback, not a throw)", () => {
-    // @ts-expect-error: forcing an invalid Intl option to trigger the catch branch (#886)
-    expect(formatDate("2026-03-15", { month: "bogus" })).toBe("");
+    const invalid = { month: "bogus" } as unknown as Intl.DateTimeFormatOptions;
+    expect(formatDate("2026-03-15", invalid)).toBe("");
   });
 });
 
