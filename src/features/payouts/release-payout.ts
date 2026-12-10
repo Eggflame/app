@@ -350,7 +350,7 @@ async function prepareTransfer(
       payoutId: payout.id,
       campaignId: payout.campaignId,
       amountCents: settlement.amountCents,
-      currency: settlement.currency,
+      currency: payout.currency,
       sourceTransactionId: settlement.sourceTransactionId,
       sourceAmountCents: settlement.sourceAmountCents,
     }),
