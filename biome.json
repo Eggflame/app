@@ -26,6 +26,16 @@
       "includes": ["src/**", "!src/lib/__mocks__/**"]
     },
     {
+      "path": "./lint/no-relation-filter-without-foreign-key.grit",
+      "includes": [
+        "src/**",
+        "!src/scripts/**",
+        "!**/*.test.ts",
+        "!**/*.test.tsx",
+        "!src/lib/__mocks__/**"
+      ]
+    },
+    {
       "path": "./lint/no-unbounded-find-many.grit",
       "includes": [
         "src/**",

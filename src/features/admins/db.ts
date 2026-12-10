@@ -117,6 +117,7 @@ export const canDeleteOrganization = async (
       creatorActiveCampaigns > 0
         ? 0
         : await db.payout.count({
+            // biome-ignore lint/plugin/no-relation-filter-without-foreign-key: rare admin delete check on one creator (#1027)
             where: { lineItem: { creatorId: creator.id } },
           });
     const message = deriveDeleteBlocker("creator", {

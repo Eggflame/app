@@ -1,0 +1,17 @@
+language js
+
+JsPropertyObjectMember(name=$where, value=JsObjectExpression(members=$members)) where {
+  $where <: r"[\"']?where[\"']?",
+  $members <: some JsPropertyObjectMember(name=$relation, value=JsObjectExpression()) as $filter where {
+    $relation <: r"[\"']?(?:brand|campaign|channel|creator|deliverable|lineItem|organization|payout|trackedLink|user)[\"']?",
+    not $members <: some or {
+      JsPropertyObjectMember(name=$key) where {
+        $key <: r"[\"']?(?:id|(?:brand|campaign|channel|creator|deliverable|lineItem|organization|payout|trackedLink|user)Id)[\"']?"
+      },
+      JsShorthandPropertyObjectMember(name=$key) where {
+        $key <: r"id|(?:brand|campaign|channel|creator|deliverable|lineItem|organization|payout|trackedLink|user)Id"
+      }
+    },
+    register_diagnostic(span=$filter, message="MongoDB looks up the related document for every row this filter scans. Filter on the id or a foreign key beside it, as brandScope in src/features/brand-app/db.ts adds brandId. If the other filters already keep the rows few, add biome-ignore lint/plugin/no-relation-filter-without-foreign-key with the reason.")
+  }
+}

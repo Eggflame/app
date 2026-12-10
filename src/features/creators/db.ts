@@ -234,6 +234,7 @@ export const getOwedPayoutsForCreator = async (creatorId: string) => {
   return await db.payout.findMany({
     where: {
       stripeTransferId: null,
+      // biome-ignore lint/plugin/no-relation-filter-without-foreign-key: money path, slow owed payouts read (#1027)
       lineItem: { creatorId },
       campaign: { invoices: { some: { stripeInvoiceStatus: "paid" } } },
     },

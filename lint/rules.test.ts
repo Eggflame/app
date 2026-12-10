@@ -25,6 +25,12 @@ const MARKER = "asCents marks only a field read";
 const FLOATING = "error lint/nursery/noFloatingPromises";
 const MISUSED = "error lint/nursery/noMisusedPromises";
 const SDK = "Nobody waits for this database or Stripe call";
+const RELATION = "MongoDB looks up the related document for every row";
+const RELATION_RULE = join(
+  ROOT,
+  "lint",
+  "no-relation-filter-without-foreign-key.grit",
+);
 
 const FIXTURES: Record<string, string> = {
   "src/features/demo/loop-bad.ts": `
@@ -60,6 +66,47 @@ import { db } from "@/lib/prisma";
 export const page = () => db.campaign.findMany({ take: 50 });
 export const short = (take: number) => db.campaign.findMany({ take });
 export const quoted = () => db.campaign.findMany({ "take": 50 });
+`,
+  "src/features/demo/relation-bad.ts": `
+import { db } from "@/lib/prisma";
+export const scoped = (organizationId: string) =>
+  db.campaign.count({ where: { brand: { organizationId }, status: "active" } });
+export const nested = (organizationId: string) =>
+  db.deliverable.count({ where: { lineItem: { campaign: { brand: { organizationId } } } } });
+export const wrapped = () =>
+  db.payout.count({ where: { stripeTransferId: null, campaign: { is: { status: "active" } } } });
+export const quoted = (creatorId: string) =>
+  db.payout.count({ where: { "lineItem": { creatorId } } });
+export const included = (organizationId: string) =>
+  db.brand.findFirst({
+    where: { organizationId },
+    include: { invoices: { where: { campaign: { status: "active" } }, take: 5 } },
+  });
+`,
+  "src/features/demo/relation-good.ts": `
+import { db } from "@/lib/prisma";
+declare const scope: { brandId: string; brand: { organizationId: string } };
+export const foreignKey = (brandId: string, organizationId: string) =>
+  db.campaign.count({ where: { brandId, brand: { organizationId } } });
+export const quotedKey = (organizationId: string) =>
+  db.campaign.count({ where: { "brandId": "b", brand: { organizationId } } });
+export const keyList = (ids: string[], organizationId: string) =>
+  db.deliverable.count({
+    where: { lineItemId: { in: ids }, lineItem: { campaign: { brand: { organizationId } } } },
+  });
+export const byId = (id: string, organizationId: string) =>
+  db.campaign.findFirst({ where: { id, brand: { organizationId } } });
+export const otherKey = (creatorId: string) =>
+  db.campaignLineItem.count({ where: { creatorId, campaign: { status: "active" } } });
+export const spread = () => db.campaign.count({ where: { ...scope, status: "active" } });
+export const scalars = () =>
+  db.campaign.count({ where: { status: { in: ["active"] }, brandName: { not: null } } });
+export const toMany = () =>
+  db.campaign.count({ where: { lineItems: { some: { creatorId: "c" } } } });
+export const notAFilter = (brandId: string) =>
+  db.campaign.create({ data: { name: "n", brand: { connect: { id: brandId } } } });
+export const select = () =>
+  db.campaign.findFirst({ where: { id: "c" }, select: { brand: { select: { id: true } } } });
 `,
   "src/app/demo-bad/page.tsx": `
 export default function Page() {
@@ -331,6 +378,39 @@ describe("no-floating-sdk-call", () => {
 
   it("passes an awaited, voided, stored or returned call", () => {
     expect(count("src/features/demo/sdk-good.ts", SDK)).toBe(0);
+  });
+});
+
+describe("no-relation-filter-without-foreign-key", () => {
+  it("flags a relation filter with no id or foreign key beside it", () => {
+    expect(count("src/features/demo/relation-bad.ts", RELATION)).toBe(5);
+  });
+
+  it("passes a relation filter beside an id or a foreign key, and other objects", () => {
+    expect(count("src/features/demo/relation-good.ts", RELATION)).toBe(0);
+  });
+
+  it("names every to-one relation of the Prisma schema", () => {
+    const schema = readFileSync(join(ROOT, "prisma", "schema.prisma"), "utf8");
+    const relations = [
+      ...new Set(
+        [
+          ...schema.matchAll(/^\s+(\w+)\s+\w+\??\s+@relation\([^)]*fields:/gm),
+        ].map(([, name]) => name),
+      ),
+    ].sort();
+    const lists = [
+      ...readFileSync(RELATION_RULE, "utf8").matchAll(
+        /\(\?:((?:\w+\|)+\w+)\)/g,
+      ),
+    ].map(([, list]) => list.split("|").sort());
+    expect(lists).toHaveLength(3);
+    for (const list of lists) {
+      expect(
+        list,
+        "Make each relation list in lint/no-relation-filter-without-foreign-key.grit name the to-one relations of prisma/schema.prisma.",
+      ).toEqual(relations);
+    }
   });
 });
 

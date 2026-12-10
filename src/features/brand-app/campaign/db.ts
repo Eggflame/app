@@ -7,6 +7,7 @@ export const getBrandCampaigns = async (organizationId: string) => {
   // biome-ignore lint/plugin/no-unbounded-find-many: #891 pages this list
   return await db.campaign.findMany({
     where: {
+      // biome-ignore lint/plugin/no-relation-filter-without-foreign-key: slow brand campaign list (#1027)
       brand: { organizationId },
       status: { in: [...BRAND_VISIBLE_STATUSES] },
     },
