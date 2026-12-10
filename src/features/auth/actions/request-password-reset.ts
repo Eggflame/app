@@ -16,7 +16,7 @@ export const requestPasswordResetAction = actionClient
   .action(async ({ parsedInput }) => {
     const client = getIP(await headers(), auth.options);
     if (client) {
-      const { allowed } = rateLimit(`password-reset-client:${client}`, {
+      const { allowed } = await rateLimit(`password-reset-client:${client}`, {
         limit: 5,
         windowMs: WINDOW_MS,
       });
@@ -25,7 +25,7 @@ export const requestPasswordResetAction = actionClient
       logger.warn("Password reset request has no client address");
     }
 
-    const { allowed } = rateLimit(
+    const { allowed } = await rateLimit(
       `password-reset:${parsedInput.email.toLowerCase()}`,
       { limit: 3, windowMs: WINDOW_MS },
     );

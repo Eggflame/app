@@ -3,6 +3,11 @@ import { auth } from "@/lib/auth";
 
 vi.mock("@/lib/prisma");
 vi.mock("@/lib/logger");
+vi.mock("@/lib/rate-limit", () => ({
+  rateLimitStorage: {
+    consume: vi.fn(async () => ({ allowed: true, retryAfter: null })),
+  },
+}));
 vi.mock("@/lib/email", () => ({ email: { send: vi.fn() } }));
 
 const post = (path: string, body: object) =>

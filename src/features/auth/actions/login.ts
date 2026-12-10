@@ -13,7 +13,7 @@ export const loginAction = actionClient
   .action(async ({ parsedInput }) => {
     const { email, password, rememberMe } = parsedInput;
 
-    const { allowed } = rateLimit(`login:${email.toLowerCase()}`, {
+    const { allowed } = await rateLimit(`login:${email.toLowerCase()}`, {
       limit: 5,
       windowMs: 60_000,
     });
