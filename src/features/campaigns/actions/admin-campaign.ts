@@ -449,6 +449,9 @@ async function saveCampaign(
   return result.campaign;
 }
 
+const ONLY_DRAFTS_DELETABLE_MESSAGE =
+  "Only draft campaigns can be deleted. Active or completed campaigns cannot be removed.";
+
 export const adminDeleteCampaignAction = adminActionClient
   .inputSchema(
     z.object({
@@ -464,9 +467,7 @@ export const adminDeleteCampaignAction = adminActionClient
     }
 
     if (existing.status !== "draft") {
-      throw new ActionError(
-        "Only draft campaigns can be deleted. Active or completed campaigns cannot be removed.",
-      );
+      throw new ActionError(ONLY_DRAFTS_DELETABLE_MESSAGE);
     }
 
     const payoutCount = await countPayoutsByCampaignId(parsedInput.id);
@@ -476,23 +477,32 @@ export const adminDeleteCampaignAction = adminActionClient
       );
     }
 
+    const claimedAt = await claimDraftSave(parsedInput.id);
+    if (!claimedAt) throw new ActionError(ONLY_DRAFTS_DELETABLE_MESSAGE);
     try {
-      await deleteDraftInvoicesForCampaign(parsedInput.id);
-    } catch (error) {
-      if (isStripeDraftInvoiceError(error)) {
-        throw new ActionError(error.message);
-      }
-      throw error;
+      return await deleteClaimedDraft(parsedInput.id, parsedInput.brandId);
+    } finally {
+      await releaseCampaignInvoiceWrite(parsedInput.id, claimedAt);
     }
-    await deleteInvoicesByCampaignId(parsedInput.id);
-
-    const campaign = await deleteCampaign(parsedInput.id, parsedInput.brandId);
-
-    if (!campaign) {
-      throw new ActionError("Campaign not found");
-    }
-    return campaign;
   });
+
+async function deleteClaimedDraft(id: string, brandId: string) {
+  try {
+    await deleteDraftInvoicesForCampaign(id);
+  } catch (error) {
+    if (isStripeDraftInvoiceError(error)) {
+      throw new ActionError(error.message);
+    }
+    throw error;
+  }
+  await deleteInvoicesByCampaignId(id);
+
+  const campaign = await deleteCampaign(id, brandId);
+  if (!campaign) {
+    throw new ActionError("Campaign not found");
+  }
+  return campaign;
+}
 
 export const adminTransitionCampaignStatusAction = adminActionClient
   .inputSchema(transitionCampaignStatusSchema)
