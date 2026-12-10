@@ -346,14 +346,7 @@ async function prepareTransfer(
     payout,
     amountCents: settlement.amountCents,
     currency: settlement.currency,
-    sourceTransactionId: await tieToChargeIfItFits({
-      payoutId: payout.id,
-      campaignId: payout.campaignId,
-      amountCents: settlement.amountCents,
-      currency: settlement.currency,
-      sourceTransactionId: settlement.sourceTransactionId,
-      sourceAmountCents: settlement.sourceAmountCents,
-    }),
+    sourceTransactionId: settlement.sourceTransactionId,
   };
 }
 
