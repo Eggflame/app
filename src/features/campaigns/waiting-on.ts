@@ -85,7 +85,7 @@ export function deriveWaitingOn(input: DeriveWaitingOnInput): WaitingOn {
     return { kind: "invoice" };
   }
 
-  if (!input.archived && isInvoiceRefundedOrCredited(input.invoice)) {
+  if (isInvoiceRefundedOrCredited(input.invoice)) {
     const blocked = input.lineItems.filter(
       (li) =>
         li.payout &&
