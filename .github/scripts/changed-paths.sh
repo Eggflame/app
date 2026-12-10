@@ -31,7 +31,6 @@ while IFS= read -r file || [[ -n $file ]]; do
 
 	case $file in
 	*.md | docs/* | .vscode/* | .github/dependabot.yml | .github/zizmor.yml | .github/actionlint.yaml | \
-		.github/projections/* | .projections-bookmarks.json | \
 		tests/* | src/test/* | *.test.ts | *.test.tsx | */__mocks__/* | \
 		.gitignore | .dockerignore | env.example | Dockerfile | docker-compose.yml) ;;
 	*) codeql=true ;;
@@ -45,7 +44,6 @@ while IFS= read -r file || [[ -n $file ]]; do
 
 	case $file in
 	*.md | *.css | docs/* | public/* | .vscode/* | .github/* | services/redirect/* | tests/e2e/* | tests/api/* | \
-		.projections-bookmarks.json | \
 		.gitignore | .dockerignore | env.example | Dockerfile | docker-compose.yml | playwright.config.ts) ;;
 	*) integration=true ;;
 	esac
@@ -53,7 +51,6 @@ while IFS= read -r file || [[ -n $file ]]; do
 	case $file in
 	scripts/build-standalone.sh) app_deploy=true ;;
 	*.md | *.test.ts | *.test.tsx | docs/* | tests/* | scripts/* | lint/* | .vscode/* | .github/* | services/redirect/* | \
-		.projections-bookmarks.json | \
 		.gitignore | env.example | docker-compose.yml | biome.json | playwright.config.ts | vitest.config.ts) ;;
 	*) app_deploy=true ;;
 	esac
