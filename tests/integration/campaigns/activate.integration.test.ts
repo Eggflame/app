@@ -318,6 +318,39 @@ describe("the activation claim", () => {
     expect((await campaign(draft.campaignId)).name).toBe("Spring launch");
   });
 
+  it("releases a save's lock when Stripe fails the save, so the next save and the activation go through", async () => {
+    const draft = await draftCampaign();
+    fake.services.failNext(STRIPE_ROUTES.getInvoice, { status: 400 });
+
+    const failed = await adminUpdateCampaignAction({
+      id: draft.campaignId,
+      brandId: draft.brand.brandId,
+      data: { name: "Renamed when Stripe fails" },
+    });
+    const saved = await adminUpdateCampaignAction({
+      id: draft.campaignId,
+      brandId: draft.brand.brandId,
+      data: { name: "Renamed after Stripe recovers" },
+    });
+
+    expect(failed?.serverError).toBeDefined();
+    expect(saved?.data?.name).toBe("Renamed after Stripe recovers");
+    expect((await activate(draft.campaignId))?.data?.status).toBe("active");
+  });
+
+  it("releases a refused save's lock, so the activation goes through", async () => {
+    const draft = await draftCampaign();
+
+    const refused = await adminUpdateCampaignAction({
+      id: draft.campaignId,
+      brandId: "000000000000000000000000",
+      data: { name: "Moved to a brand that does not exist" },
+    });
+
+    expect(refused?.serverError).toBe("Brand not found");
+    expect((await activate(draft.campaignId))?.data?.status).toBe("active");
+  });
+
   it("releases its claim when Stripe fails, so the retry activates", async () => {
     const draft = await draftCampaign();
     fake.services.failNext(STRIPE_ROUTES.finalizeInvoice, { status: 500 });
