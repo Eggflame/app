@@ -20,6 +20,7 @@ const hit = fc.record({
     fc.integer({ min: 0, max: 1_000 }),
     fc.integer({ min: 0, max: 120_000 }),
   ),
+  edge: fc.constantFrom("none", "none", "end", "before"),
 });
 
 describe("rateLimit model", () => {
@@ -33,8 +34,11 @@ describe("rateLimit model", () => {
           const model = new Map<string, { start: number; count: number }>();
           let now = 0;
 
-          for (const { key, advance } of hits) {
-            now += advance;
+          for (const { key, advance, edge } of hits) {
+            const current = model.get(key);
+            const end = current ? current.start + options.windowMs : 0;
+            const target = edge === "end" ? end : end - 1;
+            now = edge !== "none" && target >= now ? target : now + advance;
             const window = model.get(key);
             const open = window && now < window.start + options.windowMs;
             const next = open
@@ -76,31 +80,30 @@ describe("rateLimit model", () => {
     );
   });
 
-  it("tracks no more than the sweep threshold, or the live keys and the new one", async () => {
+  it("drops exactly the expired keys when a new window opens at the sweep threshold", async () => {
     await fc.assert(
       fc.asyncProperty(
         fc.integer({ min: SWEEP_AT, max: SWEEP_AT + 40 }),
-        fc.integer({ min: 1, max: 60_000 }),
+        fc.integer({ min: 2, max: 60_000 }),
+        fc.integer({ min: 0, max: 60_000 }),
         fc.integer({ min: 0, max: 120_000 }),
-        fc.integer({ min: 0, max: 1_000 }),
-        async (keys, windowMs, spread, later) => {
+        async (keys, windowMs, spread, at) => {
           const { rateLimit, trackedKeyCount } = await freshLimiter();
           const options = { limit: 3, windowMs };
-          const startOf = (i: number) => Math.floor((i * spread) / keys);
+          const last = Math.min(spread, windowMs - 1);
+          const startOf = (i: number) => Math.floor((i * last) / keys);
 
           for (let i = 0; i < keys; i += 1) {
             rateLimit(`spray-${i}`, options, startOf(i));
           }
-          const now = spread + later;
+          const now = last + at;
           rateLimit("after-spray", options, now);
 
           let live = 0;
           for (let i = 0; i < keys; i += 1) {
             if (now < startOf(i) + windowMs) live += 1;
           }
-          expect(trackedKeyCount()).toBeLessThanOrEqual(
-            Math.max(SWEEP_AT, live + 1),
-          );
+          expect(trackedKeyCount()).toBe(live + 1);
         },
       ),
       { numRuns: 100 },

@@ -136,8 +136,9 @@ describe("email.send with Scaleway credentials", () => {
       fc.asyncProperty(
         fc.emailAddress(),
         fc.string({ maxLength: 30 }),
-        async (to, sdkMessage) => {
-          const cause = new Error(sdkMessage);
+        fc.string({ maxLength: 30 }),
+        async (to, before, after) => {
+          const cause = new Error(`${before}${to}${after}`);
           mocks.createEmail.mockRejectedValueOnce(cause);
           loggerError.mockClear();
 

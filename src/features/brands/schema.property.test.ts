@@ -55,8 +55,10 @@ function taxIdMessages(
 ) {
   const issues = schema.safeParse(input).error?.issues ?? [];
   return issues
-    .filter((issue) => issue.path.join(".") === "taxId")
-    .map((issue) => issue.message)
+    .map((issue) => {
+      const path = issue.path.join(".");
+      return path === "taxId" ? issue.message : `${path}: ${issue.message}`;
+    })
     .sort();
 }
 
