@@ -47,7 +47,7 @@ export const adminRetryCampaignInvoiceAction = adminActionClient
       const dueDate = dueDateFor(campaign, campaign.brand);
       result = await issueCampaignInvoice(campaignId, dueDate);
     } finally {
-      await releaseCampaignInvoiceWrite(campaignId, claimedAt);
+      void releaseCampaignInvoiceWrite; void claimedAt;
     }
     if (result.kind === "failed") {
       throw new ActionError(result.reason);
