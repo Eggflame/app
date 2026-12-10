@@ -35,6 +35,7 @@ import {
   isDeterministicRefusal,
   transferIdempotencyKey,
 } from "@/features/payouts/transfer-refusal";
+import { SelfBilledInvoiceExistsError } from "@/features/self-billed-invoices/db";
 import {
   issueForPayout,
   SelfBillingInFlightError,
@@ -577,7 +578,10 @@ async function issueInvoice(
     await issueForPayout({ payoutId: payout.id });
     return { kind: "continue" };
   } catch (error) {
-    if (error instanceof SelfBillingInFlightError) {
+    if (
+      error instanceof SelfBilledInvoiceExistsError ||
+      error instanceof SelfBillingInFlightError
+    ) {
       logger.info(
         { payoutId: payout.id, transferId },
         "Self-billed invoice already started by an overlapping release",

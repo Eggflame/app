@@ -834,6 +834,7 @@ export async function claimPayoutSelfBilling(
       OR: [
         { selfBillingStartedAt: null },
         { selfBillingStartedAt: { isSet: false } },
+        { selfBillingStartedAt: { lt: staleBefore } },
       ],
     },
     data: { selfBillingStartedAt: claimedAt },
