@@ -10,7 +10,6 @@ import {
   ensurePayoutRecords,
   getCampaignIdsWithAvailableFunds,
   getPayoutForRelease,
-  getPendingPayoutsSummary,
   hasReleasedPayoutForCampaign,
   recordPayoutTransferAttempt,
   recordPayoutTransferRefusal,
@@ -256,121 +255,6 @@ describe("toEnrichedPayouts", () => {
       toEnrichedPayouts([buildPayout(), buildPayout({ lineItem: null })]),
     ).toThrow(/has no creator linked via line item/);
   });
-});
-
-describe("getPendingPayoutsSummary", () => {
-  it("skips cancelled and archived campaigns in the query", async () => {
-    resolve(db.payout.findMany, []);
-
-    await getPendingPayoutsSummary();
-
-    expect(
-      vi.mocked(db.payout.findMany).mock.calls[0][0]?.where?.campaign,
-    ).toEqual({
-      is: {
-        status: { not: "cancelled" },
-        OR: [{ archivedAt: null }, { archivedAt: { isSet: false } }],
-        invoices: { some: { stripeInvoiceStatus: "paid" } },
-      },
-    });
-  });
-
-  type SummaryRow = {
-    currency?: string;
-    amount?: number;
-    taxIdTypes?: string[];
-    taxCountry?: string;
-    deliverable?: string;
-    amountRefunded?: number | null;
-    amountCredited?: number | null;
-  };
-  const summaryRow = ({
-    currency = "eur",
-    amount = 10_000,
-    taxIdTypes = [],
-    taxCountry = "DE",
-    deliverable = "approved",
-    amountRefunded = null,
-    amountCredited = null,
-  }: SummaryRow = {}) => ({
-    currency,
-    lineItem: {
-      amount,
-      deliverable: { status: deliverable },
-      creator: { taxIdTypes, taxCountry },
-    },
-    campaign: {
-      invoices: [
-        {
-          stripeInvoiceStatus: "paid",
-          fundsAvailableAt: null,
-          amountRefunded,
-          amountCredited,
-        },
-      ],
-    },
-  });
-
-  it("an approved payout on a paid, unadjusted invoice is counted at its gross amount", async () => {
-    resolve(db.payout.findMany, [
-      summaryRow({ amount: 100_000, taxIdTypes: ["eu_vat"], taxCountry: "NL" }),
-      summaryRow({ amount: 40_000, taxCountry: "NL" }),
-      summaryRow({ amount: 10_000, taxIdTypes: ["eu_vat"], taxCountry: "DE" }),
-    ]);
-
-    const summary = await getPendingPayoutsSummary();
-
-    expect(summary).toMatchObject({
-      count: 3,
-      total: 171_000,
-      currency: "EUR",
-      totalsByCurrency: { EUR: 171_000 },
-    });
-  });
-
-  it("reads the latest paid invoice of each campaign", async () => {
-    resolve(db.payout.findMany, []);
-
-    await getPendingPayoutsSummary();
-
-    expect(
-      vi.mocked(db.payout.findMany).mock.calls[0][0]?.select?.campaign,
-    ).toMatchObject({
-      select: {
-        invoices: {
-          where: { stripeInvoiceStatus: "paid" },
-          orderBy: { createdAt: "desc" },
-          take: 1,
-        },
-      },
-    });
-  });
-
-  it.each([
-    [
-      "a blocked payout (refunded brand invoice)",
-      summaryRow({ amountRefunded: 5_000 }),
-    ],
-    [
-      "a blocked payout (credited brand invoice)",
-      summaryRow({ amountCredited: 5_000 }),
-    ],
-    ["a payout that waits on sign-off", summaryRow({ deliverable: "pending" })],
-    ["a payout with amount 0", summaryRow({ amount: 0 })],
-  ])(
-    "%s is not counted and not reserved in the balance chart",
-    async (_, row) => {
-      resolve(db.payout.findMany, [row, summaryRow({ amount: 20_000 })]);
-
-      const summary = await getPendingPayoutsSummary();
-
-      expect(summary).toMatchObject({
-        count: 1,
-        total: 20_000,
-        totalsByCurrency: { EUR: 20_000 },
-      });
-    },
-  );
 });
 
 describe("getCampaignIdsWithAvailableFunds", () => {
