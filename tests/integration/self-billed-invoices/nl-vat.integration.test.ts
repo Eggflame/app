@@ -34,7 +34,12 @@ describe("invariant: an NL VAT self-billed invoice equals its transfer to the ce
             exchangeRate: receivedCents / totalCents,
           });
 
-          await adminReleaseSinglePayoutAction({ payoutId: payoutIds[0] });
+          const released = await adminReleaseSinglePayoutAction({
+            payoutId: payoutIds[0],
+          });
+          expect(released).toEqual({
+            data: expect.objectContaining({ payoutId: payoutIds[0] }),
+          });
 
           const [transfer] = createdTransfers(payoutIds[0]);
           const [stored] = selfBilledInvoices(payoutIds[0]);
