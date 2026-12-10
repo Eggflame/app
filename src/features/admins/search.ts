@@ -49,6 +49,7 @@ export async function searchRecords(query: string): Promise<SearchResults> {
       where: {
         OR: [
           { stripeInvoiceNumber: contains },
+          // biome-ignore lint/plugin/no-relation-filter-without-foreign-key: slow admin invoice search by campaign name (#1027)
           { campaign: { name: contains } },
         ],
       },

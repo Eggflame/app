@@ -30,11 +30,14 @@ export const VISIBLE_CAMPAIGN_STATUSES = [
 ] as const;
 
 const campaignScopes = {
+  // biome-ignore lint/plugin/no-relation-filter-without-foreign-key: tenant scope; each read spreads the matching foreign key filter from the Keys table beside it
   brand: (organizationId) => ({ brand: { organizationId } }),
   creator: (organizationId) => ({
     lineItems: {
       some: {
+        // biome-ignore lint/plugin/no-relation-filter-without-foreign-key: tenant scope; each read spreads the matching foreign key filter from the Keys table beside it
         creator: { organizationId },
+        // biome-ignore lint/plugin/no-relation-filter-without-foreign-key: tenant scope; each read spreads the matching foreign key filter from the Keys table beside it
         deliverable: { isNot: null },
       },
     },
@@ -45,6 +48,7 @@ const campaignScopes = {
 >;
 
 const invoiceScopes = {
+  // biome-ignore lint/plugin/no-relation-filter-without-foreign-key: tenant scope; each read spreads the matching foreign key filter from the Keys table beside it
   brand: (organizationId) => ({ brand: { organizationId } }),
   creator: () => null,
 } satisfies Record<
@@ -55,6 +59,7 @@ const invoiceScopes = {
 const payoutScopes = {
   brand: () => null,
   creator: (organizationId) => ({
+    // biome-ignore lint/plugin/no-relation-filter-without-foreign-key: tenant scope; each read spreads the matching foreign key filter from the Keys table beside it
     lineItem: { creator: { organizationId } },
   }),
 } satisfies Record<
@@ -138,6 +143,7 @@ const lineItemScopes: Record<
   (organizationId: string) => Prisma.CampaignLineItemWhereInput | null
 > = {
   brand: () => ({}),
+  // biome-ignore lint/plugin/no-relation-filter-without-foreign-key: tenant scope; each read spreads the matching foreign key filter from the Keys table beside it
   creator: (organizationId) => ({ creator: { organizationId } }),
 };
 

@@ -323,6 +323,7 @@ export async function getCampaignIdsWithAvailableFunds() {
       OR: [{ stripeTransferId: null }, { stripeTransferId: { isSet: false } }],
       // biome-ignore lint/plugin/no-relation-filter-without-foreign-key: money path, slow available-funds sweep (#1027)
       lineItem: { is: { creator: { is: { payoutMode: "auto" } } } },
+      // biome-ignore lint/plugin/no-relation-filter-without-foreign-key: money path, slow available-funds sweep (#1027)
       campaign: {
         is: {
           status: { not: "cancelled" },
@@ -507,6 +508,7 @@ export async function getPendingPayoutsSummary() {
   const pending = candidates.filter(
     (p) =>
       releaseBlockers({
+        // biome-ignore lint/plugin/no-relation-filter-without-foreign-key: a releaseBlockers argument, not a database filter
         payout: { stripeTransferId: null },
         invoice: p.campaign.invoices[0]
           ? {
