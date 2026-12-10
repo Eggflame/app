@@ -9,6 +9,7 @@ import { rateLimit } from "@/lib/rate-limit";
 import { ActionError, actionClient } from "@/lib/safe-action";
 
 const TOO_MANY = "Too many requests. Please try again in a moment.";
+const FAILED = "Failed to send reset link. Please try again in a moment.";
 const WINDOW_MS = 5 * 60_000;
 
 export const requestPasswordResetAction = actionClient
@@ -39,8 +40,7 @@ export const requestPasswordResetAction = actionClient
         },
       });
     } catch (error: unknown) {
-      throw new ActionError(
-        error instanceof Error ? error.message : "Failed to send reset link",
-      );
+      logger.error({ err: error }, "Password reset request failed");
+      throw new ActionError(FAILED);
     }
   });
