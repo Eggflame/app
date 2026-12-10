@@ -38,7 +38,7 @@ while IFS= read -r file || [[ -n $file ]]; do
 	esac
 
 	case $file in
-	*.md | docs/* | .vscode/* | .github/* | services/redirect/* | .projections-bookmarks.json | \
+	*.md | docs/* | .vscode/* | .github/* | services/redirect/* | \
 		.gitignore | .dockerignore | env.example | Dockerfile | docker-compose.yml) ;;
 	*) app_checks=true ;;
 	esac
