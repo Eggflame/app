@@ -3,6 +3,7 @@ import { ensurePlatformBuyerCustomer } from "@/features/creators/buyer-customer"
 import {
   claimPayoutSelfBilling,
   getPayoutForIssuance,
+  getPayoutSelfBillingState,
   releasePayoutSelfBilling,
   setPayoutCreatorSettlement,
   setPayoutSelfBillingStatus,
@@ -86,6 +87,9 @@ async function withSelfBillingClaim<T>(
 ): Promise<T> {
   const claimedAt = new Date();
   if (!(await claimPayoutSelfBilling(payoutId, claimedAt))) {
+    if (!(await getPayoutSelfBillingState(payoutId))) {
+      throw new Error(`Payout ${payoutId} not found`);
+    }
     throw new SelfBillingInFlightError(payoutId);
   }
   try {
