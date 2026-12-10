@@ -1487,7 +1487,7 @@ describe("payouts and brand invoices model", () => {
     );
 
     it.fails(
-      "keeps the bill on the stored line items when a save passes its activation check just before the activation claims the draft (#SAVE): voidInStripe, saveRacesActivation(0, 100)",
+      "keeps the bill on the stored line items when a save passes its activation check just before the activation claims the draft (#1051): voidInStripe, saveRacesActivation(0, 100)",
       async () => {
         await reproducesOnly("bills", 1, () =>
           runModel({ lineAmounts: [19_192], platformFeeCents: 0 }, [
