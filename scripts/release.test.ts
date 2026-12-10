@@ -89,6 +89,17 @@ app-deploy-check\tsuccess
 e2e-after-deploy (1)\tsuccess
 app-rollback\tskipped`);
 
+const shifted = jobs(`app-shift\tsuccess
+app-deploy\tskipped
+app-deploy-check\tsuccess
+e2e-after-deploy (1)\tsuccess
+app-rollback\tskipped`);
+
+const shiftedNothing = jobs(`app-shift\tsuccess
+app-deploy\tskipped
+app-deploy-check\tskipped
+app-rollback\tskipped`);
+
 const docsOnly = jobs(`changes\tsuccess
 app-deploy\tskipped
 app-deploy-check\tskipped
@@ -125,6 +136,24 @@ describe("refuseUnhealthy", () => {
         [push("fix", "success", deployed), rollback],
       ),
     ).not.toThrow();
+  });
+
+  it("allows a later commit once a queued revision shifted and passed", () => {
+    expect(() =>
+      refuseUnhealthy(
+        ["fix", "bad"],
+        [push("fix", "success", shifted), rollback],
+      ),
+    ).not.toThrow();
+  });
+
+  it("refuses a later commit whose shift deployed nothing", () => {
+    expect(() =>
+      refuseUnhealthy(
+        ["fix", "bad"],
+        [push("fix", "success", shiftedNothing), rollback],
+      ),
+    ).toThrow("rolled back bad");
   });
 
   it("refuses a failed run and an unfinished one", () => {
