@@ -14,10 +14,13 @@ import {
   canReleaseBeforeInvoicePaid,
   releasablePayoutGate,
 } from "@/features/payouts/eligibility";
-import { isDeterministicRefusal } from "@/features/payouts/transfer-refusal";
+import {
+  isDeterministicRefusal,
+  transferIdempotencyKey,
+} from "@/features/payouts/transfer-refusal";
+import { isPayoutReleased } from "@/features/payouts/transfer-state";
 import type { VatTreatment } from "@/features/self-billed-invoices/vat-treatment";
 import { asCents } from "@/lib/money";
-import { stripeIdempotencyKey } from "@/lib/stripe-idempotency";
 
 type InvoiceStatus = "draft" | "open" | "paid" | "void" | "uncollectible";
 type StripeError = { type: string; code?: string; statusCode?: number };
@@ -45,6 +48,7 @@ type Payout = {
   refusals: number;
   attempted: boolean;
   paidCents: number;
+  reversed: boolean;
   keys: { key: string; refused: boolean; shouldRefuse: boolean }[];
 };
 
@@ -105,6 +109,7 @@ class App {
           refusals: 0,
           attempted: false,
           paidCents: grossCents(asCents(line.amount), line.vat),
+          reversed: false,
           keys: [],
         },
     );
@@ -187,6 +192,16 @@ class App {
     return true;
   }
 
+  reverseTransferInStripe(line: number): boolean {
+    const payout = this.payouts.find(
+      (candidate) =>
+        candidate.line === line && candidate.transferId && !candidate.reversed,
+    );
+    if (!payout) return false;
+    payout.reversed = true;
+    return true;
+  }
+
   setArchived(archived: boolean): boolean {
     if (this.status === "draft") return false;
     this.archived = archived;
@@ -214,7 +229,15 @@ class App {
       lineItemPayoutsReleased: this.scenario.lines.map((_, index) =>
         this.payouts
           .filter((payout) => payout.line === index)
-          .map((payout) => payout.transferId !== null),
+          .map((payout) =>
+            isPayoutReleased({
+              stripeTransferId: payout.transferId,
+              stripeTransferAmount: asCents(payout.paidCents),
+              transferAmountReversed: payout.reversed
+                ? asCents(payout.paidCents)
+                : null,
+            }),
+          ),
       ),
     });
     if (complete) this.status = "completed";
@@ -252,9 +275,7 @@ class App {
     }
 
     const refusals = payout.refusals;
-    const key = stripeIdempotencyKey("payout", payout.id, {
-      step: refusals > 0 ? `retry-${refusals}` : undefined,
-    });
+    const key = transferIdempotencyKey(payout.id, refusals);
     payout.attempted = true;
     this.stripeCalls += 1;
 
@@ -322,6 +343,7 @@ type Spec = {
   seeded: boolean;
   approved: boolean[];
   released: boolean[];
+  reversed: boolean[];
   orphan: boolean[];
 };
 
@@ -335,6 +357,7 @@ function initialSpec(scenario: Scenario): Spec {
     seeded: false,
     approved: [...flags],
     released: [...flags],
+    reversed: [...flags],
     orphan: [...flags],
   };
 }
@@ -349,7 +372,8 @@ function specActivate(spec: Spec) {
 
 const locked = (spec: Spec) => spec.status === "cancelled" || spec.archived;
 const allApprovedAndReleased = (spec: Spec) =>
-  spec.approved.every(Boolean) && spec.released.every(Boolean);
+  spec.approved.every(Boolean) &&
+  spec.released.every((released, index) => released && !spec.reversed[index]);
 
 function linkOrphans(spec: Spec) {
   if (spec.released.some(Boolean)) return;
@@ -403,12 +427,16 @@ function assertProjection(spec: Spec, app: App) {
     released: app.scenario.lines.map((_, index) =>
       app.payouts.some((payout) => payout.line === index && payout.transferId),
     ),
+    reversed: app.scenario.lines.map((_, index) =>
+      app.payouts.some((payout) => payout.line === index && payout.reversed),
+    ),
   }).toEqual({
     status: spec.status,
     archived: spec.archived,
     invoice: spec.invoice,
     approved: spec.approved,
     released: spec.released,
+    reversed: spec.reversed,
   });
 }
 
@@ -708,6 +736,22 @@ function commandsFor(lineCount: number): fc.Arbitrary<Command>[] {
       { weight: 4 },
     ),
     ...def(
+      "reverseTransferInStripe",
+      line,
+      (spec, app, i) => {
+        const applied = app.reverseTransferInStripe(i);
+        const expected = spec.released[i] && !spec.reversed[i];
+        expect(applied).toBe(expected);
+        if (expected) spec.reversed[i] = true;
+      },
+      (spec, i) => spec.released[i] && !spec.reversed[i],
+      {
+        weight: 2,
+        always: (spec) => spec.invoice === "paid",
+        mirrorsStripeWhenLocked: true,
+      },
+    ),
+    ...def(
       "archive",
       none,
       (spec, app) => {
@@ -872,6 +916,27 @@ describe("campaign lifecycle model", () => {
 
     app.payInvoice();
     expect(app.status).toBe("completed");
+  });
+
+  it("does not complete while a released payout is fully reversed", () => {
+    const app = new App({
+      lines: [
+        { amount: 1000, vat: "none" },
+        { amount: 2000, vat: "none" },
+      ],
+      feeCents: 0,
+    });
+    app.activate();
+    app.approve(0);
+    app.approve(1);
+    app.payInvoice();
+    app.release(0, false, { kind: "success" });
+    app.reverseTransferInStripe(0);
+    app.release(1, false, { kind: "success" });
+
+    expect(app.status).toBe("active");
+    expect(app.release(0, false, { kind: "success" })).toBe("already_released");
+    expect(app.transfersCreated.get(0)).toBe(1);
   });
 
   it("starts every key at payout-<id> and steps it only after a refusal", () => {

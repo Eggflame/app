@@ -321,7 +321,9 @@ export async function getCampaignIdsWithAvailableFunds() {
       // A payout that never carried a transfer has no `stripeTransferId` field
       // at all, and MongoDB tells missing apart from null.
       OR: [{ stripeTransferId: null }, { stripeTransferId: { isSet: false } }],
+      // biome-ignore lint/plugin/no-relation-filter-without-foreign-key: money path, slow available-funds sweep (#1027)
       lineItem: { is: { creator: { is: { payoutMode: "auto" } } } },
+      // biome-ignore lint/plugin/no-relation-filter-without-foreign-key: money path, slow available-funds sweep (#1027)
       campaign: {
         is: {
           status: { not: "cancelled" },
@@ -468,6 +470,7 @@ export async function getPendingPayoutsSummary() {
       // A payout that never carried a transfer has no `stripeTransferId` field
       // at all, and MongoDB tells missing apart from null.
       OR: [{ stripeTransferId: null }, { stripeTransferId: { isSet: false } }],
+      // biome-ignore lint/plugin/no-relation-filter-without-foreign-key: money path, slow pending payouts summary (#1027)
       campaign: {
         is: {
           status: { not: "cancelled" },
@@ -505,6 +508,7 @@ export async function getPendingPayoutsSummary() {
   const pending = candidates.filter(
     (p) =>
       releaseBlockers({
+        // biome-ignore lint/plugin/no-relation-filter-without-foreign-key: a releaseBlockers argument, not a database filter
         payout: { stripeTransferId: null },
         invoice: p.campaign.invoices[0]
           ? {

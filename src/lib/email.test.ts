@@ -1,3 +1,4 @@
+import fc from "fast-check";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
@@ -128,19 +129,33 @@ describe("email.send with Scaleway credentials", () => {
     );
   });
 
-  it("logs and rethrows a wrapped error without the recipient when Scaleway fails", async () => {
+  it("never names the recipient in the thrown error or the log message when Scaleway fails", async () => {
     const email = await loadEmail(FULL);
-    const cause = new Error("scw down");
-    mocks.createEmail.mockRejectedValue(cause);
 
-    const error = await email.send(OPTIONS).catch((e: unknown) => e);
+    await fc.assert(
+      fc.asyncProperty(
+        fc.emailAddress(),
+        fc.string({ maxLength: 30 }),
+        fc.string({ maxLength: 30 }),
+        async (to, before, after) => {
+          const cause = new Error(`${before}${to}${after}`);
+          mocks.createEmail.mockRejectedValueOnce(cause);
+          loggerError.mockClear();
 
-    expect(error).toBeInstanceOf(Error);
-    expect((error as Error).message).toBe("Failed to send email");
-    expect((error as Error).cause).toBe(cause);
-    expect(loggerError).toHaveBeenCalledWith(
-      { err: cause },
-      "Failed to send email",
+          const error = await email
+            .send({ ...OPTIONS, to })
+            .catch((caught: unknown) => caught);
+
+          expect(error).toBeInstanceOf(Error);
+          expect((error as Error).message).not.toContain(to);
+          expect((error as Error).cause).toBe(cause);
+          expect(loggerError).toHaveBeenCalledTimes(1);
+          const [fields, message] = loggerError.mock.calls[0];
+          expect(fields).toEqual({ err: cause });
+          expect(String(message)).not.toContain(to);
+        },
+      ),
+      { numRuns: 100 },
     );
   });
 });

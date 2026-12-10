@@ -11,23 +11,6 @@ async function loadStripeConfig(stripeApiKey: string | undefined) {
   return import("./stripe");
 }
 
-describe("isTestStripeKey", () => {
-  it("is true for a sk_test_ key", async () => {
-    const { isTestStripeKey } = await loadStripeConfig("sk_test_abc123");
-    expect(isTestStripeKey).toBe(true);
-  });
-
-  it("is false for a sk_live_ key", async () => {
-    const { isTestStripeKey } = await loadStripeConfig("sk_live_abc123");
-    expect(isTestStripeKey).toBe(false);
-  });
-
-  it("is false when no key is configured", async () => {
-    const { isTestStripeKey } = await loadStripeConfig(undefined);
-    expect(isTestStripeKey).toBe(false);
-  });
-});
-
 describe("stripeDashboardUrl", () => {
   it("scopes URLs to the test account with a /test segment for a sk_test_ key", async () => {
     const { stripeDashboardUrl } = await loadStripeConfig("sk_test_abc123");

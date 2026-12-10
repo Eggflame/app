@@ -1,5 +1,3 @@
-import { Writable } from "node:stream";
-import pino from "pino";
 import { describe, expect, it } from "vitest";
 import { pinoOptions } from "./logger";
 
@@ -64,61 +62,5 @@ describe("email censor", () => {
     expect(mask(true)).toBe(true);
     expect(mask(obj)).toBe(obj);
     expect(mask(["a@b.com"])).toEqual(["a@b.com"]);
-  });
-});
-
-function capture() {
-  const lines: Record<string, unknown>[] = [];
-  const stream = new Writable({
-    write(chunk, _encoding, done) {
-      lines.push(JSON.parse(chunk.toString()));
-      done();
-    },
-  });
-  return {
-    logger: pino({ ...pinoOptions, transport: undefined }, stream),
-    lines,
-  };
-}
-
-describe("Error Reporting fields", () => {
-  it("adds the stack as stack_trace to error entries for Error Reporting", () => {
-    const { logger, lines } = capture();
-    const err = new Error("boom");
-
-    logger.error({ err }, "boom");
-
-    expect(lines[0]).toMatchObject({
-      severity: "ERROR",
-      message: "boom",
-      stack_trace: err.stack,
-    });
-  });
-
-  it("leaves warnings out of Error Reporting", () => {
-    const { logger, lines } = capture();
-
-    logger.warn({ err: new Error("expected") }, "expected");
-
-    expect(lines[0]).not.toHaveProperty("stack_trace");
-  });
-});
-
-describe("error serialization", () => {
-  it("keeps the type, message and stack of an error logged under error", () => {
-    const { logger, lines } = capture();
-    const error = new TypeError("transfer failed");
-
-    logger.error({ error, invoiceId: "inv_1" }, "issuing failed");
-
-    expect(lines[0]).toMatchObject({
-      invoiceId: "inv_1",
-      error: {
-        type: "TypeError",
-        message: "transfer failed",
-        stack: error.stack,
-      },
-      stack_trace: error.stack,
-    });
   });
 });

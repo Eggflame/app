@@ -1,0 +1,29 @@
+language js
+
+JsPropertyObjectMember(name=$relation, value=JsObjectExpression(members=$inner)) as $filter where {
+  $relation <: r"[\"']?(?:brand|campaign|channel|creator|deliverable|lineItem|organization|payout|trackedLink|user)[\"']?",
+  not $inner <: some JsPropertyObjectMember(name=r"[\"']?(?:select|include|omit|connect|create|connectOrCreate)[\"']?"),
+  $filter <: within JsObjectExpression(members=$members) as $object where {
+    $members <: some $filter,
+    or {
+      $filename <: r".*/db\.ts",
+      $object <: within JsPropertyObjectMember(name=r"[\"']?where[\"']?")
+    },
+    not $members <: some or {
+      JsSpread(argument=$spread) where {
+        not $spread <: JsParenthesizedExpression(expression=JsConditionalExpression())
+      },
+      JsShorthandPropertyObjectMember(name=r"id|(?:brand|campaign|channel|creator|deliverable|lineItem|organization|payout|trackedLink|user)Id"),
+      JsPropertyObjectMember(name=r"[\"']?(?:id|(?:brand|campaign|channel|creator|deliverable|lineItem|organization|payout|trackedLink|user)Id)[\"']?", value=$key) where {
+        or {
+          not $key <: JsObjectExpression(),
+          $key <: JsObjectExpression(members=some JsPropertyObjectMember(name=r"[\"']?(?:equals|in)[\"']?"))
+        }
+      }
+    },
+    not $object <: within JsPropertyObjectMember(name=$parent, value=$object) where {
+      $parent <: r"[\"']?(?:select|include|omit|data|create|createMany|update|updateMany|upsert|connect|connectOrCreate|disconnect|set|orderBy|_count|cursor|is|isNot|(?:brand|campaign|channel|creator|deliverable|lineItem|organization|payout|trackedLink|user))[\"']?"
+    }
+  },
+  register_diagnostic(span=$filter, message="MongoDB looks up the related document for every row this filter scans. Filter on the id or a foreign key beside it, as brandScope in src/features/brand-app/db.ts adds brandId. If the other filters already keep the rows few, add biome-ignore lint/plugin/no-relation-filter-without-foreign-key with the reason.")
+}

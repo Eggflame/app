@@ -79,6 +79,7 @@ export const unapproveDeliverable = async (
 ) => {
   const frozen = await db.payout.findFirst({
     where: {
+      // biome-ignore lint/plugin/no-relation-filter-without-foreign-key: slow unapprove check (#1027)
       lineItem: { deliverable: { id: deliverableId } },
       OR: [
         { stripeTransferId: { not: null } },
