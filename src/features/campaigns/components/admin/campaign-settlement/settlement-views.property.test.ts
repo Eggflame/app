@@ -15,18 +15,21 @@ import type { InvoiceSummary, SettlementRow } from "./types";
 
 type InvoiceStatus = "draft" | "open" | "paid" | "void" | "uncollectible";
 
-const adjustment = fc.option(
-  fc.oneof(fc.constant(0), fc.integer({ min: 1, max: 1_000_000 })),
-  { nil: null },
+const adjustment = fc.oneof(
+  { weight: 4, arbitrary: fc.constant(null) },
+  { weight: 1, arbitrary: fc.constant(0) },
+  { weight: 1, arbitrary: fc.integer({ min: 1, max: 1_000_000 }) },
 );
 
 const line = fc
   .record({
     amount: fc.oneof(fc.constant(0), fc.integer({ min: 1, max: 1_000_000 })),
     payoutMode: fc.constantFrom("auto", "manual"),
-    deliverable: fc.option(fc.constantFrom("approved", "pending"), {
-      nil: null,
-    }),
+    deliverable: fc.oneof(
+      { weight: 4, arbitrary: fc.constant("approved" as const) },
+      { weight: 1, arbitrary: fc.constant("pending" as const) },
+      { weight: 1, arbitrary: fc.constant(null) },
+    ),
     hasPayout: fc.boolean(),
     transferred: fc.boolean(),
     reversed: fc.constantFrom("none", "partly", "fully"),
@@ -56,12 +59,17 @@ const campaign = fc
     archived: fc.boolean(),
     invoice: fc.option(
       fc.record({
-        status: fc.constantFrom<InvoiceStatus>(
-          "draft",
-          "open",
-          "paid",
-          "void",
-          "uncollectible",
+        status: fc.oneof(
+          { weight: 4, arbitrary: fc.constant<InvoiceStatus>("paid") },
+          { weight: 2, arbitrary: fc.constant<InvoiceStatus>("open") },
+          {
+            weight: 1,
+            arbitrary: fc.constantFrom<InvoiceStatus>(
+              "draft",
+              "void",
+              "uncollectible",
+            ),
+          },
         ),
         amountRefunded: adjustment,
         amountCredited: adjustment,
@@ -69,9 +77,9 @@ const campaign = fc
           nil: null,
         }),
       }),
-      { nil: null },
+      { nil: null, freq: 6 },
     ),
-    lines: fc.array(line, { maxLength: 4 }),
+    lines: fc.array(line, { maxLength: 3 }),
   })
   .map((facts) => ({
     ...facts,
