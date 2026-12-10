@@ -50,7 +50,7 @@ describe("getInitials", () => {
     );
   });
 
-  it.fails('returns well-formed text for a name that starts with an emoji, as in "😀 Ada"', () => {
+  it('returns well-formed text for a name that starts with an emoji, as in "😀 Ada"', () => {
     fc.assert(
       fc.property(fc.string({ unit: "grapheme", maxLength: 20 }), (name) => {
         expect(getInitials(name).isWellFormed()).toBe(true);
