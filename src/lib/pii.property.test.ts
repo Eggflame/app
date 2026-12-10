@@ -259,16 +259,32 @@ describe("admin-facing action error messages", () => {
 });
 
 describe("logged third-party errors", () => {
-  it.fails('never carry an email in the logged message of an error, as for an SDK error "http error 400: recipient a@a.com is blocked"', () => {
+  it('never carry an email in the logged message of an error, as for an SDK error "http error 400: recipient a@a.com is blocked"', () => {
     fc.assert(
-      fc.property(email, filler, (value, text) => {
-        const line = JSON.stringify(
-          logJson({ err: new Error(`${text} ${value}`) }, "error"),
-        );
+      fc.property(
+        email,
+        filler,
+        fc.constantFrom("err", "error"),
+        fc.constantFrom("message", "cause", "field"),
+        (value, text, key, where) => {
+          const leaked = `${text} ${value}`;
+          const err =
+            where === "message"
+              ? new Error(leaked)
+              : where === "cause"
+                ? new Error("send failed", { cause: new Error(leaked) })
+                : Object.assign(new Error("send failed"), {
+                    response: { body: { detail: leaked } },
+                  });
+          const line = JSON.stringify(logJson({ [key]: err }, "error"));
 
-        expect(line).not.toContain(value);
-      }),
-      { ...RUNS, examples: [["a@a.com", "http error 400: recipient"]] },
+          expect(line).not.toContain(value);
+        },
+      ),
+      {
+        ...RUNS,
+        examples: [["a@a.com", "http error 400: recipient", "err", "message"]],
+      },
     );
   });
 });
