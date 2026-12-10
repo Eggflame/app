@@ -1,0 +1,10 @@
+{
+  "id": "prisma-schema",
+  "title": "Prisma schema",
+  "extractor": "prisma-schema",
+  "renderer": "database",
+  "inputs": {
+    "schema": "prisma/schema.prisma"
+  },
+  "relevance": ["prisma/schema.prisma"]
+}

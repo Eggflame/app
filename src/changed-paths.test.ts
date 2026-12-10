@@ -46,6 +46,11 @@ const every = {
 it.each([
   ["docs only", ["docs/roadmap.md", "README.md"], none],
   [
+    "projections definitions and bookmarks",
+    [".github/projections/prisma-schema.json", ".projections-bookmarks.json"],
+    none,
+  ],
+  [
     "dependabot config",
     [".github/dependabot.yml"],
     { ...none, workflows: true },
