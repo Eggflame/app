@@ -617,6 +617,7 @@ export async function getReleasedTransferTotalCents({
     where: {
       campaignId,
       id: { not: excludePayoutId },
+      stripeTransferId: { not: null },
       stripeTransferCurrency: currency.toLowerCase(),
     },
     _sum: { stripeTransferAmount: true },
