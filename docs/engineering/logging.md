@@ -6,7 +6,7 @@ The app and the redirect service run on Cloud Run in the `eggflame` GCP project.
 
 - A JSON line becomes a structured `jsonPayload` entry. A line with only `message` and `severity` becomes plain `textPayload`, so put context in fields, not only in the text.
 - Error Reporting picks up an entry by its top-level `stack_trace` field, which must hold the V8 `error.stack`. A nested `err.stack` alone is not enough.
-- Pino redacts only fields named `email`. Text in a log message or in a thrown error message is not redacted, and server actions log every thrown error. Keep personal data out of both.
+- The logger masks a field named `email` and any email address inside an error under `err` or `error`, its cause and its fields. It masks nothing else: the text of a log message, IBANs and tax ids pass through, and server actions log every thrown error. Keep personal data out of both.
 
 ## Next.js output
 
