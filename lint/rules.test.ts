@@ -95,7 +95,20 @@ export const either = (name: string) =>
   db.invoice.count({ where: { OR: [{ stripeInvoiceNumber: name }, { campaign: { name } }] } });
 export const both = (organizationId: string) =>
   db.invoice.count({ where: { AND: { brand: { organizationId } } } });
+export const andSpread = (status: string | null, organizationId: string) =>
+  db.campaign.count({
+    where: { ...(status && { status }), brand: { organizationId } },
+  });
+export const bareTernarySpread = (organizationId: string) =>
+  db.campaign.count({
+    where: { ...active ? { status: active } : {}, brand: { organizationId } },
+  });
+export const backRelations = () => [
+  db.payout.count({ where: { selfBilledInvoice: { stripeInvoiceStatus: "paid" } } }),
+  db.organization.count({ where: { platform: { isNot: null } } }),
+];
 `,
+
   "src/features/relation-bad/db.ts": `
 import { db } from "@/lib/prisma";
 export const scopes = {
@@ -139,6 +152,30 @@ export const include = () =>
 export const order = () =>
   db.campaign.findMany({ orderBy: { brand: { name: "asc" } }, take: 5 });
 export const shape = { campaign: { select: { id: true } } };
+export const orderList = () =>
+  db.campaign.findMany({ orderBy: [{ brand: { name: "asc" } }, { createdAt: "desc" }], take: 5 });
+export const rows = (brandId: string) =>
+  db.campaign.createMany({ data: [{ name: "n", brand: { name: "b" } }] });
+export const keyAboveOr = (brandId: string, name: string) =>
+  db.invoice.count({ where: { brandId, OR: [{ stripeInvoiceNumber: name }, { campaign: { name } }] } });
+export const keyAboveAnd = (brandId: string, organizationId: string) =>
+  db.invoice.count({ where: { brandId, AND: [{ NOT: { brand: { organizationId } } }] } });
+export const keyAboveNested = (ids: string[], organizationId: string) =>
+  db.deliverable.count({
+    where: {
+      lineItemId: { in: ids },
+      lineItem: { OR: [{ campaign: { brand: { organizationId } } }, { creator: { organizationId } }] },
+    },
+  });
+export const equalsKey = (brandId: string, organizationId: string) =>
+  db.campaign.count({ where: { brandId: { equals: brandId }, brand: { organizationId } } });
+export const equalsShorthand = (equals: string, organizationId: string) =>
+  db.campaign.count({ where: { brandId: { equals }, brand: { organizationId } } });
+export const enumField = () => db.channel.count({ where: { platform: { in: ["a"] } } });
+export const enumNot = () => db.channel.count({ where: { platform: { not: "a" } } });
+export const insideIsNot = (id: string) =>
+  db.campaign.count({ where: { id, brand: { isNot: { organization: { slug: "s" } } } } });
+export const isNotAlone = () => ({ isNot: { brand: { organizationId: "o" } } });
 `,
   "src/features/demo/relation-plain.ts": `
 export const viewer = { user: { id: "u", name: "n" } };
@@ -419,7 +456,7 @@ describe("no-floating-sdk-call", () => {
 
 describe("no-relation-filter-without-foreign-key", () => {
   it("flags each relation filter under a where with no id or foreign key beside it", () => {
-    expect(count("src/features/demo/relation-bad.ts", RELATION)).toBe(11);
+    expect(count("src/features/demo/relation-bad.ts", RELATION)).toBe(15);
   });
 
   it("flags a relation filter in any object of a db.ts file", () => {
@@ -433,11 +470,14 @@ describe("no-relation-filter-without-foreign-key", () => {
 
   it("names every to-one relation of the Prisma schema", () => {
     const schema = readFileSync(join(ROOT, "prisma", "schema.prisma"), "utf8");
+    const models = [...schema.matchAll(/^model (\w+) \{/gm)].map(
+      ([, name]) => name,
+    );
     const relations = [
       ...new Set(
-        [
-          ...schema.matchAll(/^\s+(\w+)\s+\w+\??\s+@relation\([^)]*fields:/gm),
-        ].map(([, name]) => name),
+        [...schema.matchAll(/^[ \t]+(\w+)[ \t]+(\w+)\??(?=\s|$)/gm)]
+          .filter(([, , type]) => models.includes(type))
+          .map(([, name]) => name),
       ),
     ].sort();
     const lists = [
@@ -445,11 +485,11 @@ describe("no-relation-filter-without-foreign-key", () => {
         /\(\?:(brand\|(?:\w+\|)*\w+)\)/g,
       ),
     ].map(([, list]) => list.split("|").sort());
-    expect(lists).toHaveLength(4);
+    expect(lists).toHaveLength(5);
     for (const list of lists) {
       expect(
         list,
-        "Make each relation list in lint/no-relation-filter-without-foreign-key.grit name the to-one relations of prisma/schema.prisma.",
+        "Make each relation list in lint/no-relation-filter-without-foreign-key.grit name every to-one relation of prisma/schema.prisma.",
       ).toEqual(relations);
     }
   });
