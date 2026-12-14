@@ -8,11 +8,28 @@ Production runs the image that the devserver ran. A merge to `main` deploys one 
 
 A release builds from source only when no image exists for its commit. That happens when the commit changed only files that the devserver workflow ignores, or when a newer merge replaced its devserver deploy while it waited in the queue. The redirect service has an image only for commits that changed `services/redirect/`, so most releases build it.
 
-Before you publish, run `pnpm script:check-references` against the production database and fix every broken reference it reports. Also run `pnpm script:check-webhook-events` with the production Stripe key and enable every event it reports.
+Before you publish, run `pnpm script:check-webhook-events` with the production Stripe key and enable every event it reports.
 
 Every database needs the partial unique index on `payout.lineItemId` (see [`../domain/campaigns.md`](../domain/campaigns.md)). `pnpm script:find-duplicate-payouts` lists line items with more than one payout and exits 1 while any exist; an admin resolves those by hand. Then `pnpm script:create-payout-line-item-index` creates the index. Both are safe to run again.
 
 Every database also needs the partial unique index on `payout.stripeTransferId`, so one Stripe transfer belongs to one payout. Run `pnpm script:find-duplicate-payout-transfers` first. It lists transfers held by more than one payout and exits 1 while any exist; an admin resolves those by hand. Then run `pnpm script:create-payout-transfer-index`, which refuses to run while duplicates exist. Both are safe to run again.
+
+## Release gates
+
+Before either production deploy starts, the job `release-gates` runs the read-only checks in `src/scripts/release-gates.ts`: broken references, duplicate payouts and duplicate payout transfers. When one finds a problem, nothing deploys and the previous revision keeps serving. Fix the data, then re-run all jobs of the production run. Each merge to `main` runs the same job against the devserver database, so a change to the job runs there before a release.
+
+The job runs as a Cloud Run Job (`.github/workflows/release-job.yaml`), built from `release-job.Dockerfile` for the commit. It connects with a database user that has only the `read` role, and it fails before any check when that user may do more than read. The GitHub run is public, so it shows only the result and a link: the documents each check found are in the job's log in Cloud Logging.
+
+The job's environments and accounts live outside the repo:
+
+| | Production | Devserver |
+| --- | --- | --- |
+| GitHub environment, deploy account | `release-check` (tags `v*`), `deploy-release-prod` | `release-check-dev` (`main`), `deploy-release-dev` |
+| Cloud Run Job, image | `release-gates` | `release-gates-dev` |
+| Runs as | `run-release-prod` | `run-release-dev` |
+| Database URL secret | `PROD_MONGODB_RELEASE_READONLY_URI` | `DEV_MONGODB_RELEASE_READONLY_URI` |
+
+The deploy account may push its image to the `app` repository, deploy and run its job, and act as its runtime account. The runtime account may read only its database secret.
 
 ## Prepare a release
 

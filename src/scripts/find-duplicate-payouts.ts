@@ -1,11 +1,7 @@
 import "dotenv/config";
 import { logger } from "@/lib/logger";
 import { db } from "@/lib/prisma";
-import {
-  DUPLICATE_PAYOUTS_PIPELINE,
-  type DuplicatePayoutGroup,
-  toDuplicatePayoutReports,
-} from "@/scripts/duplicate-payouts";
+import { findDuplicatePayouts } from "@/scripts/duplicate-payouts";
 
 /**
  * Lists every line item with more than one payout, with its campaign and, per
@@ -19,11 +15,7 @@ import {
  */
 
 async function main() {
-  const groups = (await db.payout.aggregateRaw({
-    pipeline: DUPLICATE_PAYOUTS_PIPELINE,
-  })) as unknown as DuplicatePayoutGroup[];
-
-  const reports = toDuplicatePayoutReports(groups);
+  const reports = await findDuplicatePayouts();
   for (const report of reports) {
     logger.warn(report, "Line item has more than one payout");
   }

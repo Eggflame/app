@@ -1,3 +1,5 @@
+import { db } from "@/lib/prisma";
+
 export const DUPLICATE_PAYOUTS_PIPELINE = [
   { $match: { lineItemId: { $type: "objectId" } } },
   {
@@ -58,4 +60,11 @@ export function toDuplicatePayoutReports(
       }))
       .sort((a, b) => (a.createdAt ?? "").localeCompare(b.createdAt ?? "")),
   }));
+}
+
+export async function findDuplicatePayouts() {
+  const groups = (await db.payout.aggregateRaw({
+    pipeline: DUPLICATE_PAYOUTS_PIPELINE,
+  })) as unknown as DuplicatePayoutGroup[];
+  return toDuplicatePayoutReports(groups);
 }
