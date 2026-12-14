@@ -40,8 +40,11 @@ const now = () => Math.floor(Date.now() / 1000);
 const sign = (payload: string, secret = SECRET, timestamp = now()) =>
   stripe.webhooks.generateTestHeaderString({ payload, secret, timestamp });
 
+const BUILT_IN_KEYS = Object.getOwnPropertyNames(Object.prototype);
+
 const eventType = fc.oneof(
   fc.constant(HANDLED),
+  fc.constantFrom(...BUILT_IN_KEYS),
   fc.string({ unit: "grapheme", maxLength: 30 }),
 );
 
@@ -58,20 +61,6 @@ const eventBody = fc
     { requiredKeys: ["type"] },
   )
   .map((event) => JSON.stringify(event));
-
-function stripeCouldSend(body: string): boolean {
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(body);
-  } catch {
-    return true;
-  }
-  if (parsed === null) return false;
-  const { type } = parsed as { type?: unknown };
-  if (type === undefined) return true;
-  if (typeof type === "string") return !(type in {});
-  return typeof type !== "object" || type === null;
-}
 
 const anyBody = fc.oneof(
   eventBody,
@@ -129,18 +118,14 @@ describe.each(DISPATCHERS)("%s webhook dispatcher", (_name, dispatch) => {
 
   it("resolves to an answer for a validly signed body, also when the handler throws", async () => {
     await fc.assert(
-      fc.asyncProperty(
-        anyBody.filter(stripeCouldSend),
-        fc.boolean(),
-        async (body, handlerFails) => {
-          handler.mockReset();
-          if (handlerFails) handler.mockRejectedValue(new Error("boom"));
-          const response = await deliver(dispatch, body, sign(body));
+      fc.asyncProperty(anyBody, fc.boolean(), async (body, handlerFails) => {
+        handler.mockReset();
+        if (handlerFails) handler.mockRejectedValue(new Error("boom"));
+        const response = await deliver(dispatch, body, sign(body));
 
-          expect([200, 400, 500]).toContain(response.status);
-          if (response.status === 500) expect(handler).toHaveBeenCalled();
-        },
-      ),
+        expect([200, 400, 500]).toContain(response.status);
+        if (response.status === 500) expect(handler).toHaveBeenCalled();
+      }),
       RUNS,
     );
   });
@@ -171,11 +156,13 @@ describe.each(DISPATCHERS)("%s webhook dispatcher", (_name, dispatch) => {
     );
   });
 
-  it("acknowledges a validly signed event of a type it does not handle", async () => {
+  it("acknowledges and warns for every validly signed event of a type it does not handle", async () => {
     await fc.assert(
       fc.asyncProperty(
-        eventType.filter((type) => type !== HANDLED && !(type in {})),
+        eventType.filter((type) => type !== HANDLED),
         async (type) => {
+          handler.mockClear();
+          vi.mocked(logger.warn).mockClear();
           const body = JSON.stringify({
             id: "evt_1",
             object:
@@ -186,6 +173,7 @@ describe.each(DISPATCHERS)("%s webhook dispatcher", (_name, dispatch) => {
 
           expect(response.status).toBe(200);
           expect(handler).not.toHaveBeenCalled();
+          expect(logger.warn).toHaveBeenCalled();
         },
       ),
       RUNS,
@@ -193,50 +181,67 @@ describe.each(DISPATCHERS)("%s webhook dispatcher", (_name, dispatch) => {
   });
 });
 
-describe("signed bodies that break the dispatcher", () => {
-  it.fails('v1 throws for the signed body "null" (#857)', async () => {
-    const response = await deliver(handleStripeWebhook, "null", sign("null"));
+describe.each(DISPATCHERS)(
+  "%s webhook dispatcher, signed bodies that are not usable events (#857)",
+  (_name, dispatch) => {
+    const object = dispatch === handleStripeWebhook ? "event" : "v2.core.event";
 
-    expect([200, 400, 500]).toContain(response.status);
-  });
+    const notAnObject = [
+      "null",
+      "1",
+      '"invoice.paid"',
+      "[]",
+      JSON.stringify([{ object, type: HANDLED }]),
+    ];
 
-  it.fails(`v1 throws for the signed body '{"type":{"toString":1}}' (#857)`, async () => {
-    const body = '{"type":{"toString":1}}';
-    const response = await deliver(handleStripeWebhook, body, sign(body));
+    if (dispatch === handleStripeWebhook) {
+      it.each(notAnObject)(
+        "acknowledges %s, warns and runs no handler",
+        async (body) => {
+          const response = await deliver(dispatch, body, sign(body));
 
-    expect([200, 400, 500]).toContain(response.status);
-  });
+          expect(response.status).toBe(200);
+          expect(logger.warn).toHaveBeenCalled();
+          expect(handler).not.toHaveBeenCalled();
+        },
+      );
+    } else {
+      it.each(notAnObject)(
+        "lets the Stripe parser reject %s with 400 and runs no handler",
+        async (body) => {
+          const response = await deliver(dispatch, body, sign(body));
 
-  const unhandled = DISPATCHERS.flatMap(([name, dispatch]) =>
-    ["__proto__", "valueOf", "hasOwnProperty", "constructor"].map(
-      (type) => [name, type, dispatch] as const,
-    ),
-  );
+          expect(response.status).toBe(400);
+          expect(handler).not.toHaveBeenCalled();
+        },
+      );
+    }
 
-  it.fails.each(unhandled)(
-    '%s does not treat the type "%s" as unhandled (#857)',
-    async (_name, type, dispatch) => {
-      const body = JSON.stringify({
-        object: dispatch === handleStripeWebhook ? "event" : "v2.core.event",
-        type,
-      });
+    it.each([
+      JSON.stringify({ object, type: { toString: 1 } }),
+      JSON.stringify({ object, type: [HANDLED] }),
+      JSON.stringify({ object, type: 1 }),
+    ])("acknowledges %s, warns and runs no handler", async (body) => {
       const response = await deliver(dispatch, body, sign(body));
 
       expect(response.status).toBe(200);
       expect(logger.warn).toHaveBeenCalled();
-    },
-  );
-
-  it.fails.each(DISPATCHERS)(
-    '%s runs the handler for the array type ["invoice.paid"] (#857)',
-    async (_name, dispatch) => {
-      const body = JSON.stringify({
-        object: dispatch === handleStripeWebhook ? "event" : "v2.core.event",
-        type: [HANDLED],
-      });
-      await deliver(dispatch, body, sign(body));
-
       expect(handler).not.toHaveBeenCalled();
-    },
-  );
-});
+    });
+
+    it.each([
+      "__proto__",
+      "valueOf",
+      "hasOwnProperty",
+      "constructor",
+      "toString",
+    ])('acknowledges the type "%s" as unhandled and warns', async (type) => {
+      const body = JSON.stringify({ object, type });
+      const response = await deliver(dispatch, body, sign(body));
+
+      expect(response.status).toBe(200);
+      expect(logger.warn).toHaveBeenCalled();
+      expect(handler).not.toHaveBeenCalled();
+    });
+  },
+);

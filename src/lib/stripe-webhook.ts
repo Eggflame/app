@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import type Stripe from "stripe";
 import { logger } from "@/lib/logger";
 import { stripe } from "@/lib/stripe";
+import { routeWebhookEvent } from "@/lib/stripe-webhook-route";
 
 export type StripeWebhookHandler = (event: Stripe.Event) => Promise<void>;
 
@@ -50,24 +51,32 @@ export async function handleStripeWebhook(
     return NextResponse.json({ error: "Invalid signature" }, { status: 400 });
   }
 
-  logger.info(
-    { type: event.type, id: event.id, account: event.account },
-    "Stripe webhook received",
-  );
-
-  const handler = opts.handlers[event.type];
-  if (!handler) {
+  const route = routeWebhookEvent(opts.handlers, event);
+  if (route.kind === "unusable") {
     logger.warn(
-      { type: event.type, id: event.id, account: event.account },
-      "No handler for event type; acknowledging without processing",
+      "Signed Stripe webhook body is not a usable event; acknowledging without processing",
     );
     return NextResponse.json({ received: true });
   }
 
+  logger.info(
+    { type: route.type, id: event.id, account: event.account },
+    "Stripe webhook received",
+  );
+
+  if (route.kind === "unhandled") {
+    logger.warn(
+      { type: route.type, id: event.id, account: event.account },
+      "No handler for event type; acknowledging without processing",
+    );
+    return NextResponse.json({ received: true });
+  }
+  const { handler } = route;
+
   try {
     await handler(event);
   } catch (err) {
-    logger.error({ err, type: event.type }, "Webhook handler error");
+    logger.error({ err, type: route.type }, "Webhook handler error");
     return NextResponse.json(
       { error: "Webhook handler failed" },
       { status: 500 },

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import type Stripe from "stripe";
 import { logger } from "@/lib/logger";
 import { stripe } from "@/lib/stripe";
+import { routeWebhookEvent } from "@/lib/stripe-webhook-route";
 
 export type StripeV2WebhookHandler = (
   notification: Stripe.V2.Core.EventNotification,
@@ -56,24 +57,32 @@ export async function handleStripeV2Webhook(
     return NextResponse.json({ error: "Invalid signature" }, { status: 400 });
   }
 
-  logger.info(
-    { type: notification.type, id: notification.id },
-    "Stripe v2 webhook received",
-  );
-
-  const handler = opts.handlers[notification.type];
-  if (!handler) {
+  const route = routeWebhookEvent(opts.handlers, notification);
+  if (route.kind === "unusable") {
     logger.warn(
-      { type: notification.type, id: notification.id },
-      "No handler for event type; acknowledging without processing",
+      "Signed Stripe v2 webhook body is not a usable event; acknowledging without processing",
     );
     return NextResponse.json({ received: true });
   }
 
+  logger.info(
+    { type: route.type, id: notification.id },
+    "Stripe v2 webhook received",
+  );
+
+  if (route.kind === "unhandled") {
+    logger.warn(
+      { type: route.type, id: notification.id },
+      "No handler for event type; acknowledging without processing",
+    );
+    return NextResponse.json({ received: true });
+  }
+  const { handler } = route;
+
   try {
     await handler(notification);
   } catch (err) {
-    logger.error({ err, type: notification.type }, "V2 webhook handler error");
+    logger.error({ err, type: route.type }, "V2 webhook handler error");
     return NextResponse.json(
       { error: "Webhook handler failed" },
       { status: 500 },
