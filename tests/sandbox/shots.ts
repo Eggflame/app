@@ -15,18 +15,12 @@ import {
   visit,
 } from "./browser";
 import { start, stop } from "./lifecycle";
+import { SANDBOX_DIR } from "./paths";
 
 const PAGES_AT_ONCE = 8;
 
-const { values, positionals: routes } = parseArgs({
-  allowPositionals: true,
-  options: {
-    out: { type: "string" },
-    persona: { type: "string", default: "admin" },
-    record: { type: "boolean", default: false },
-    stop: { type: "boolean", default: false },
-  },
-});
+export const SHOTS_USAGE =
+  "usage: pnpm sandbox shots <route>... [--persona admin|brand|creator] [--out <dir>] [--record] [--stop]";
 
 const slug = (route: string) =>
   route.replace(/^\/|\/$/g, "").replace(/[^a-z0-9]+/gi, "-") || "home";
@@ -74,12 +68,14 @@ const capture = async (
   browser: Browser,
   demo: Demo,
   out: string,
+  persona: string,
+  routes: string[],
 ): Promise<Shot[]> => {
   const contexts = await Promise.all(
     (Object.keys(VIEWPORTS) as ViewportName[]).map(async (viewport) => ({
       viewport,
       context: await openContext(browser, demo, {
-        persona: values.persona,
+        persona,
         viewport,
         theme: THEMES[0],
       }),
@@ -126,13 +122,15 @@ const record = async (
   browser: Browser,
   demo: Demo,
   out: string,
+  persona: string,
+  routes: string[],
   viewport: ViewportName,
   theme: Theme,
 ): Promise<string[]> => {
   const files: string[] = [];
   for (const route of routes) {
     const context = await openContext(browser, demo, {
-      persona: values.persona,
+      persona,
       viewport,
       theme,
       recordTo: out,
@@ -156,49 +154,63 @@ const record = async (
   return files;
 };
 
-const main = async (out: string) => {
-  await start("build");
-  const startedAt = Date.now();
-  const demo = await readDemo();
-  await mkdir(out, { recursive: true });
-  const browser = await launch();
+const stamp = () => new Date().toISOString().replace(/\D/g, "").slice(0, 14);
 
-  const shots = await capture(browser, demo, out);
-  const videos = values.record
-    ? (
-        await Promise.all(
-          (Object.keys(VIEWPORTS) as ViewportName[]).map((viewport) =>
-            record(browser, demo, out, viewport, "light"),
-          ),
-        )
-      ).flat()
-    : [];
-  await browser.close();
-
-  console.log([...shots.map(({ file }) => file), ...videos].join("\n"));
-  console.error(
-    `[sandbox] ${shots.length} screenshots, ${videos.length} recordings in ${((Date.now() - startedAt) / 1000).toFixed(1)} s`,
-  );
-  return shots.flatMap(({ problems }) => problems);
-};
-
-const out = values.out;
-if (!out || !path.isAbsolute(out) || routes.length === 0) {
-  console.error(
-    "usage: pnpm sandbox:shots --out <absolute dir> [--persona admin|brand|creator] [--record] [--stop] <route>...",
-  );
-  process.exit(2);
-}
-
-main(out)
-  // biome-ignore lint/nursery/noMisusedPromises: finally waits for the promise stop() returns
-  .finally(() => (values.stop ? stop() : undefined))
-  .then((problems) => {
-    if (problems.length === 0) return;
-    console.error(`\nProblems:\n${problems.join("\n")}`);
-    process.exit(1);
-  })
-  .catch((error: unknown) => {
-    console.error(error instanceof Error ? error.message : String(error));
-    process.exit(2);
+export const shots = async (args: string[]): Promise<string> => {
+  const { values, positionals: routes } = parseArgs({
+    args,
+    allowPositionals: true,
+    options: {
+      out: { type: "string" },
+      persona: { type: "string", default: "admin" },
+      record: { type: "boolean", default: false },
+      stop: { type: "boolean", default: false },
+    },
   });
+  if (routes.length === 0 || !routes.every((route) => route.startsWith("/"))) {
+    throw new Error(SHOTS_USAGE);
+  }
+  const out = path.resolve(
+    values.out ?? path.join(SANDBOX_DIR, "shots", stamp()),
+  );
+
+  try {
+    await start("build");
+    const startedAt = Date.now();
+    const demo = await readDemo();
+    await mkdir(out, { recursive: true });
+    const browser = await launch();
+
+    const taken = await capture(browser, demo, out, values.persona, routes);
+    const videos = values.record
+      ? (
+          await Promise.all(
+            (Object.keys(VIEWPORTS) as ViewportName[]).map((viewport) =>
+              record(
+                browser,
+                demo,
+                out,
+                values.persona,
+                routes,
+                viewport,
+                "light",
+              ),
+            ),
+          )
+        ).flat()
+      : [];
+    await browser.close();
+
+    console.error(
+      `[sandbox] ${taken.length} screenshots, ${videos.length} recordings in ${((Date.now() - startedAt) / 1000).toFixed(1)} s`,
+    );
+    const problems = taken.flatMap(({ problems }) => problems);
+    if (problems.length > 0) {
+      console.error(`\nProblems:\n${problems.join("\n")}`);
+      process.exitCode = 1;
+    }
+    return [...taken.map(({ file }) => file), ...videos].join("\n");
+  } finally {
+    if (values.stop) await stop();
+  }
+};

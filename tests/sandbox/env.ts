@@ -1,4 +1,7 @@
 import { createHash } from "node:crypto";
+import { existsSync, readFileSync } from "node:fs";
+import path from "node:path";
+import { parse } from "dotenv";
 import {
   APP_PORT,
   FAKE_PORT,
@@ -62,4 +65,31 @@ export const seedProcessEnv = {
   ...process.env,
   ...sandboxAppEnv,
   ...fixtureEnv,
+};
+
+const SANDBOX_OWNED = [
+  "DATABASE_URL",
+  "PORT",
+  "BETTER_AUTH_URL",
+  "NEXT_PUBLIC_APP_URL",
+];
+
+export const keysEnv = (
+  file = path.join(ROOT_DIR, ".env.local"),
+): Record<string, string> => {
+  if (!existsSync(file)) {
+    throw new Error(`--keys reads ${file}, which does not exist`);
+  }
+  const keys = parse(readFileSync(file));
+  for (const name of SANDBOX_OWNED) delete keys[name];
+  if (keys.STRIPE_API_KEY?.startsWith("sk_live_")) {
+    throw new Error("--keys takes a Stripe test key, not a live key");
+  }
+  return keys;
+};
+
+export const appEnvWith = (keys: Record<string, string>) => {
+  const env = { ...sandboxAppEnv, ...keys };
+  if (keys.STRIPE_API_KEY) delete env.STRIPE_API_BASE_URL;
+  return env;
 };

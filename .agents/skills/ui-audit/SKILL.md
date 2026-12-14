@@ -45,22 +45,22 @@ pnpm exec tsx .agents/skills/ui-audit/axe-check.ts <abs out dir> admin \
   /admin /admin/campaigns /admin/campaigns/<seeded.campaignId> /admin/payouts
 ```
 
-It opens each page logged in, waits until it's ready (as `sandbox:shots`
+It opens each page logged in, waits until it's ready (as `sandbox shots`
 does), loads axe-core from cdnjs into it and prints the violations as
 `<impact> <rule> <selectors>`. A violation in the sidebar or header shows
 on every page: report it once.
 
 Tools catch about a third of the problems, so also check by hand, in a
-`runFlow` script or the browser:
+`sandbox flow` script or the browser:
 
 - **Keyboard only:** Tab through each page: every link, button and menu
   reachable in a sensible order, focus visible, Escape closes dialogs,
   sheets, popovers and menus, focus goes back to what opened them. Data
   tables navigate with `onRowClick`: can a keyboard user open a row?
-- **Zoom and width:** `sandbox:shots` already fails on sideways scrolling
+- **Zoom and width:** `sandbox shots` already fails on sideways scrolling
   at 375px. Also look at 200% zoom on desktop: nothing cut off or
   overlapping, sticky footers included.
-- **Both themes:** `sandbox:shots` takes light and dark; look at both.
+- **Both themes:** `sandbox shots` takes light and dark; look at both.
   Text on `muted`, the status tints (`warning-tint`, `success-tint`,
   `destructive-tint`) and `primary-text` are where contrast goes wrong
   first.
@@ -126,7 +126,7 @@ editor all need to keep working with it.
   start` again (ids change on a restart: read `demo.json` again).
 - A route opened as the wrong persona is a 404 or a redirect, which
   `axe-check.ts` would audit as if it were the page. Check each persona's
-  routes with `sandbox:shots` first; it fails on both.
+  routes with `sandbox shots` first; it fails on both.
 
 ## Report
 
