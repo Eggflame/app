@@ -1,8 +1,12 @@
 #!/usr/bin/env bash
 # Builds the Next.js standalone output that the Dockerfile packs.
-# Run it on linux/amd64 with glibc: the native packages it installs go into the image as they are.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+
+if [[ $(uname -sm) != "Linux x86_64" ]] || ! getconf GNU_LIBC_VERSION > /dev/null 2>&1; then
+	echo "Build on Linux x86_64 with glibc: Cloud Run runs only linux/amd64, and the native packages this installs go into the image as they are. Elsewhere, run it in a linux/amd64 Node container, as scripts/deploy-production.sh does."
+	exit 1
+fi
 
 export MONGOMS_DISABLE_POSTINSTALL=1
 export NEXT_TELEMETRY_DISABLED=1
