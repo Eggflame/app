@@ -71,7 +71,7 @@ describe("MongoDB version", () => {
 });
 
 const FETCHES_PACKAGE =
-  /\b(?:npx|pnpx|bunx|pnpm dlx|yarn dlx|(?:npm (?:i|install)|pnpm add) (?:-g|--global))(?:\s+-[-\w]+)*\s+((?:\$\{\{[^}]*\}\}|[^\s$`'\"])+)/g;
+  /\b(?:npx|pnpx|bunx|pnpm dlx|yarn dlx|(?:npm (?:i|install)|pnpm add) (?:-g|--global))(?:\s+-[-\w]+)*\s+((?:\$\{\{[^}]*\}\}|[^\s$`'"])+)/g;
 const EXACT_SPEC = /^(?:@[\w.-]+\/)?[\w.-]+@(?:\d+\.\d+\.\d+|\$\{\{[^}]+\}\})$/;
 const THIS_FILE = "src/versions.test.ts";
 

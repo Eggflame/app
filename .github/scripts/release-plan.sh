@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+# Reads the plan that the phase tasks-plan logged in the execution <execution> of the Cloud Run Job <job>.
+#   digest: prints the plan's digest, for the phase tasks-run. Never echo it: it stays out of the public GitHub log.
+#   summary: writes the ids and kinds of change of the pending tasks to the job summary. The counts stay in Cloud Logging.
+set -euo pipefail
+mode=$1
+job=$2
+execution=$3
+[[ $job =~ ^[a-z0-9-]+$ && $execution =~ ^[a-z0-9-]+$ ]] || { echo "::error::No plan execution to read. Re-run all jobs of the workflow."; exit 1; }
+filter="resource.type=\"cloud_run_job\" AND resource.labels.job_name=\"$job\" AND labels.\"run.googleapis.com/execution_name\"=\"$execution\" AND jsonPayload.message=\"Release plan\""
+entry=""
+for _ in {1..24}; do
+	entry=$(gcloud logging read "$filter" --project "${PROJECT_ID:?}" --freshness 30d --limit 1 --format json | jq -c '.[0].jsonPayload // empty')
+	[[ -n $entry ]] && break
+	sleep 5
+done
+if [[ -z $entry ]]; then
+	echo "::error::No release plan in the log of $job execution $execution. Re-run all jobs of the workflow."
+	exit 1
+fi
+case $mode in
+digest)
+	digest=$(jq -r '.releasePlanDigest // empty' <<<"$entry")
+	[[ $digest =~ ^[0-9a-f]{64}$ ]] || { echo "::error::The release plan has no valid digest."; exit 1; }
+	printf '%s' "$digest"
+	;;
+summary)
+	tasks=$(jq -r '.releasePlanTasks[]? | select((.id | test("^[0-9]{4}-[a-z0-9-]+$")) and (.change | test("^[a-z ]+$"))) | "- `\(.id)`: \(.change)"' <<<"$entry")
+	{
+		echo "### Release plan"
+		if [[ -n $tasks ]]; then
+			echo "After the approval, the job \`release-tasks\` runs these pending tasks, in order. The counts are in the log of \`$job\`, execution \`$execution\`, in Cloud Logging."
+			echo
+			echo "$tasks"
+		else
+			echo "No pending release tasks."
+		fi
+	} >>"${GITHUB_STEP_SUMMARY:-/dev/stdout}"
+	;;
+*)
+	echo "Usage: release-plan.sh digest|summary <job> <execution>" >&2
+	exit 2
+	;;
+esac

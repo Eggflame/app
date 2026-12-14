@@ -1,35 +1,21 @@
 import "dotenv/config";
 import { logger } from "@/lib/logger";
 import { db } from "@/lib/prisma";
-import {
-  createPayoutTransferIndex,
-  findDuplicatePayoutTransfers,
-} from "@/scripts/duplicate-payout-transfers";
+import task from "@/release-tasks/0002-payout-transfer-index";
+import { withTaskDb } from "@/scripts/release-tasks";
 
 /**
- * Creates the unique index that allows one payout per Stripe transfer. It is
- * partial and covers string values only, so payouts with no transfer, or with
- * a transfer cleared to null, never collide. Prisma's `@unique` cannot express
- * a partial index, and `prisma db push` keeps an index it did not create.
- * Idempotent: a second run is a no-op. Refuses to run while any transfer is
- * held by two payouts; resolve those by hand first (see
- * `pnpm script:find-duplicate-payout-transfers`).
+ * Runs the release task `0002-payout-transfer-index` outside the release job,
+ * for databases the job never reaches: tests, the sandbox and previews.
+ * Production and the devserver get it from the job. Idempotent. Refuses to
+ * run while any transfer is held by two payouts.
  *
  * Run with:
  *   pnpm script:create-payout-transfer-index
  */
 
 async function main() {
-  const duplicates = await findDuplicatePayoutTransfers();
-  if (duplicates.length > 0) {
-    for (const duplicate of duplicates) {
-      logger.warn(duplicate, "Transfer is held by more than one payout");
-    }
-    throw new Error(
-      "Some transfers are held by more than one payout. Resolve them, then run this script again.",
-    );
-  }
-  await createPayoutTransferIndex();
+  await withTaskDb((data) => task.run(data));
   logger.info("Payout transfer unique index is in place");
 }
 

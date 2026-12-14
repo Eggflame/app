@@ -9,6 +9,7 @@ import {
   productionChanges,
   publishedVersions,
   refuseUnhealthy,
+  releaseTaskChanges,
 } from "./release";
 import {
   devserverPushRuns,
@@ -128,6 +129,12 @@ const prepare = (options: {
     ),
   );
   section("New or changed scripts", changes.scripts);
+  section(
+    "Release tasks (no manual step: read the plan in the log of release-plan before you approve)",
+    releaseTaskChanges(
+      diff("--name-status", "--no-renames", "--", "src/release-tasks"),
+    ),
+  );
   section("New environment variables and secrets", changes.env);
   section(
     "New Stripe webhook events (the job release-sync adds them before the deploy)",
