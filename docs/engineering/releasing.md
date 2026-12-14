@@ -49,7 +49,7 @@ The task user's privileges are pinned in `src/scripts/task-privileges.ts`: befor
 | `payout` | `createIndex` |
 | `release_task` | `insert` |
 
-A new task that writes another collection or makes another kind of change needs that role widened before the release: `pnpm test` fails until `neededActions` in `src/scripts/task-privileges.test.ts` lists it.
+A new task that writes another collection or makes another kind of change needs that role widened before the release: `pnpm test` fails until `src/scripts/task-privileges.test.ts` lists the new actions.
 
 ## Environments and accounts
 
