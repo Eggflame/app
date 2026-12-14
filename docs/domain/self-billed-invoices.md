@@ -16,7 +16,7 @@ Creators onboarded before this step keep the timestamp they were given at creati
 
 When the Stripe Transfer succeeds but the invoice step fails, `Payout.selfBillingStatus` flips to `failed` and a `self_billing_failed` admin notification is emitted. The retry action (`src/features/self-billed-invoices/actions/admin-retry.ts`):
 
-1. Asserts `selfBillingStatus === "failed"` AND `stripeTransferId` is set, so the Transfer is never re-run.
+1. Asserts `selfBillingStatus === "failed"` AND `stripeTransferId` is set, so the Transfer is never re-run. It refuses a transfer that Stripe fully reversed: the creator kept nothing, so no self-billed invoice is due. A partly reversed transfer can still be retried. `isSelfBillingRetryable` in `src/features/payouts/transfer-state.ts` holds the same rule for every admin surface that offers Retry.
 2. Delegates to `issueForPayout` (`src/features/self-billed-invoices/issue-for-payout.ts`). This is double-click safe: idempotency keys are derived from `payoutId` (issuance steps) and `creatorId` (buyer customer), so a repeated call replays cached Stripe successes and resumes at the first step that never reached Stripe, rather than re-executing everything.
 
 Two payout fields keep a retry equal to the first try:

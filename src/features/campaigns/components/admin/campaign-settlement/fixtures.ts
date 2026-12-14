@@ -1,4 +1,4 @@
-import { asCents, parseMajor, toCents } from "@/lib/money";
+import { parseMajor, sumCents, toCents } from "@/lib/money";
 import type { InvoiceSummary, SettlementRow } from "./types";
 
 export function makeInvoice(
@@ -36,15 +36,15 @@ export const basePayout: NonNullable<SettlementRow["payout"]> = {
 export const failedPayout: NonNullable<SettlementRow["payout"]> = {
   ...basePayout,
   transferId: "tr_1",
-  transferAmount: asCents(50_000),
-  transferAmountReversed: asCents(0),
+  transferAmount: toCents(parseMajor("500")),
+  transferAmountReversed: sumCents(),
   transferCurrency: "eur",
   selfBilling: "failed",
 };
 
 export const reversedFailedPayout: NonNullable<SettlementRow["payout"]> = {
   ...failedPayout,
-  transferAmountReversed: asCents(50_000),
+  transferAmountReversed: toCents(parseMajor("500")),
 };
 
 export function makeSettlementRow(

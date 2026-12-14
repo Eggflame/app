@@ -2,11 +2,7 @@ import { describe, expect, it } from "vitest";
 import { adminRetrySelfBilledInvoiceAction } from "@/features/self-billed-invoices/actions/admin-retry";
 import { STRIPE_ROUTES } from "../../fakes";
 import { prisma } from "../../helpers/db";
-import {
-  deliverWebhook,
-  payout,
-  releasablePayout,
-} from "../payouts/scenario";
+import { deliverWebhook, payout, releasablePayout } from "../payouts/scenario";
 import { fake } from "../stripe";
 import { failedIssuance, selfBilledInvoices } from "./scenario";
 
