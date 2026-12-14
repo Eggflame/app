@@ -28,7 +28,7 @@ function clockFrom(start: number): SmokeClock & { slept: number } {
 
 function refuseForbiddenReads() {
   fake.services.failNext(STRIPE_ROUTES.getBalance, { status: 403 });
-  fake.services.failNext(STRIPE_ROUTES.listWebhookEndpoints, { status: 403 });
+  fake.services.failNext(STRIPE_ROUTES.listTransfers, { status: 403 });
 }
 
 const eventLists = () => fake.services.requests(STRIPE_ROUTES.listEvents);
@@ -84,22 +84,19 @@ describe("the webhook delivery smoke check", () => {
   });
 
   it.each([
-    ["the balance", STRIPE_ROUTES.listWebhookEndpoints],
-    ["webhook endpoints", STRIPE_ROUTES.getBalance],
-  ])(
-    "The key can only read events: a key that can read %s fails before the wait.",
-    async (what, refused) => {
-      fake.services.failNext(refused, { status: 403 });
-      const clock = clockFrom(DEPLOYED);
+    ["the balance", STRIPE_ROUTES.listTransfers],
+    ["transfers", STRIPE_ROUTES.getBalance],
+  ])("A key that can read %s fails before the wait.", async (what, refused) => {
+    fake.services.failNext(refused, { status: 403 });
+    const clock = clockFrom(DEPLOYED);
 
-      await expect(smokeWebhooksPhase(ENV, clock)).rejects.toThrow(
-        `The Stripe key can read ${what}. The smoke check takes a restricted key with only Events: Read.`,
-      );
+    await expect(smokeWebhooksPhase(ENV, clock)).rejects.toThrow(
+      `The Stripe key can read ${what}. The smoke check takes the webhook sync's restricted key, which may read events and manage webhook endpoints, and nothing else.`,
+    );
 
-      expect(clock.slept).toBe(0);
-      expect(eventLists()).toEqual([]);
-    },
-  );
+    expect(clock.slept).toBe(0);
+    expect(eventLists()).toEqual([]);
+  });
 
   it.each([
     ["test", "rk_live_key"],

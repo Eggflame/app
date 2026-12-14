@@ -44,14 +44,14 @@ export function undeliveredEvents(
 
 const FORBIDDEN_READS: ReadonlyArray<[string, () => Promise<unknown>]> = [
   ["the balance", () => stripe.balance.retrieve()],
-  ["webhook endpoints", () => stripe.webhookEndpoints.list({ limit: 1 })],
+  ["transfers", () => stripe.transfers.list({ limit: 1 })],
 ];
 
 /**
- * Stripe cannot say what a restricted key may do, so the check asks for what
+ * Stripe cannot say what a restricted key may do, so the check asks for money
  * the key must not read and requires Stripe to refuse it.
  */
-export async function assertOnlyReadsEvents(): Promise<void> {
+export async function assertCannotReadMoney(): Promise<void> {
   for (const [what, read] of FORBIDDEN_READS) {
     const refused = await read().then(
       () => false,
@@ -62,7 +62,7 @@ export async function assertOnlyReadsEvents(): Promise<void> {
     );
     if (!refused) {
       throw new Error(
-        `The Stripe key can read ${what}. The smoke check takes a restricted key with only Events: Read.`,
+        `The Stripe key can read ${what}. The smoke check takes the webhook sync's restricted key, which may read events and manage webhook endpoints, and nothing else.`,
       );
     }
   }
@@ -96,7 +96,7 @@ export async function smokeWebhooksPhase(
   clock: SmokeClock = realClock,
 ): Promise<void> {
   assertStripeKeyMode(env.STRIPE_API_KEY, env.STRIPE_KEY_MODE);
-  await assertOnlyReadsEvents();
+  await assertCannotReadMoney();
 
   const from = clock.now();
   await clock.sleep(WINDOW_SECONDS + SETTLE_SECONDS);

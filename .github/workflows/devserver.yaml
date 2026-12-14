@@ -648,11 +648,11 @@ jobs:
         uses: ./.github/workflows/release-job.yaml
         secrets: inherit # zizmor: ignore[secrets-inherit]
         with:
-            environment: release-smoke-dev
+            environment: release-sync-dev
             job: release-smoke-dev
             phase: smoke-webhooks
-            run_as: run-release-smoke-dev@eggflame.iam.gserviceaccount.com
-            secrets: STRIPE_API_KEY=projects/431240483292/secrets/SANDBOX_STRIPE_EVENTS_READ_KEY:latest
+            run_as: run-release-sync-dev@eggflame.iam.gserviceaccount.com
+            secrets: STRIPE_API_KEY=projects/431240483292/secrets/SANDBOX_STRIPE_WEBHOOK_SYNC_KEY:latest
             env_vars: STRIPE_KEY_MODE=test
 
     redirect-deploy:

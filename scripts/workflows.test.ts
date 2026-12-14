@@ -534,30 +534,30 @@ describe("workflows", () => {
       steps?: { uses?: string; run?: string; env?: Record<string, string> }[];
     };
 
-    it("The key can only read events: each check uses its own events-read key, in its own environment.", () => {
+    it("Each check uses the webhook sync's key, account and environment, and no other job but the sync holds that key.", () => {
       expect(production["smoke-webhooks"].with).toEqual({
-        environment: "release-smoke",
+        environment: "release-sync",
         job: "release-smoke",
         phase: "smoke-webhooks",
-        run_as: "run-release-smoke-prod@eggflame.iam.gserviceaccount.com",
+        run_as: "run-release-sync-prod@eggflame.iam.gserviceaccount.com",
         secrets:
-          "STRIPE_API_KEY=projects/431240483292/secrets/PROD_STRIPE_EVENTS_READ_KEY:latest",
+          "STRIPE_API_KEY=projects/431240483292/secrets/PROD_STRIPE_WEBHOOK_SYNC_KEY:latest",
         env_vars: "STRIPE_KEY_MODE=live",
       });
       expect(devserver["smoke-webhooks"].with).toEqual({
-        environment: "release-smoke-dev",
+        environment: "release-sync-dev",
         job: "release-smoke-dev",
         phase: "smoke-webhooks",
-        run_as: "run-release-smoke-dev@eggflame.iam.gserviceaccount.com",
+        run_as: "run-release-sync-dev@eggflame.iam.gserviceaccount.com",
         secrets:
-          "STRIPE_API_KEY=projects/431240483292/secrets/SANDBOX_STRIPE_EVENTS_READ_KEY:latest",
+          "STRIPE_API_KEY=projects/431240483292/secrets/SANDBOX_STRIPE_WEBHOOK_SYNC_KEY:latest",
         env_vars: "STRIPE_KEY_MODE=test",
       });
       for (const jobs of [production, devserver]) {
         const users = Object.entries(jobs)
-          .filter(([, job]) => job.with?.secrets?.includes("EVENTS_READ_KEY"))
+          .filter(([, job]) => job.with?.secrets?.includes("WEBHOOK_SYNC_KEY"))
           .map(([id]) => id);
-        expect(users).toEqual(["smoke-webhooks"]);
+        expect(users).toEqual(["release-sync", "smoke-webhooks"]);
       }
     });
 
