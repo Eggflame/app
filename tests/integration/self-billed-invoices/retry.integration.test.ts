@@ -2,7 +2,11 @@ import { describe, expect, it } from "vitest";
 import { adminRetrySelfBilledInvoiceAction } from "@/features/self-billed-invoices/actions/admin-retry";
 import { STRIPE_ROUTES } from "../../fakes";
 import { prisma } from "../../helpers/db";
-import { payout, releasablePayout } from "../payouts/scenario";
+import {
+  deliverWebhook,
+  payout,
+  releasablePayout,
+} from "../payouts/scenario";
 import { fake } from "../stripe";
 import { failedIssuance, selfBilledInvoices } from "./scenario";
 
@@ -23,6 +27,20 @@ function issuanceRequests() {
   return fake.services
     .requests()
     .filter((request) => request.path.startsWith("/v1/invoice"));
+}
+
+async function reverseTransfer(transferId: string, share: number) {
+  const transfer = fake.services.stripe.store.transfers.get(transferId);
+  if (!transfer) throw new Error(`No transfer ${transferId}`);
+  await fake.client.reverseTransfer(
+    transferId,
+    Math.round(transfer.amount * share),
+  );
+  await deliverWebhook("transfer.reversed", {
+    object: "transfer",
+    ...fake.services.stripe.store.transfers.get(transferId),
+  });
+  fake.services.clearTraffic();
 }
 
 async function payoutState(payoutId: string) {
@@ -229,6 +247,57 @@ describe("retrying a self-billed invoice", () => {
 
     expect(result?.data?.status).toBe("issued");
     expect((await payout(scenario.payoutId)).selfBillingStatus).toBe("issued");
+  });
+
+  it("a retry is refused when Stripe fully reversed the transfer", async () => {
+    const scenario = await failedIssuance();
+    await reverseTransfer(scenario.transferId, 1);
+    const before = await payoutState(scenario.payoutId);
+
+    expect(await retry(scenario.payoutId)).toEqual({
+      serverError:
+        "Cannot retry: Stripe reversed this transfer, so no self-billed invoice is due",
+    });
+    expect(fake.services.requests()).toEqual([]);
+    expect(selfBilledInvoices(scenario.payoutId)).toEqual([]);
+    expect(
+      await prisma.selfBilledInvoice.count({
+        where: { payoutId: scenario.payoutId },
+      }),
+    ).toBe(0);
+    expect(await payoutState(scenario.payoutId)).toEqual(before);
+    expect(before.selfBillingStatus).toBe("failed");
+  });
+
+  it("a retry still issues the invoice when the transfer is only partly reversed", async () => {
+    const scenario = await failedIssuance();
+    await reverseTransfer(scenario.transferId, 0.4);
+
+    expect(await retry(scenario.payoutId)).toEqual({
+      data: { payoutId: scenario.payoutId, status: "issued" },
+    });
+    expect(selfBilledInvoices(scenario.payoutId)).toHaveLength(1);
+    expect((await payout(scenario.payoutId)).selfBillingStatus).toBe("issued");
+  });
+
+  it("a retry never creates a second transfer", async () => {
+    const scenario = await failedIssuance();
+    const transfers = [...fake.services.stripe.store.transfers.keys()];
+
+    await retry(scenario.payoutId);
+
+    expect([...fake.services.stripe.store.transfers.keys()]).toEqual(transfers);
+    expect(
+      fake.services
+        .requests()
+        .filter(
+          (request) =>
+            request.method === "POST" && request.path === "/v1/transfers",
+        ),
+    ).toEqual([]);
+    expect((await payout(scenario.payoutId)).stripeTransferId).toBe(
+      scenario.transferId,
+    );
   });
 
   it("refuses a payout that does not exist", async () => {

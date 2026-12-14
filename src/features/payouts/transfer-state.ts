@@ -56,3 +56,16 @@ export function countReleasedPayouts(
     }),
   ).length;
 }
+
+/**
+ * A failed self-billed invoice can be retried only while the transfer stands:
+ * after a full reversal the creator kept nothing to invoice for.
+ */
+export function isSelfBillingRetryable(
+  payout: TransferFacts & {
+    stripeTransferId: string | null;
+    selfBillingStatus: string;
+  },
+): boolean {
+  return payout.selfBillingStatus === "failed" && isPayoutReleased(payout);
+}
