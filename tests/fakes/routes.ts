@@ -40,6 +40,7 @@ export const STRIPE_ROUTES = {
   updateWebhookEndpoint: "POST /v1/webhook_endpoints/:id",
   listEventDestinations: "GET /v2/core/event_destinations",
   updateEventDestination: "POST /v2/core/event_destinations/:id",
+  listEvents: "GET /v1/events",
 } as const;
 
 type RouteValues<T> = T[keyof T];

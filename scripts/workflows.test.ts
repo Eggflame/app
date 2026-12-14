@@ -528,6 +528,77 @@ describe("workflows", () => {
     });
   });
 
+  describe("webhook delivery smoke check", () => {
+    const expression = (body: string) => `\${{ ${body} }}`;
+    type StepJob = CallerJob & {
+      steps?: { uses?: string; run?: string; env?: Record<string, string> }[];
+    };
+
+    it("The key can only read events: each check uses its own events-read key, in its own environment.", () => {
+      expect(production["smoke-webhooks"].with).toEqual({
+        environment: "release-smoke",
+        job: "release-smoke",
+        phase: "smoke-webhooks",
+        run_as: "run-release-smoke-prod@eggflame.iam.gserviceaccount.com",
+        secrets:
+          "STRIPE_API_KEY=projects/431240483292/secrets/PROD_STRIPE_EVENTS_READ_KEY:latest",
+        env_vars: "STRIPE_KEY_MODE=live",
+      });
+      expect(devserver["smoke-webhooks"].with).toEqual({
+        environment: "release-smoke-dev",
+        job: "release-smoke-dev",
+        phase: "smoke-webhooks",
+        run_as: "run-release-smoke-dev@eggflame.iam.gserviceaccount.com",
+        secrets:
+          "STRIPE_API_KEY=projects/431240483292/secrets/SANDBOX_STRIPE_EVENTS_READ_KEY:latest",
+        env_vars: "STRIPE_KEY_MODE=test",
+      });
+      for (const jobs of [production, devserver]) {
+        const users = Object.entries(jobs)
+          .filter(([, job]) => job.with?.secrets?.includes("EVENTS_READ_KEY"))
+          .map(([id]) => id);
+        expect(users).toEqual(["smoke-webhooks"]);
+      }
+    });
+
+    it("runs after the app deploy in production, and on the devserver after a push to main that deployed", () => {
+      expect(production["smoke-webhooks"].needs).toBe("app-deploy");
+      expect(production["smoke-webhooks"].uses).toBe(
+        "./.github/workflows/release-job.yaml",
+      );
+      expect(devserver["smoke-webhooks"].needs).toBe("app-deploy-check");
+      expect(devserver["smoke-webhooks"].if).toBe(
+        expression(
+          "!cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.app-deploy-check.result == 'success'",
+        ),
+      );
+    });
+
+    it("A failed delivery prints the rollback of the app, to the revision that served before, and runs none.", () => {
+      const print = production["smoke-webhooks-rollback"] as StepJob;
+      expect(print.needs).toEqual(["app-deploy", "smoke-webhooks"]);
+      expect(print.if).toBe(
+        expression("!cancelled() && needs.smoke-webhooks.result == 'failure'"),
+      );
+      expect(print.permissions).toEqual({ contents: "read" });
+      expect(print.environment).toBeUndefined();
+      expect(JSON.stringify(print)).not.toMatch(/secrets\.|github\.token/);
+      expect((print.steps ?? []).flatMap((step) => step.uses ?? [])).toEqual([
+        expect.stringMatching(/^actions\/checkout@/),
+      ]);
+      expect(
+        (print.steps ?? []).flatMap((step) =>
+          step.run ? [[step.run, step.env?.PREVIOUS]] : [],
+        ),
+      ).toEqual([
+        [
+          '.github/scripts/print-rollback.sh production "$PREVIOUS"',
+          expression("needs.app-deploy.outputs.previous_revision"),
+        ],
+      ]);
+    });
+  });
+
   describe("end-to-end tests", () => {
     type Step = {
       uses?: string;

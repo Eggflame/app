@@ -73,6 +73,10 @@ The release jobs' environments and accounts live outside the repo:
 | Tasks: Cloud Run Job, image | `release-tasks` | `release-tasks-dev` |
 | Tasks: runs as | `run-release-tasks-prod` | `run-release-tasks-dev` |
 | Tasks: database URL secret | `PROD_MONGODB_RELEASE_TASKS_URI` | `DEV_MONGODB_RELEASE_TASKS_URI` |
+| Smoke: GitHub environment, deploy account | `release-smoke` (tags `v*`), `deploy-release-smoke-prod` | `release-smoke-dev` (`main`), `deploy-release-smoke-dev` |
+| Smoke: Cloud Run Job, image | `release-smoke` | `release-smoke-dev` |
+| Smoke: runs as | `run-release-smoke-prod` | `run-release-smoke-dev` |
+| Smoke: Stripe key secret | `PROD_STRIPE_EVENTS_READ_KEY` (live, restricted, Events: Read only) | `SANDBOX_STRIPE_EVENTS_READ_KEY` (test mode, restricted, Events: Read only) |
 
 Each deploy account may push its image to the `app` repository, deploy and run its job, and act as its runtime account. Each runtime account may read only its own secret. The plan and tasks deploy accounts also read log entries (`roles/logging.viewer` on the project): the plan's account for the job summary, the tasks account for the plan's digest. The tasks deploy account runs its job with an environment override (`roles/run.jobsExecutorWithOverrides` on the job `release-tasks` or `release-tasks-dev`).
 
@@ -116,7 +120,7 @@ written data the old code cannot read, or has moved money.
 
 ## Smoke checks
 
-After the deploys, the job `smoke` in `production.yaml` sends GET requests to production. It has no credentials.
+After the deploys, the job `smoke` in `production.yaml` sends GET requests to production. It has no credentials. The job `smoke-webhooks` checks the Stripe webhook deliveries.
 
 | Check | Passes when |
 | --- | --- |
@@ -124,7 +128,18 @@ After the deploys, the job `smoke` in `production.yaml` sends GET requests to pr
 | `scripts/check-health.sh https://app.eggflame.com` | the app answers after it pings its database |
 | `https://go.eggflame.com/smoke-check-no-such-link` | HTTP 404 `Not found`, which the redirect service answers only after it looked the slug up in the database |
 
-A real short link is not checked, because each visit counts a click in the production database. Stripe webhook deliveries are not checked either: look at both webhook endpoints in the Stripe dashboard after a release that changes payments.
+A real short link is not checked, because each visit counts a click in the production database.
+
+### Webhook deliveries
+
+After the app deploy, the job `smoke-webhooks` runs the release-job phase `smoke-webhooks` (`src/scripts/webhook-delivery.ts`). It waits 10 minutes, then reads the account's own events from the first 5 of them. It fails when one still has a pending webhook delivery (`pending_webhooks` above 0): Stripe still retries it, or gave up. Events from before the job started went to the revision that served before, so they do not count. When it fails, the job `smoke-webhooks-rollback` prints the rollback command of the app. Read the job's log in Cloud Logging first: it names each event, and a pending delivery can come from an endpoint that is not the app's.
+
+The check has limits:
+
+- It sees only v1 events of the account itself. The Connect route gets thin events from connected accounts, and Stripe shows no delivery status for those: look at the Connect event destination in the Stripe dashboard after a release that changes payments.
+- When no event arrives in the 5 minutes, it passes and logs that it proved nothing. A key that may only read events cannot create one.
+
+The job refuses a key that does not fit its `STRIPE_KEY_MODE`, as the webhook sync does. It also fails before the wait unless Stripe refuses the key to read the balance and the webhook endpoints. Give it a restricted key with only Events: Read. Each merge to `main` that deploys the devserver runs the same check against the sandbox account.
 
 A failed check turns the run red. The job summary names the service and prints the command that sends its traffic back to the revision that served before. Nothing rolls back on its own. A rollback is not safe once the new revision wrote data that the old code cannot read, or moved money: fix forward with a [hotfix](#hotfixes) instead. To check again without a deploy, re-run only the failed jobs.
 

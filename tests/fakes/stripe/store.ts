@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { createCounter } from "../service";
 import type { AccountRecord } from "./accounts";
 import type { CustomerRecord, TaxIdRecord } from "./customers";
+import type { EventRecord } from "./events";
 import type {
   CreditNoteRecord,
   InvoiceItemRecord,
@@ -39,6 +40,7 @@ export interface StripeStore {
   readonly taxRates: Map<string, TaxRateRecord>;
   readonly webhookEndpoints: Map<string, WebhookEndpointRecord>;
   readonly eventDestinations: Map<string, EventDestinationRecord>;
+  readonly events: Map<string, EventRecord>;
   /** Platform balance, per currency, served by `GET /v1/balance`. */
   balanceAvailable: BalanceAmount[];
   /** Not-yet-settled balance, per currency, served by `GET /v1/balance`. */
@@ -76,6 +78,7 @@ export function createStore(): StripeStore {
     taxRates: new Map<string, TaxRateRecord>(),
     webhookEndpoints: new Map<string, WebhookEndpointRecord>(),
     eventDestinations: new Map<string, EventDestinationRecord>(),
+    events: new Map<string, EventRecord>(),
   };
 
   let count = createCounter();
