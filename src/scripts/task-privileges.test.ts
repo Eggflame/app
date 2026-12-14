@@ -25,12 +25,29 @@ const ROLE = [
 const needed = neededActions(loadTasks());
 
 describe("excessPrivileges", () => {
-  it("The task database user can create indexes and write only the collections that the tasks name.", () => {
+  it("The task database user may create indexes on any collection of its database, and may write data only to the collections that the tasks name.", () => {
     expect(needed).toEqual({
       payout: ["createIndex"],
       release_task: ["insert"],
     });
     expect(excessPrivileges(status(ROLE), "prod", needed)).toEqual([]);
+    expect(
+      excessPrivileges(
+        status([
+          READ,
+          {
+            resource: { db: "prod", collection: "" },
+            actions: ["createIndex"],
+          },
+          {
+            resource: { db: "prod", collection: "release_task" },
+            actions: ["insert"],
+          },
+        ]),
+        "prod",
+        needed,
+      ),
+    ).toEqual([]);
     expect(
       excessPrivileges(
         status([
