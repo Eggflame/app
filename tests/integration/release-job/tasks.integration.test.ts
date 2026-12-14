@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { loadTasks } from "@/release-tasks";
+import { tasksPlanPhase, tasksRunPhase } from "@/scripts/release-task-phases";
 import {
   type LoadedTask,
   planDigest,
@@ -224,5 +225,19 @@ describe("release tasks", () => {
     await expect(plan(loadTasks())).rejects.toThrow(
       /exists with another definition\. A person must fix this data by hand\./,
     );
+  });
+
+  it("refuse a database user beyond the tasks' needs before any task runs, and a plan user that may write", async () => {
+    const tasks = loadTasks();
+    const digest = await approve(tasks);
+
+    await expect(tasksRunPhase(tasks, digest)).rejects.toThrow(
+      "may do more than the tasks need: <no authenticated user>",
+    );
+    await expect(tasksPlanPhase(tasks)).rejects.toThrow(
+      /may do more than read/,
+    );
+    expect(await payoutIndexes()).not.toContain(LINE_ITEM_INDEX);
+    expect(await ledger()).toEqual([]);
   });
 });

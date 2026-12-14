@@ -4,13 +4,7 @@ import { db } from "@/lib/prisma";
 import { loadTasks } from "@/release-tasks";
 import { assertReadOnly } from "@/scripts/read-only";
 import { runGates } from "@/scripts/release-gates";
-import {
-  planDigest,
-  planTasks,
-  runTasks,
-  withTaskDb,
-} from "@/scripts/release-tasks";
-import { assertTaskPrivileges } from "@/scripts/task-privileges";
+import { tasksPlanPhase, tasksRunPhase } from "@/scripts/release-task-phases";
 import { syncWebhooksPhase } from "@/scripts/webhook-sync";
 
 /**
@@ -51,18 +45,7 @@ async function gates() {
 
 async function tasksPlan() {
   try {
-    await assertReadOnly();
-    const planned = await withTaskDb((data) => planTasks(data, loadTasks()));
-    for (const { id, change, count } of planned) {
-      logger.info({ task: id, change, count }, "Release task planned");
-    }
-    logger.info(
-      {
-        releasePlanDigest: planDigest(planned),
-        releasePlanTasks: planned.map(({ id, change }) => ({ id, change })),
-      },
-      "Release plan",
-    );
+    await tasksPlanPhase(loadTasks());
   } finally {
     await db.$disconnect();
   }
@@ -70,12 +53,7 @@ async function tasksPlan() {
 
 async function tasksRun() {
   try {
-    const tasks = loadTasks();
-    await assertTaskPrivileges(tasks);
-    const ran = await withTaskDb((data) =>
-      runTasks(data, tasks, process.env.RELEASE_PLAN_DIGEST ?? ""),
-    );
-    logger.info({ tasks: ran.length }, "Release tasks finished");
+    await tasksRunPhase(loadTasks(), process.env.RELEASE_PLAN_DIGEST ?? "");
   } finally {
     await db.$disconnect();
   }

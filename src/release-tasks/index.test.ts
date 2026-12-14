@@ -39,9 +39,14 @@ describe("release tasks", () => {
   });
 
   it("A new task may not drop a collection or an index, or unset a field.", () => {
-    for (const file of taskFiles()) {
+    const sources = [
+      ...taskFiles().map((file) => join(dir, file)),
+      join(dir, "..", "scripts", "index-task.ts"),
+      join(dir, "..", "scripts", "release-tasks.ts"),
+    ];
+    for (const file of sources) {
       expect(
-        destructiveCalls(readFileSync(join(dir, file), "utf8")),
+        destructiveCalls(readFileSync(file, "utf8")),
         `${file}: a release task only adds. Keep old data readable by the revision that still serves ("expand, then contract"), and remove nothing in a task.`,
       ).toEqual([]);
     }
