@@ -15,6 +15,11 @@ import {
 } from "@/features/campaigns/invoice-totals";
 import { LinkTransferForm } from "@/features/payouts/components/admin/link-transfer-form";
 import type { getPayoutById } from "@/features/payouts/db";
+import {
+  isSelfBillingRetryable,
+  isTransferFullyReversed,
+  storedTransferFacts,
+} from "@/features/payouts/transfer-state";
 import { RetrySelfBilledInvoiceButton } from "@/features/self-billed-invoices/components/admin/retry-button";
 import { formatCurrency, formatDate, formatDateTime } from "@/lib/format";
 import { asCents, type Cents, subtractCents, sumCents } from "@/lib/money";
@@ -47,7 +52,12 @@ export function PayoutDetailBody({
   const released = !!payout.stripeTransferId;
   const sbi = payout.selfBilledInvoice;
   const sbiCurrency = sbi?.stripeInvoiceCurrency ?? currency;
-  const selfBillingFailed = payout.selfBillingStatus === "failed" && released;
+  const transferFacts = storedTransferFacts(payout);
+  const reversed = isTransferFullyReversed(transferFacts);
+  const selfBillingFailed = isSelfBillingRetryable({
+    ...transferFacts,
+    selfBillingStatus: payout.selfBillingStatus,
+  });
 
   const brandVatTreatment = deriveBrandVatTreatment(payout.campaign.brand);
   const { invoiceTotal: shownInvoiceTotal } = buildSettlementTotals(
@@ -60,21 +70,23 @@ export function PayoutDetailBody({
     ? invoiceIncludesVat(invoice)
     : brandVatTreatment === "nl_vat";
 
-  const creditedToCreator = released
-    ? payout.creatorCurrencyAmount != null && payout.creatorCurrency
-      ? {
-          cents: asCents(payout.creatorCurrencyAmount),
-          currency: payout.creatorCurrency,
-        }
-      : payout.stripeTransferAmount != null &&
-          payout.stripeTransferCurrency &&
-          payout.stripeTransferCurrency.toUpperCase() !== currency.toUpperCase()
+  const creditedToCreator =
+    released && !reversed
+      ? payout.creatorCurrencyAmount != null && payout.creatorCurrency
         ? {
-            cents: asCents(payout.stripeTransferAmount),
-            currency: payout.stripeTransferCurrency,
+            cents: asCents(payout.creatorCurrencyAmount),
+            currency: payout.creatorCurrency,
           }
-        : null
-    : null;
+        : payout.stripeTransferAmount != null &&
+            payout.stripeTransferCurrency &&
+            payout.stripeTransferCurrency.toUpperCase() !==
+              currency.toUpperCase()
+          ? {
+              cents: asCents(payout.stripeTransferAmount),
+              currency: payout.stripeTransferCurrency,
+            }
+          : null
+      : null;
 
   return (
     <div className="space-y-8">
@@ -295,9 +307,11 @@ export function PayoutDetailBody({
           </dl>
         ) : (
           <p className="text-sm text-muted-foreground">
-            {payout.selfBillingStatus === "failed"
-              ? "Self-billing failed. Retry once the issue is resolved."
-              : "Pending, issued automatically after release."}
+            {reversed
+              ? "Transfer reversed. No self-billed invoice is due."
+              : payout.selfBillingStatus === "failed"
+                ? "Self-billing failed. Retry once the issue is resolved."
+                : "Pending, issued automatically after release."}
           </p>
         )}
       </SectionShell>

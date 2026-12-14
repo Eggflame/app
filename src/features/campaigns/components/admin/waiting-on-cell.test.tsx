@@ -20,7 +20,12 @@ describe("WaitingOnCell", () => {
         {
           amount: asCents(10_000),
           deliverable: { status: "approved" },
-          payout: { stripeTransferId: null, selfBillingStatus: "pending" },
+          payout: {
+            stripeTransferId: null,
+            stripeTransferAmount: null,
+            transferAmountReversed: null,
+            selfBillingStatus: "pending",
+          },
         },
       ],
     });

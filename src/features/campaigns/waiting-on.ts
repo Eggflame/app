@@ -4,6 +4,7 @@ import {
   isInvoiceRefundedOrCredited,
   releasablePayoutGate,
 } from "@/features/payouts/eligibility";
+import { isSelfBillingRetryable } from "@/features/payouts/transfer-state";
 import type { Cents } from "@/lib/money";
 
 export type WaitingOn =
@@ -24,6 +25,8 @@ type WaitingOnLineItem = {
   deliverable: { status: DeliverableStatus } | null;
   payout: {
     stripeTransferId: string | null;
+    stripeTransferAmount: Cents | null;
+    transferAmountReversed: Cents | null;
     selfBillingStatus: "pending" | "issued" | "failed";
   } | null;
 };
@@ -63,7 +66,11 @@ export function deriveWaitingOn(input: DeriveWaitingOnInput): WaitingOn {
     return { kind: "review", count: pendingReview.length };
   }
 
-  if (input.lineItems.some((li) => li.payout?.selfBillingStatus === "failed")) {
+  if (
+    input.lineItems.some(
+      (li) => li.payout != null && isSelfBillingRetryable(li.payout),
+    )
+  ) {
     return { kind: "fix-self-billing" };
   }
 

@@ -233,7 +233,12 @@ export async function getAllPayoutsForAdminList() {
 export async function getPayoutSelfBillingState(payoutId: string) {
   return await db.payout.findUnique({
     where: { id: payoutId },
-    select: { selfBillingStatus: true, stripeTransferId: true },
+    select: {
+      selfBillingStatus: true,
+      stripeTransferId: true,
+      stripeTransferAmount: true,
+      transferAmountReversed: true,
+    },
   });
 }
 

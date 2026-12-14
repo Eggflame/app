@@ -2,6 +2,10 @@
 
 import { getPayoutSelfBillingState } from "@/features/payouts/db";
 import {
+  isTransferFullyReversed,
+  storedTransferFacts,
+} from "@/features/payouts/transfer-state";
+import {
   issueForPayout,
   SelfBillingInFlightError,
 } from "@/features/self-billed-invoices/issue-for-payout";
@@ -30,6 +34,11 @@ export const adminRetrySelfBilledInvoiceAction = adminActionClient
     if (!payout.stripeTransferId) {
       throw new ActionError(
         "Cannot retry: this payout has no successful Transfer yet",
+      );
+    }
+    if (isTransferFullyReversed(storedTransferFacts(payout))) {
+      throw new ActionError(
+        "Cannot retry: Stripe reversed this transfer, so no self-billed invoice is due",
       );
     }
     if (payout.selfBillingStatus !== "failed") {

@@ -4,7 +4,7 @@ import { isUnresolvableInvoiceStatus } from "@/features/campaigns/waiting-on";
 import { isInvoiceRefundedOrCredited } from "@/features/payouts/eligibility";
 import { type Cents, sumCents } from "@/lib/money";
 import { willAutoRelease } from "./derive-row-action";
-import { isRowPayoutReleased } from "./row-status";
+import { isRowPayoutReleased, isRowSelfBillingRetryable } from "./row-status";
 import type { InvoiceSummary, SettlementRow } from "./types";
 
 export type NextAction =
@@ -98,7 +98,7 @@ export function deriveNextAction({
     };
   }
 
-  const failedRow = rows.find((r) => r.payout?.selfBilling === "failed");
+  const failedRow = rows.find(isRowSelfBillingRetryable);
   if (failedRow?.payout) {
     return {
       kind: "self-billed-failed",

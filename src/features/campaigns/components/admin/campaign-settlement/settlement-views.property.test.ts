@@ -189,6 +189,8 @@ function list(chosen: Campaign): WaitingOn {
         payout: payout
           ? {
               stripeTransferId: payout.stripeTransferId,
+              stripeTransferAmount: payout.transferAmount,
+              transferAmountReversed: payout.transferAmountReversed,
               selfBillingStatus: payout.selfBilling,
             }
           : null,
