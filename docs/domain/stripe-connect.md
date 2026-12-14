@@ -33,7 +33,9 @@ Two endpoints, two signing secrets. Both verify `stripe-signature`; a verified e
 
 ### Platform endpoint
 
-`POST /api/stripe/webhook` (`src/app/api/stripe/webhook/route.ts`), verified with `STRIPE_PLATFORM_WEBHOOK_SECRET`. The events to enable on each endpoint are in `src/config/stripe-webhook-events.ts`. `pnpm script:check-webhook-events` compares them with the Stripe account.
+`POST /api/stripe/webhook` (`src/app/api/stripe/webhook/route.ts`), verified with `STRIPE_PLATFORM_WEBHOOK_SECRET`. The events to enable on each endpoint are in `src/config/stripe-webhook-events.ts`, and `src/config/stripe-webhook-events.test.ts` fails when a route handles an event that list lacks.
+
+Rule: the release adds every listed event to the account's enabled endpoints before the deploy, and never removes one. The job `release-sync` (see [`../engineering/releasing.md`](../engineering/releasing.md#webhook-sync)) does that for both endpoints. Between the sync and the deploy, the revision that still serves acknowledges a new event with 200 and does not process it, so a handler that must not miss an event sent in that window needs a backfill in its own release.
 
 Stripe is the source of truth for a brand invoice: the `Invoice.stripeInvoice*` columns are a cache of Stripe's object, never an independent state machine. Six of the seven `invoice.*` events re-fetch the invoice from Stripe (`stripe.invoices.retrieve`, not the event payload) and write the fresh values onto the matching row via `syncInvoiceFromStripe`; re-fetching rather than trusting the payload means an out-of-order or replayed event still converges on whatever Stripe currently says.
 

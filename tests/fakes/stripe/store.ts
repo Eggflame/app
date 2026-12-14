@@ -14,6 +14,10 @@ import type {
 } from "./payments";
 import type { TaxRateRecord } from "./tax-rates";
 import type { IdempotentTransferOutcome, TransferRecord } from "./transfers";
+import type {
+  EventDestinationRecord,
+  WebhookEndpointRecord,
+} from "./webhook-endpoints";
 
 /**
  * Everything the Stripe fake remembers. The resource modules are stateless
@@ -33,6 +37,8 @@ export interface StripeStore {
   readonly balanceTransactions: Map<string, BalanceTransactionRecord>;
   readonly accounts: Map<string, AccountRecord>;
   readonly taxRates: Map<string, TaxRateRecord>;
+  readonly webhookEndpoints: Map<string, WebhookEndpointRecord>;
+  readonly eventDestinations: Map<string, EventDestinationRecord>;
   /** Platform balance, per currency, served by `GET /v1/balance`. */
   balanceAvailable: BalanceAmount[];
   /** Not-yet-settled balance, per currency, served by `GET /v1/balance`. */
@@ -68,6 +74,8 @@ export function createStore(): StripeStore {
     balanceTransactions: new Map<string, BalanceTransactionRecord>(),
     accounts: new Map<string, AccountRecord>(),
     taxRates: new Map<string, TaxRateRecord>(),
+    webhookEndpoints: new Map<string, WebhookEndpointRecord>(),
+    eventDestinations: new Map<string, EventDestinationRecord>(),
   };
 
   let count = createCounter();

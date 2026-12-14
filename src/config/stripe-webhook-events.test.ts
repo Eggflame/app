@@ -16,7 +16,7 @@ vi.mock("@/lib/stripe-v2-webhook", () => ({ handleStripeV2Webhook: vi.fn() }));
 
 const request = new Request("https://example.com", { method: "POST" });
 
-describe("handled Stripe webhook events", () => {
+describe("A test fails when a handler handles an event that is not in the declared list.", () => {
   it("lists exactly the events the platform route handles", async () => {
     await platformPost(request);
 

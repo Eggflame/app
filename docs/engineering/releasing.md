@@ -8,8 +8,6 @@ Production runs the image that the devserver ran. A merge to `main` deploys one 
 
 A release builds from source only when no image exists for its commit. That happens when the commit changed only files that the devserver workflow ignores, or when a newer merge replaced its devserver deploy while it waited in the queue. The redirect service has an image only for commits that changed `services/redirect/`, so most releases build it.
 
-Before you publish, run `pnpm script:check-webhook-events` with the production Stripe key and enable every event it reports.
-
 Every database needs the partial unique index on `payout.lineItemId` (see [`../domain/campaigns.md`](../domain/campaigns.md)). `pnpm script:find-duplicate-payouts` lists line items with more than one payout and exits 1 while any exist; an admin resolves those by hand. Then `pnpm script:create-payout-line-item-index` creates the index. Both are safe to run again.
 
 Every database also needs the partial unique index on `payout.stripeTransferId`, so one Stripe transfer belongs to one payout. Run `pnpm script:find-duplicate-payout-transfers` first. It lists transfers held by more than one payout and exits 1 while any exist; an admin resolves those by hand. Then run `pnpm script:create-payout-transfer-index`, which refuses to run while duplicates exist. Both are safe to run again.
@@ -20,16 +18,30 @@ Before either production deploy starts, the job `release-gates` runs the read-on
 
 The job runs as a Cloud Run Job (`.github/workflows/release-job.yaml`), built from `release-job.Dockerfile` for the commit. It connects with a database user that has only the `read` role, and it fails before any check when that user may do more than read. The GitHub run is public, so it shows only the result and a link: the documents each check found are in the job's log in Cloud Logging.
 
-The job's environments and accounts live outside the repo:
+## Webhook sync
+
+After the gates, the job `release-sync` runs the phase `sync-webhooks` (`src/scripts/webhook-sync.ts`). It adds every event in `src/config/stripe-webhook-events.ts` to each enabled webhook endpoint or event destination whose path is a webhook route's path, and both deploys wait for it. It only adds events, never removes one, and never creates, deletes or otherwise changes an endpoint, so running it again changes nothing. When a route has no enabled endpoint, or an endpoint does not listen to the account's own events, it fails before any write and names the route: fix that in the Stripe dashboard, then re-run all jobs. An event the code no longer handles stays on the endpoint: the release report lists it, and you remove it by hand after the deploy. `pnpm script:check-webhook-events` shows what the sync would add, without writing.
+
+The job refuses a key that does not fit its `STRIPE_KEY_MODE`: production takes only a live restricted key (`rk_live_`) with write access to webhook endpoints and event destinations and nothing else; the devserver takes only a test-mode key. Each merge to `main` runs the sync against the devserver's sandbox account.
+
+The sync runs before the `production` approval for now (#707 moves it behind the one approval). That is safe because it only adds events: both webhook routes answer 200 to an event they do not handle, so the revision that still serves acknowledges a new event and does not process it until the deploy. Before this job, Stripe did not send that event at all.
+
+## Environments and accounts
+
+The release jobs' environments and accounts live outside the repo:
 
 | | Production | Devserver |
 | --- | --- | --- |
-| GitHub environment, deploy account | `release-check` (tags `v*`), `deploy-release-prod` | `release-check-dev` (`main`), `deploy-release-dev` |
-| Cloud Run Job, image | `release-gates` | `release-gates-dev` |
-| Runs as | `run-release-prod` | `run-release-dev` |
-| Database URL secret | `PROD_MONGODB_RELEASE_READONLY_URI` | `DEV_MONGODB_RELEASE_READONLY_URI` |
+| Gates: GitHub environment, deploy account | `release-check` (tags `v*`), `deploy-release-prod` | `release-check-dev` (`main`), `deploy-release-dev` |
+| Gates: Cloud Run Job, image | `release-gates` | `release-gates-dev` |
+| Gates: runs as | `run-release-prod` | `run-release-dev` |
+| Gates: database URL secret | `PROD_MONGODB_RELEASE_READONLY_URI` | `DEV_MONGODB_RELEASE_READONLY_URI` |
+| Sync: GitHub environment, deploy account | `release-sync` (tags `v*`), `deploy-release-sync-prod` | `release-sync-dev` (`main`), `deploy-release-sync-dev` |
+| Sync: Cloud Run Job, image | `release-sync` | `release-sync-dev` |
+| Sync: runs as | `run-release-sync-prod` | `run-release-sync-dev` |
+| Sync: Stripe key secret | `PROD_STRIPE_WEBHOOK_SYNC_KEY` (live, restricted) | `SANDBOX_STRIPE_WEBHOOK_SYNC_KEY` (test mode) |
 
-The deploy account may push its image to the `app` repository, deploy and run its job, and act as its runtime account. The runtime account may read only its database secret.
+Each deploy account may push its image to the `app` repository, deploy and run its job, and act as its runtime account. Each runtime account may read only its own secret.
 
 ## Prepare a release
 

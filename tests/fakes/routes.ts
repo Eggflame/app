@@ -36,6 +36,10 @@ export const STRIPE_ROUTES = {
   createAccount: "POST /v2/core/accounts",
   getAccount: "GET /v2/core/accounts/:id",
   createAccountLink: "POST /v2/core/account_links",
+  listWebhookEndpoints: "GET /v1/webhook_endpoints",
+  updateWebhookEndpoint: "POST /v1/webhook_endpoints/:id",
+  listEventDestinations: "GET /v2/core/event_destinations",
+  updateEventDestination: "POST /v2/core/event_destinations/:id",
 } as const;
 
 type RouteValues<T> = T[keyof T];
