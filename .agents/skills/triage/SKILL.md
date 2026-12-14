@@ -1,6 +1,6 @@
 ---
 name: triage
-description: Triage and plan the Eggflame app's open GitHub issues - check each one is still real and not a duplicate, give it its type and area labels, split work bigger than one pull request, and plan the next daily releases as version milestones. Runs as a routine after each nightly release, and by hand. Use when asked to triage, sort, label or plan the issues or the next releases, after filing new issues, after a release, or when an issue has no milestone.
+description: Triage and plan the Eggflame app's open GitHub issues - check each one is still real and not a duplicate, give it its issue type and area labels, split work bigger than one pull request, and plan the next daily releases as version milestones. Runs as a routine after each nightly release, and by hand. Use when asked to triage, sort, label or plan the issues or the next releases, after filing new issues, after a release, or when an issue has no milestone.
 argument-hint: "[issue numbers]"
 ---
 
@@ -20,8 +20,13 @@ nothing.
 - The queue: the issues you were given, or else
   `gh issue list --state open --search "no:milestone" --limit 500`. Skip
   a parent whose sub-issues hold the work.
-- `gh label list`: one `type:` label, and an `area:` label for each part
-  the work changes. A label without a prefix is for PRs only.
+- The issue type: `Bug` when something does not work as it should,
+  `Feature` for a new or changed behavior for admins, brands or creators,
+  and for a parent that holds a feature's decisions and sub-issues, and
+  `Task` for maintenance, tooling or tests with no change people see.
+  Set it with `gh issue edit <N> --type <Type>`.
+- `gh label list`: an `area:` label for each part the work changes. A
+  label without a prefix is for PRs only.
 - `docs/roadmap.md` gives the order of the work.
 
 ## 2. Close out the released version
@@ -39,8 +44,8 @@ Read the body, the comments and the linked issues and PRs. Then decide:
    Fixed: close it as completed and name the PR.
 2. **Duplicate?** Search open and closed issues with its domain words. Keep
    the one with the better spec and close the other with `--duplicate-of`.
-3. **Labels.** Fix the type and areas from step 1. Remove each label
-   without a prefix and each `type:` label past the first one that fits.
+3. **Type and labels.** Fix the issue type and the areas from step 1.
+   Remove each label without a prefix.
    Add `priority:now` to a bug that can move money wrongly, leave money
    with no record, or let someone see another organization's data.
 4. **Size.** An issue is one pull request that a worker can build and
@@ -86,7 +91,7 @@ on it with the reason, and list it under "Needs you". That covers:
   and the roadmap,
 - edit history that holds real data.
 
-End with the plan, one table per version (issue, labels, why it is
-there), then a table of what you changed or closed, then "Needs you".
+End with the plan, one table per version (issue, type and labels, why it
+is there), then a table of what you changed or closed, then "Needs you".
 When the maintainer is in the thread, ask the "Needs you" items in one
 question, with your recommendation first.

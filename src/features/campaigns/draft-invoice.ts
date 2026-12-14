@@ -28,6 +28,7 @@ import {
   syncStripeDraftInvoice,
 } from "@/features/invoices/stripe";
 import type { Invoice } from "@/generated/prisma/client";
+import { logger } from "@/lib/logger";
 import { asCents } from "@/lib/money";
 import { ensureNlVatTaxRate } from "@/lib/nl-vat-tax-rate";
 import { stripeIdempotencyKey } from "@/lib/stripe-idempotency";
@@ -135,6 +136,61 @@ export async function ensureDraftInvoice(
       extractStripeInvoiceFields(fresh),
     );
     return { kind: "synced", invoice: updated };
+  }
+
+  const created = await createInvoiceRecord({
+    stripeInvoiceId: fresh.id,
+    brandId: campaign.brandId,
+    campaignId: campaign.id,
+    currency: campaign.currency,
+    ...extractStripeInvoiceFields(fresh),
+  });
+  return { kind: "synced", invoice: created };
+}
+
+/**
+ * Moves a draft campaign's invoice onto the brand in `campaign`: creates the
+ * new brand's Stripe draft first, then deletes the old drafts, so a failed
+ * create leaves the old draft in place. When an old delete fails, the new
+ * draft is deleted again and the save fails.
+ */
+export async function moveDraftInvoiceToBrand(
+  campaign: DraftInvoiceCampaign,
+): Promise<EnsureDraftInvoiceResult> {
+  if (!brandHasStripeCustomer(campaign.brand)) {
+    return { kind: "failed", reason: BRAND_WITHOUT_STRIPE_CUSTOMER_MESSAGE };
+  }
+
+  const overLimit = invoiceTotalLimitMessage({
+    brand: campaign.brand,
+    lines: campaign.lineItems.map(storedInvoiceLine),
+    platformFeeAmount: asCents(campaign.platformFeeAmount),
+  });
+  if (overLimit) return { kind: "failed", reason: overLimit };
+
+  let fresh: Awaited<ReturnType<typeof createStripeDraftInvoice>>;
+  try {
+    fresh = await createStripeDraftInvoice(
+      await buildStripeInvoiceSpec(campaign, campaign.brand.stripeCustomerId),
+    );
+  } catch (error) {
+    throw new StripeDraftInvoiceError(error);
+  }
+
+  const oldDrafts = await getDraftInvoicesForCampaign(campaign.id);
+  for (const draft of oldDrafts) {
+    try {
+      await deleteStripeDraftInvoice(draft.stripeInvoiceId);
+    } catch (error) {
+      await deleteStripeDraftInvoice(fresh.id).catch((cleanupError) => {
+        logger.error(
+          { error: cleanupError, campaignId: campaign.id },
+          "Failed to remove the new brand's Stripe draft after a failed brand switch",
+        );
+      });
+      throw new StripeDraftInvoiceError(error);
+    }
+    await deleteInvoiceById(draft.id);
   }
 
   const created = await createInvoiceRecord({
