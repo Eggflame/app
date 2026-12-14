@@ -552,6 +552,24 @@ const changesMoreThanNotes = (
   data.paymentTermsDays !== undefined ||
   changesDate(data.targetDate, existing.targetDate);
 
+export const getCampaignLineItemIds = async (campaignId: string) => {
+  // biome-ignore lint/plugin/no-unbounded-find-many: line items of one campaign
+  return await db.campaignLineItem.findMany({
+    where: { campaignId },
+    select: { id: true },
+  });
+};
+
+/** True when the edit names a line item id the campaign does not own. */
+export const hasForeignLineItem = (
+  owned: { id: string }[],
+  data: UpdateCampaignInput,
+) => {
+  if (data.lineItems === undefined) return false;
+  const ownedIds = new Set(owned.map((item) => item.id));
+  return data.lineItems.some((item) => item.id && !ownedIds.has(item.id));
+};
+
 export const updateCampaign = async (
   id: string,
   brandId: string,
@@ -606,10 +624,8 @@ export const updateCampaign = async (
     targetBrandCurrency = targetBrand.currency;
   }
 
-  if (data.lineItems !== undefined) {
-    const ownedIds = new Set(existing.lineItems.map((li) => li.id));
-    const foreign = data.lineItems.some((li) => li.id && !ownedIds.has(li.id));
-    if (foreign) return { kind: "line_item_not_in_campaign" as const };
+  if (hasForeignLineItem(existing.lineItems, data)) {
+    return { kind: "line_item_not_in_campaign" as const };
   }
 
   const operations: Prisma.PrismaPromise<unknown>[] = [];

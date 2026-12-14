@@ -332,6 +332,73 @@ describe("invariant: a Stripe failure leaves the database unchanged", () => {
     expect(stripeInvoices(newCustomer)).toEqual([]);
   });
 
+  it("a draft save with a line item of another campaign makes no Stripe request and changes nothing (#1095)", async () => {
+    const a = await draftCampaign({ amounts: [500] });
+    const b = await draftCampaign({ amounts: [300] });
+    const beforeA = await campaignRows(a.campaignId);
+    const beforeB = await campaignRows(b.campaignId);
+    const stripeBefore = structuredClone(stripeInvoices(a.customerId));
+    fake.services.clearTraffic();
+
+    const result = await adminUpdateCampaignAction({
+      id: a.campaignId,
+      brandId: a.brand.brandId,
+      data: {
+        lineItems: [
+          {
+            id: beforeB.lineItems[0].id,
+            amount: major(900),
+            creatorId: a.creator.creatorId,
+          },
+        ],
+      },
+    });
+
+    expect(result?.serverError).toBe(
+      "A line item does not belong to this campaign.",
+    );
+    expect(fake.services.requests()).toEqual([]);
+    expect(stripeInvoices(a.customerId)).toEqual(stripeBefore);
+    expect(await campaignRows(a.campaignId)).toEqual(beforeA);
+    expect(await campaignRows(b.campaignId)).toEqual(beforeB);
+  });
+
+  it("a brand switch with a line item of another campaign makes no Stripe request and leaves the draft on the old brand (#1095)", async () => {
+    const a = await draftCampaign({ amounts: [500] });
+    const b = await draftCampaign({ amounts: [300] });
+    const beforeA = await campaignRows(a.campaignId);
+    const beforeB = await campaignRows(b.campaignId);
+    const [oldDraft] = stripeInvoices(a.customerId);
+    const newCustomer = await fake.client.seedCustomer();
+    const newBrand = await seedBrand({ stripeCustomerId: newCustomer });
+    fake.services.clearTraffic();
+
+    const result = await adminUpdateCampaignAction({
+      id: a.campaignId,
+      brandId: newBrand.brandId,
+      data: {
+        lineItems: [
+          {
+            id: beforeB.lineItems[0].id,
+            amount: major(900),
+            creatorId: a.creator.creatorId,
+          },
+        ],
+      },
+    });
+
+    expect(result?.serverError).toBe(
+      "A line item does not belong to this campaign.",
+    );
+    expect(fake.services.requests()).toEqual([]);
+    expect(await fake.client.getInvoice(oldDraft.id)).toMatchObject({
+      status: "draft",
+    });
+    expect(stripeInvoices(newCustomer)).toEqual([]);
+    expect(await campaignRows(a.campaignId)).toEqual(beforeA);
+    expect(await campaignRows(b.campaignId)).toEqual(beforeB);
+  });
+
   it("a draft save whose Stripe sync fails writes nothing", async () => {
     const draft = await draftCampaign({ amounts: [300] });
     const before = await campaignRows(draft.campaignId);
