@@ -5,11 +5,11 @@ description: How to prepare a release of the Eggflame app — check main and its
 
 # Releasing the app
 
-Never publish a release, run the production scripts or start the production workflows.
+The app releases once per working day, from the newest commit that passed the devserver's e2e suite. Never publish a release, run the production scripts or start the production workflows.
 
 1. Run `pnpm release:prepare --dry-run` (`--target hotfix/vX.Y.Z` for a hotfix). A refusal stops the release: report it. `production.yaml` also refuses a commit whose devserver run ever rolled back; release a later commit instead.
 2. Judge the risk and find the settings outside the repo with `docs/engineering/releasing.md`. If admins, brands and creators would notice nothing, say so and stop.
 3. Asked only about risk, report and stop. Otherwise run the draft command the dry run printed.
 4. Trim chores from the draft notes (`gh release edit <version> --notes-file <file>`, drafts only) and keep real brand and creator names out.
-5. Give the maintainer the draft link, the notes, the verdict, the open issues left in the version's milestone and the release milestone they move to, and what production must change first, in order. They publish.
-6. After they publish, run `pnpm release:prepare --check` and report. Then move the version's open issues as the maintainer approved and close its milestone. A hotfix without a milestone skips this.
+5. Give the maintainer the draft link, the notes, the verdict, the open issues left in the version's milestone, and what production must change first, in order. They publish.
+6. After they publish, run `pnpm release:prepare --check` and report. Then run the `triage` skill: it closes the version's milestone, moves its open issues to the next version and plans the next releases.

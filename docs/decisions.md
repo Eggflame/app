@@ -7,6 +7,28 @@ work and the choices behind it.
 
 Add an entry when the plan changes: what was decided, why, and what moved.
 
+## 2026-12-14: A release every working day
+
+Releases v0.1.1 and v0.1.2 each held weeks of work and hundreds of
+changed files, so each one was high risk. From now on the app releases
+once per working day, and each issue is one pull request that a worker
+can build and prove in a day.
+
+A version milestone (`v0.1.3`, `v0.1.4`, ...) holds the 1 to 3 issues
+that one release ships. The Backlog milestone and the v0.1.3 and v0.1.4
+milestones were removed; their issues have no milestone again. A triage
+routine runs after each release: it closes the released version's
+milestone, moves what is left to the next one, splits issues bigger
+than one pull request and plans the next 3 versions. An issue without a
+milestone is untriaged or not planned yet. A bug that can move money
+wrongly, leave money with no record or show another organization's data
+gets `priority:now` and goes first.
+
+A workflow will publish the release each night and the maintainer
+approves the deploy in the `production` environment. Before that, the
+release job (#705) moves the manual steps before a release into the
+workflow.
+
 ## 2026-12-09: One-off data scripts that ran are deleted
 
 The maintainer confirmed on 2026-12-09 that six one-off data scripts ran in
