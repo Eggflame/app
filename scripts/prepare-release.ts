@@ -127,13 +127,16 @@ const prepare = (options: {
         `${run.workflowName} (${run.event}): ${run.conclusion || run.status} ${run.url}`,
     ),
   );
-  section("Run on the production database before publishing", [
-    "pnpm script:check-webhook-events (with the production Stripe key)",
-  ]);
   section("New or changed scripts", changes.scripts);
   section("New environment variables and secrets", changes.env);
-  section("New Stripe webhook events", changes.addedEvents);
-  section("Removed Stripe webhook events", changes.removedEvents);
+  section(
+    "New Stripe webhook events (the job release-sync adds them before the deploy)",
+    changes.addedEvents,
+  );
+  section(
+    "Removed Stripe webhook events (the sync never removes one: remove it from the live endpoints by hand after the deploy)",
+    changes.removedEvents,
+  );
   section(
     "Read these diffs for production settings to change",
     changes.infrastructure,

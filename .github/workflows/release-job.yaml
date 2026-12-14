@@ -19,10 +19,15 @@ on:
                 description: The service account the job runs as.
                 required: true
                 type: string
-            database_secret:
-                description: The secret that holds the job's database URL.
+            secrets:
+                description: "The job's secrets, as --set-secrets takes them: NAME=projects/<project>/secrets/<secret>:latest, comma-separated."
                 required: true
                 type: string
+            env_vars:
+                description: "More environment variables, as --set-env-vars takes them: NAME=value, comma-separated."
+                required: false
+                type: string
+                default: ""
         secrets:
             WIF_PROVIDER:
                 required: true
@@ -75,7 +80,8 @@ jobs:
                   JOB: ${{ inputs.job }}
                   PHASE: ${{ inputs.phase }}
                   RUN_AS: ${{ inputs.run_as }}
-                  DATABASE_SECRET: ${{ inputs.database_secret }}
+                  SECRETS: ${{ inputs.secrets }}
+                  ENV_VARS: ${{ inputs.env_vars }}
               run: |
                   docker push --quiet "$IMAGE:$GITHUB_SHA"
                   digest=$(docker inspect --format '{{index .RepoDigests 0}}' "$IMAGE:$GITHUB_SHA")
@@ -83,8 +89,8 @@ jobs:
                       --image "$digest" \
                       --args "$PHASE" \
                       --service-account "$RUN_AS" \
-                      --set-secrets "DATABASE_URL=$DATABASE_SECRET" \
-                      --set-env-vars NODE_ENV=production \
+                      --set-secrets "$SECRETS" \
+                      --set-env-vars "NODE_ENV=production${ENV_VARS:+,$ENV_VARS}" \
                       --labels "commit-sha=$GITHUB_SHA" \
                       --tasks 1 --max-retries 0 --task-timeout 15m
 
