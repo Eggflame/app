@@ -28,6 +28,7 @@ import {
   deleteDraftInvoicesForCampaign,
   ensureDraftInvoice,
   isStripeDraftInvoiceError,
+  moveDraftInvoiceToBrand,
 } from "@/features/campaigns/draft-invoice";
 import {
   invoiceLineFromLineItem,
@@ -339,10 +340,9 @@ async function syncDraftInvoiceForUpdate(
   if (overLimit) throw new ActionError(overLimit);
 
   try {
-    if (brandChanged) {
-      await deleteDraftInvoicesForCampaign(existing.id);
-    }
-    const ensured = await ensureDraftInvoice(snapshot);
+    const ensured = brandChanged
+      ? await moveDraftInvoiceToBrand(snapshot)
+      : await ensureDraftInvoice(snapshot);
     if (ensured.kind === "failed") {
       throw new ActionError(ensured.reason);
     }
