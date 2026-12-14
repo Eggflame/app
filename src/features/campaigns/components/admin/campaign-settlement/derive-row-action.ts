@@ -1,4 +1,5 @@
 import { DeliverableStatus } from "@/features/deliverables/status";
+import { isRowSelfBillingRetryable } from "./row-status";
 import type { SettlementRow } from "./types";
 
 export type RowAction =
@@ -26,7 +27,7 @@ export function deriveRowAction(
   row: SettlementRow,
   active: boolean,
 ): RowAction | null {
-  if (row.payout?.selfBilling === "failed") {
+  if (row.payout && isRowSelfBillingRetryable(row)) {
     return { kind: "retry", payoutId: row.payout.id };
   }
   if (!active || !row.deliverable) return null;

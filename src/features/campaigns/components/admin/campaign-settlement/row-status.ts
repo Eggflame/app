@@ -15,6 +15,12 @@ export function isRowPayoutReleased(
   );
 }
 
+export function isRowSelfBillingRetryable(
+  row: Pick<SettlementRow, "payout">,
+): boolean {
+  return row.payout?.selfBilling === "failed" && isRowPayoutReleased(row);
+}
+
 export type StatusTone = "muted" | "ready" | "failure";
 
 export function statusPhrase(row: SettlementRow): {

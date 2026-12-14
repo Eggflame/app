@@ -35,7 +35,11 @@ import { adminRetrySelfBilledInvoiceAction } from "@/features/self-billed-invoic
 import type { ColumnDef } from "@/lib/table-features";
 import { cn } from "@/lib/utils";
 import { whenSucceeded } from "@/lib/when-succeeded";
-import { statusPhrase, statusToneClass } from "./row-status";
+import {
+  isRowSelfBillingRetryable,
+  statusPhrase,
+  statusToneClass,
+} from "./row-status";
 import { type SelectionGate, selectColumn } from "./settlement-table";
 import type { SettlementRow } from "./types";
 
@@ -201,6 +205,14 @@ function AmountCell({
   );
 }
 
+export function rowMenuItems(row: SettlementRow, releaseLock: string | null) {
+  return {
+    showRelease: releaseGate(row, releaseLock).eligible,
+    showReleaseAnyway: !releaseLock && row.releasableBeforePaid,
+    showRetry: isRowSelfBillingRetryable(row),
+  };
+}
+
 function PayoutRowMenu({
   row,
   currency,
@@ -228,10 +240,10 @@ function PayoutRowMenu({
   );
   const payout = row.payout;
   const selfBilledUrl = payout?.selfBilledUrl ?? null;
-  const showRelease = releaseGate(row, releaseLock).eligible;
-  const showReleaseAnyway = !releaseLock && row.releasableBeforePaid;
-  const showRetry =
-    payout?.selfBilling === "failed" && payout.transferId != null;
+  const { showRelease, showReleaseAnyway, showRetry } = rowMenuItems(
+    row,
+    releaseLock,
+  );
 
   return (
     <div className="flex justify-end">

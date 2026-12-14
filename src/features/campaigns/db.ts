@@ -60,6 +60,8 @@ export const getCampaignsForAdminTable = async () => {
           payouts: {
             select: {
               stripeTransferId: true,
+              stripeTransferAmount: true,
+              transferAmountReversed: true,
               selfBillingStatus: true,
               updatedAt: true,
             },

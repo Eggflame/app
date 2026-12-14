@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { asCents, type Cents } from "@/lib/money";
 import { deriveNextAction } from "./derive-next-action";
-import { basePayout, makeInvoice, makeSettlementRow } from "./fixtures";
+import {
+  basePayout,
+  failedPayout,
+  makeInvoice,
+  makeSettlementRow,
+  reversedFailedPayout,
+} from "./fixtures";
 
 const makeRow = makeSettlementRow;
 
@@ -65,9 +71,7 @@ describe("deriveNextAction", () => {
   });
 
   it("returns invoice-unresolvable when void, even with a failed self-billed row", () => {
-    const rows = [
-      makeRow({ payout: { ...basePayout, selfBilling: "failed" } }),
-    ];
+    const rows = [makeRow({ payout: failedPayout })];
     expect(
       deriveNextAction({
         campaignStatus: "active",
@@ -75,7 +79,7 @@ describe("deriveNextAction", () => {
         invoice: makeInvoice({ stripeInvoiceStatus: "void" }),
         rows,
       }),
-    ).toEqual({ kind: "invoice-unresolvable", replaceable: false });
+    ).toEqual({ kind: "invoice-unresolvable", replaceable: true });
   });
 
   describe("replacement invoice", () => {
@@ -144,7 +148,7 @@ describe("deriveNextAction", () => {
     const rows = [
       makeRow({
         creatorName: "Creator Two",
-        payout: { ...basePayout, id: "po_2", selfBilling: "failed" },
+        payout: { ...failedPayout, id: "po_2" },
       }),
       makeRow({
         lineItemId: "li_2",
@@ -165,6 +169,27 @@ describe("deriveNextAction", () => {
       payoutId: "po_2",
       creatorName: "Creator Two",
     });
+  });
+
+  it("the next action is not 'self-billed-failed' when the failed payout's transfer is fully reversed", () => {
+    const rows = [
+      makeRow({ payout: reversedFailedPayout }),
+      makeRow({
+        lineItemId: "li_2",
+        creatorName: "Creator Two",
+        payout: { ...basePayout, id: "po_2" },
+        eligible: true,
+        amountCents: asCents(5_000),
+      }),
+    ];
+    expect(
+      deriveNextAction({
+        campaignStatus: "active",
+        locked: false,
+        invoice: makeInvoice({ stripeInvoiceStatus: "paid" }),
+        rows,
+      }),
+    ).toMatchObject({ kind: "release-payouts", payoutIds: ["po_2"] });
   });
 
   it("prioritizes approving pending deliverables over releasing eligible payouts", () => {
@@ -195,7 +220,7 @@ describe("deriveNextAction", () => {
     const rows = [
       makeRow({
         creatorName: "Creator Two",
-        payout: { ...basePayout, id: "po_2", selfBilling: "failed" },
+        payout: { ...failedPayout, id: "po_2" },
       }),
       makeRow({
         lineItemId: "li_2",
@@ -222,7 +247,7 @@ describe("deriveNextAction", () => {
     const rows = [
       makeRow({
         creatorName: "Creator Two",
-        payout: { ...basePayout, id: "po_2", selfBilling: "failed" },
+        payout: { ...failedPayout, id: "po_2" },
         deliverable: { id: "del_1", status: "pending" },
       }),
     ];

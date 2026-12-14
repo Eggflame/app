@@ -12,6 +12,7 @@ import {
 } from "@/features/campaigns/table-creators";
 import { deriveWaitingOn } from "@/features/campaigns/waiting-on";
 import { storedInvoiceAdjustments } from "@/features/payouts/eligibility";
+import { storedTransferFacts } from "@/features/payouts/transfer-state";
 import { requireAdmin } from "@/lib/auth-helpers";
 import { asCents, sumCents } from "@/lib/money";
 
@@ -27,12 +28,15 @@ export default async function CampaignsPage() {
     const invoice = storedInvoice
       ? { ...storedInvoice, ...storedInvoiceAdjustments(storedInvoice) }
       : null;
-    const lineItems = campaign.lineItems.map((li) => ({
-      amount: asCents(li.amount),
-      deliverable: li.deliverable ? { status: li.deliverable.status } : null,
-      payout:
-        li.payouts.find((p) => p.stripeTransferId) ?? li.payouts[0] ?? null,
-    }));
+    const lineItems = campaign.lineItems.map((li) => {
+      const payout =
+        li.payouts.find((p) => p.stripeTransferId) ?? li.payouts[0] ?? null;
+      return {
+        amount: asCents(li.amount),
+        deliverable: li.deliverable ? { status: li.deliverable.status } : null,
+        payout: payout && { ...payout, ...storedTransferFacts(payout) },
+      };
+    });
 
     return {
       id: campaign.id,

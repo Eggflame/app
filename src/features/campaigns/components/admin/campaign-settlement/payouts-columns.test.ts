@@ -2,8 +2,16 @@ import { createElement } from "react";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { selectCellLabel } from "@/test/helpers";
-import { makeSettlementRow } from "./fixtures";
-import { createPayoutColumns, releaseGate } from "./payouts-columns";
+import {
+  failedPayout,
+  makeSettlementRow,
+  reversedFailedPayout,
+} from "./fixtures";
+import {
+  createPayoutColumns,
+  releaseGate,
+  rowMenuItems,
+} from "./payouts-columns";
 
 describe("releaseGate", () => {
   it.each([
@@ -23,6 +31,18 @@ describe("releaseGate", () => {
       expect(releaseGate(row, releaseLock)).toEqual(expected);
     },
   );
+});
+
+describe("rowMenuItems", () => {
+  it("offers Retry for a failed self-billed invoice on a standing transfer", () => {
+    const row = makeSettlementRow({ payout: failedPayout });
+    expect(rowMenuItems(row, null).showRetry).toBe(true);
+  });
+
+  it("the payouts row menu offers no Retry for a fully reversed payout", () => {
+    const row = makeSettlementRow({ payout: reversedFailedPayout });
+    expect(rowMenuItems(row, null).showRetry).toBe(false);
+  });
 });
 
 describe("createPayoutColumns", () => {

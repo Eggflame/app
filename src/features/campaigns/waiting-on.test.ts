@@ -61,7 +61,12 @@ describe("deriveWaitingOn", () => {
         {
           amount: asCents(5000),
           deliverable: { status: "approved" },
-          payout: { stripeTransferId: null, selfBillingStatus: "pending" },
+          payout: {
+            stripeTransferId: null,
+            stripeTransferAmount: null,
+            transferAmountReversed: null,
+            selfBillingStatus: "pending",
+          },
         },
       ],
     });
@@ -143,7 +148,12 @@ describe("deriveWaitingOn", () => {
         {
           amount: asCents(5000),
           deliverable: { status: "approved" },
-          payout: { stripeTransferId: null, selfBillingStatus: "pending" },
+          payout: {
+            stripeTransferId: null,
+            stripeTransferAmount: null,
+            transferAmountReversed: null,
+            selfBillingStatus: "pending",
+          },
         },
       ],
     });
@@ -164,7 +174,12 @@ describe("deriveWaitingOn", () => {
         {
           amount: asCents(0),
           deliverable: { status: "approved" },
-          payout: { stripeTransferId: null, selfBillingStatus: "pending" },
+          payout: {
+            stripeTransferId: null,
+            stripeTransferAmount: null,
+            transferAmountReversed: null,
+            selfBillingStatus: "pending",
+          },
         },
       ],
     });
@@ -190,7 +205,12 @@ describe("deriveWaitingOn", () => {
           {
             amount: asCents(5000),
             deliverable: { status: "approved" },
-            payout: { stripeTransferId: null, selfBillingStatus: "pending" },
+            payout: {
+              stripeTransferId: null,
+              stripeTransferAmount: null,
+              transferAmountReversed: null,
+              selfBillingStatus: "pending",
+            },
           },
         ],
       });
@@ -212,7 +232,12 @@ describe("deriveWaitingOn", () => {
         {
           amount: asCents(1000),
           deliverable: { status: "approved" },
-          payout: { stripeTransferId: "tr_123", selfBillingStatus: "issued" },
+          payout: {
+            stripeTransferId: "tr_123",
+            stripeTransferAmount: null,
+            transferAmountReversed: null,
+            selfBillingStatus: "issued",
+          },
         },
       ],
     });
@@ -275,15 +300,51 @@ describe("deriveWaitingOn", () => {
         {
           amount: asCents(5000),
           deliverable: { status: "approved" },
-          payout: { stripeTransferId: "tr_1", selfBillingStatus: "failed" },
+          payout: {
+            stripeTransferId: "tr_1",
+            stripeTransferAmount: null,
+            transferAmountReversed: null,
+            selfBillingStatus: "failed",
+          },
         },
         {
           amount: asCents(5000),
           deliverable: { status: "approved" },
-          payout: { stripeTransferId: null, selfBillingStatus: "pending" },
+          payout: {
+            stripeTransferId: null,
+            stripeTransferAmount: null,
+            transferAmountReversed: null,
+            selfBillingStatus: "pending",
+          },
         },
       ],
     });
     expect(result).toEqual({ kind: "fix-self-billing" });
+  });
+
+  it("waiting-on does not ask to fix self-billing for a fully reversed payout", () => {
+    const result = deriveWaitingOn({
+      status: "active",
+      archived: false,
+      invoice: {
+        stripeInvoiceStatus: "paid",
+        fundsAvailableAt: PAST,
+        amountRefunded: null,
+        amountCredited: null,
+      },
+      lineItems: [
+        {
+          amount: asCents(5000),
+          deliverable: { status: "approved" },
+          payout: {
+            stripeTransferId: "tr_1",
+            stripeTransferAmount: asCents(5000),
+            transferAmountReversed: asCents(5000),
+            selfBillingStatus: "failed",
+          },
+        },
+      ],
+    });
+    expect(result).toBeNull();
   });
 });

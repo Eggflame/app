@@ -5,19 +5,29 @@ import {
   deriveRowAction,
   willAutoRelease,
 } from "./derive-row-action";
-import { basePayout, makeSettlementRow } from "./fixtures";
+import {
+  basePayout,
+  failedPayout,
+  makeSettlementRow,
+  reversedFailedPayout,
+} from "./fixtures";
 
 const makeRow = makeSettlementRow;
 
 describe("deriveRowAction", () => {
   it("returns retry when the self-billed invoice failed, even on an inactive campaign", () => {
     const row = makeRow({
-      payout: { ...basePayout, selfBilling: "failed" },
+      payout: failedPayout,
     });
     expect(deriveRowAction(row, false)).toEqual({
       kind: "retry",
       payoutId: "po_1",
     });
+  });
+
+  it("the row action is not retry for a fully reversed payout", () => {
+    const row = makeRow({ payout: reversedFailedPayout });
+    expect(deriveRowAction(row, false)).toBeNull();
   });
 
   it("returns null when the campaign is inactive and nothing failed", () => {
