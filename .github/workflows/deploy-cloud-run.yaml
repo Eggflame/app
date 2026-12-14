@@ -28,7 +28,7 @@ on:
                 type: string
                 default: ""
             rollback_point:
-                description: Record the serving and the new revision for a rollback, and route all traffic to the new revision by name, so a newer revision without traffic never takes it.
+                description: Name the new revision for a rollback, and route all traffic to the new revision by name, so a newer revision without traffic never takes it.
                 required: false
                 type: boolean
                 default: false
@@ -150,15 +150,18 @@ jobs:
 
             - name: Record the revision that serves now and name the new one
               id: serving
-              if: inputs.rollback_point
               env:
                   SERVICE: ${{ inputs.service }}
+                  ROLLBACK_POINT: ${{ inputs.rollback_point }}
                   SUFFIX: ${{ inputs.revision_suffix || format('d{0}-{1}', github.run_id, github.run_attempt) }}
               run: |
                   gcloud run services describe "$SERVICE" --region "$REGION" --project "$PROJECT_ID" --format json |
-                      .github/scripts/serving-revision.sh | grep '^revision=' | tee -a "$GITHUB_OUTPUT"
-                  echo "suffix=$SUFFIX" | tee -a "$GITHUB_OUTPUT"
-                  echo "new=$SERVICE-$SUFFIX" | tee -a "$GITHUB_OUTPUT"
+                      .github/scripts/serving-revision.sh | grep '^revision=' | tee -a "$GITHUB_OUTPUT" ||
+                      [[ $ROLLBACK_POINT != true ]]
+                  if [[ $ROLLBACK_POINT == true ]]; then
+                      echo "suffix=$SUFFIX" | tee -a "$GITHUB_OUTPUT"
+                      echo "new=$SERVICE-$SUFFIX" | tee -a "$GITHUB_OUTPUT"
+                  fi
 
             - name: Deploy to Cloud Run
               uses: google-github-actions/deploy-cloudrun@2028e2d7d30a78c6910e0632e48dd561b064884d # v3.0.1

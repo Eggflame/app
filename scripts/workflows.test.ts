@@ -208,6 +208,116 @@ describe("workflows", () => {
     expect(jobs["redirect-deploy"].needs).toBe("changes");
   });
 
+  describe("smoke checks after a production deploy", () => {
+    type SmokeJob = Job & {
+      needs?: string[];
+      "continue-on-error"?: unknown;
+      steps: {
+        id?: string;
+        if?: string;
+        run?: string;
+        uses?: string;
+        env?: Record<string, string>;
+        "continue-on-error"?: unknown;
+      }[];
+    };
+    const jobs = workflows.find(({ name }) => name === "production.yaml")
+      ?.workflow.jobs as Record<string, SmokeJob>;
+    const smoke = jobs.smoke;
+    const expression = (body: string) => `\${{ ${body} }}`;
+    const step = (id: string) => smoke.steps.find((each) => each.id === id);
+
+    it("run after both deploys, each check only for a deploy that passed", () => {
+      expect(smoke.needs).toEqual(["app-deploy", "redirect-deploy"]);
+      expect(smoke.if).toBe(
+        expression(
+          "!cancelled() && (needs.app-deploy.result == 'success' || needs.redirect-deploy.result == 'success')",
+        ),
+      );
+      for (const [id, deploy, script] of [
+        [
+          "login",
+          "app-deploy",
+          "check-response.sh https://app.eggflame.com/login 200",
+        ],
+        ["health", "app-deploy", "check-health.sh https://app.eggflame.com"],
+        [
+          "redirect",
+          "redirect-deploy",
+          "check-response.sh https://go.eggflame.com/",
+        ],
+      ]) {
+        expect(step(id)?.if).toBe(
+          expression(`!cancelled() && needs.${deploy}.result == 'success'`),
+        );
+        expect(step(id)?.run).toContain(`scripts/${script}`);
+      }
+    });
+
+    it("have no write credentials", () => {
+      expect(smoke.permissions).toEqual({ contents: "read" });
+      expect(smoke.environment).toBeUndefined();
+      expect(smoke.secrets).toBeUndefined();
+      expect(JSON.stringify(smoke)).not.toMatch(/secrets\.|github\.token/);
+    });
+
+    it("never run a rollback, only print one, and fail the run", () => {
+      expect(smoke.steps.flatMap((each) => each.uses ?? [])).toEqual([
+        expect.stringMatching(/^actions\/checkout@/),
+      ]);
+      const scripts = smoke.steps.flatMap(
+        (each) => each.run?.split(" ")[0] ?? [],
+      );
+      expect(scripts).toEqual([
+        "scripts/check-response.sh",
+        "scripts/check-health.sh",
+        "scripts/check-response.sh",
+        ".github/scripts/print-rollback.sh",
+        ".github/scripts/print-rollback.sh",
+      ]);
+      expect(smoke["continue-on-error"]).toBeUndefined();
+      for (const each of smoke.steps) {
+        expect(each["continue-on-error"]).toBeUndefined();
+      }
+    });
+
+    it("print the rollback of the service whose check failed, to the revision that served before", () => {
+      const printed = smoke.steps
+        .filter((each) => each.run?.includes("print-rollback.sh"))
+        .map((each) => [each.if, each.env?.PREVIOUS, each.run]);
+      expect(printed).toEqual([
+        [
+          expression(
+            "!cancelled() && (steps.login.outcome == 'failure' || steps.health.outcome == 'failure')",
+          ),
+          expression("needs.app-deploy.outputs.previous_revision"),
+          '.github/scripts/print-rollback.sh production "$PREVIOUS"',
+        ],
+        [
+          expression("!cancelled() && steps.redirect.outcome == 'failure'"),
+          expression("needs.redirect-deploy.outputs.previous_revision"),
+          '.github/scripts/print-rollback.sh redirect "$PREVIOUS"',
+        ],
+      ]);
+      expect(jobs["app-deploy"]).toHaveProperty("with.service", "production");
+      expect(jobs["redirect-deploy"]).toHaveProperty(
+        "with.service",
+        "redirect",
+      );
+    });
+
+    it("know the revision that served before every deploy, also without a rollback point", () => {
+      const deploy = parse(
+        readFileSync(join(dir, "deploy-cloud-run.yaml"), "utf8"),
+      ) as { jobs: { deploy: SmokeJob } };
+      const serving = deploy.jobs.deploy.steps.find(
+        (each) => each.id === "serving",
+      );
+      expect(serving).toBeDefined();
+      expect(serving?.if).toBeUndefined();
+    });
+  });
+
   describe("end-to-end tests", () => {
     type Step = {
       uses?: string;
