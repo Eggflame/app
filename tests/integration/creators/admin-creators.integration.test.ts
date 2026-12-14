@@ -395,7 +395,7 @@ describe("getOwedPayoutsForCreator", () => {
     ]);
   });
 
-  it.fails("lists a payout that was never claimed (#912)", async () => {
+  it("lists a payout that was never claimed", async () => {
     const owed = await seedPayoutScenario(fake.client, {
       invoiceStatus: "paid",
     });

@@ -233,7 +233,7 @@ export const getOwedPayoutsForCreator = async (creatorId: string) => {
   // biome-ignore lint/plugin/no-unbounded-find-many: unpaid payouts of one creator
   return await db.payout.findMany({
     where: {
-      stripeTransferId: null,
+      OR: [{ stripeTransferId: null }, { stripeTransferId: { isSet: false } }],
       // biome-ignore lint/plugin/no-relation-filter-without-foreign-key: money path, slow owed payouts read (#1027)
       lineItem: { creatorId },
       // biome-ignore lint/plugin/no-relation-filter-without-foreign-key: money path, slow owed payouts read (#1027)
