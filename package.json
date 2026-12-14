@@ -28,7 +28,6 @@
     "test:e2e": "tsx scripts/heavy-tests.ts e2e",
     "test:e2e:ui": "tsx scripts/heavy-tests.ts e2e:ui",
     "sandbox": "tsx tests/sandbox/cli.ts",
-    "sandbox:shots": "tsx tests/sandbox/shots.ts",
     "worktrees:clean": "tsx scripts/clean-worktrees.ts",
     "release:prepare": "tsx scripts/prepare-release.ts",
     "db:generate": "prisma generate",

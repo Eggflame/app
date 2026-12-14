@@ -7,6 +7,8 @@ import { acquireSlot, SLOT_COUNT } from "../setup/slots";
 import { lastActivityAt } from "./activity";
 import { dropDatabase } from "./empty-database";
 import {
+  appEnvWith,
+  keysEnv,
   SANDBOX_BASE_URL,
   SANDBOX_DATABASE_URL,
   SANDBOX_DB_NAME,
@@ -14,7 +16,6 @@ import {
   SANDBOX_MONGO_PORT,
   SANDBOX_SHORT_LINK_BASE_URL,
   SANDBOX_SHORT_LINK_PORT,
-  sandboxAppEnv,
 } from "./env";
 import { sourceFingerprint } from "./fingerprint";
 import { type Mode, writeState } from "./lifecycle";
@@ -23,10 +24,12 @@ import { run, seedScenario, waitUntilAnswers } from "./process";
 import { acquireLease, ensureSharedMongo } from "./shared-mongo";
 
 const MODE: Mode = process.env.SANDBOX_MODE === "dev" ? "dev" : "build";
+const KEYS = process.env.SANDBOX_KEYS === "1";
+const appEnv = appEnvWith(KEYS ? keysEnv() : {});
 
 const env = {
   ...process.env,
-  ...sandboxAppEnv,
+  ...appEnv,
   NEXT_TELEMETRY_DISABLED: "1",
   ...(MODE === "build" ? { NEXT_DIST_DIR: BUILD_DIST_DIR } : {}),
 };
@@ -129,6 +132,7 @@ const build = async () => {
     if (built && current === fingerprint) return;
     await writeState({
       mode: MODE,
+      keys: KEYS,
       fingerprint: current,
       generation,
       ready: false,
@@ -148,7 +152,7 @@ const startApp = async () => {
   if (MODE === "build") await build();
   const command = MODE === "dev" ? ["dev"] : ["start"];
   log(`starting next ${command[0]} on ${SANDBOX_BASE_URL}`);
-  app = spawn(NEXT_BIN, [...command, "-p", String(sandboxAppEnv.PORT)], {
+  app = spawn(NEXT_BIN, [...command, "-p", String(appEnv.PORT)], {
     cwd: ROOT_DIR,
     env,
     stdio: ["ignore", "pipe", "pipe"],
@@ -168,7 +172,13 @@ const startApp = async () => {
 
 const markReady = () => {
   generation += 1;
-  return writeState({ mode: MODE, fingerprint, generation, ready: true });
+  return writeState({
+    mode: MODE,
+    keys: KEYS,
+    fingerprint,
+    generation,
+    ready: true,
+  });
 };
 
 const stopApp = () =>
@@ -184,7 +194,13 @@ let rebuilding: Promise<void> | undefined;
 let rebuildRequested = false;
 
 const rebuild = async () => {
-  await writeState({ mode: MODE, fingerprint, generation, ready: false });
+  await writeState({
+    mode: MODE,
+    keys: KEYS,
+    fingerprint,
+    generation,
+    ready: false,
+  });
   restartingApp = true;
   await stopApp();
   restartingApp = false;
@@ -193,7 +209,12 @@ const rebuild = async () => {
 };
 
 const main = async () => {
-  await writeState({ mode: MODE, generation, ready: false });
+  await writeState({
+    mode: MODE,
+    keys: KEYS,
+    generation,
+    ready: false,
+  });
   const release = await acquireSlot({
     onWait: () => log(`all ${SLOT_COUNT} sandbox slots are busy, waiting`),
   });

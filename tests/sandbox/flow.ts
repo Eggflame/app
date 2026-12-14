@@ -1,5 +1,7 @@
 import { mkdir, rename } from "node:fs/promises";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
+import { parseArgs } from "node:util";
 import type { Page } from "@playwright/test";
 import {
   launch,
@@ -9,6 +11,7 @@ import {
   type ViewportName,
 } from "./browser";
 import { start } from "./lifecycle";
+import { SANDBOX_DIR } from "./paths";
 
 interface FlowOptions {
   name: string;
@@ -18,7 +21,7 @@ interface FlowOptions {
   theme?: Theme;
 }
 
-interface FlowTools {
+export interface FlowTools {
   page: Page;
   shot: (label: string) => Promise<string>;
 }
@@ -72,4 +75,42 @@ export const runFlow = async (
       `[sandbox] flow "${name}" took ${((Date.now() - startedAt) / 1000).toFixed(1)} s`,
     );
   }
+};
+
+export const FLOW_USAGE =
+  "usage: pnpm sandbox flow <file> [--persona admin|brand|creator] [--phone] [--dark] [--out <dir>]";
+
+export const flow = async (args: string[]): Promise<string> => {
+  const { values, positionals } = parseArgs({
+    args,
+    allowPositionals: true,
+    options: {
+      persona: { type: "string", default: "admin" },
+      phone: { type: "boolean", default: false },
+      dark: { type: "boolean", default: false },
+      out: { type: "string" },
+    },
+  });
+  const [file] = positionals;
+  if (!file || positionals.length !== 1) throw new Error(FLOW_USAGE);
+  const name = path.basename(file).replace(/\.[cm]?tsx?$/, "");
+  const steps = (await import(pathToFileURL(path.resolve(file)).href)).default;
+  if (typeof steps !== "function") {
+    throw new Error(
+      `${file} must export default async ({ page, shot }) => { ... }`,
+    );
+  }
+  await runFlow(
+    {
+      name,
+      out: path.resolve(
+        values.out ?? path.join(SANDBOX_DIR, "flows-out", name),
+      ),
+      persona: values.persona,
+      viewport: values.phone ? "phone" : "desktop",
+      theme: values.dark ? "dark" : "light",
+    },
+    steps,
+  );
+  return "";
 };

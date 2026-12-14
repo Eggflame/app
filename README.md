@@ -24,7 +24,7 @@ The fastest way to see the app is the sandbox. It builds this checkout, seeds fa
 ```sh
 pnpm install
 pnpm db:generate
-pnpm sandbox start          # add --dev for hot reload
+pnpm sandbox start          # add --dev for hot reload, --keys for the keys in .env.local
 ```
 
 To run against your own database and Stripe test account instead:
@@ -45,7 +45,7 @@ The redirect service is a separate package with its own lockfile. See [`services
 | `pnpm test` | Unit tests. No database, Stripe or network needed. |
 | `pnpm test:integration` | Server actions, database code and webhooks against an in-memory MongoDB and the fake Stripe. |
 | `pnpm test:e2e` | The Playwright suite. |
-| `pnpm sandbox:shots` | Screenshots of any routes at desktop and phone size, in light and dark. |
+| `pnpm sandbox shots` | Screenshots of any routes at desktop and phone size, in light and dark. |
 | `pnpm build` | Production build. |
 
 [`docs/engineering/testing.md`](./docs/engineering/testing.md) explains every test tier.

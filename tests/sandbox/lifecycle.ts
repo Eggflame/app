@@ -27,6 +27,7 @@ const demoSchema = z.object({ baseUrl: z.string() });
 
 const stateSchema = z.object({
   mode: z.enum(["build", "dev"]),
+  keys: z.boolean().optional(),
   fingerprint: z.string().optional(),
   generation: z.number(),
   ready: z.boolean(),
@@ -95,7 +96,7 @@ const removeStateFiles = () =>
     [DEMO_FILE, PID_FILE, STATE_FILE].map((file) => rm(file, { force: true })),
   );
 
-const spawnDaemon = async (mode: Mode) => {
+const spawnDaemon = async (mode: Mode, keys: boolean) => {
   mkdirSync(SANDBOX_DIR, { recursive: true });
   const logFd = openSync(LOG_FILE, "w");
   const daemon = spawn(
@@ -104,7 +105,11 @@ const spawnDaemon = async (mode: Mode) => {
     {
       cwd: ROOT_DIR,
       detached: true,
-      env: { ...process.env, SANDBOX_MODE: mode },
+      env: {
+        ...process.env,
+        SANDBOX_MODE: mode,
+        SANDBOX_KEYS: keys ? "1" : "",
+      },
       stdio: ["ignore", logFd, logFd],
     },
   );
@@ -150,7 +155,7 @@ export const stop = async () => {
   return pid ? "stopped" : "not running";
 };
 
-export const start = async (mode: Mode) => {
+export const start = async (mode: Mode, keys?: boolean) => {
   await touchActivity();
   let pid = await livePid();
   const state = await readState();
@@ -167,12 +172,20 @@ export const start = async (mode: Mode) => {
     pid = undefined;
   }
 
+  if (pid && keys !== undefined && Boolean(state?.keys) !== keys) {
+    console.error(
+      `[sandbox] restarting ${keys ? "with" : "without"} the keys from .env.local`,
+    );
+    await stop();
+    pid = undefined;
+  }
+
   if (!pid) {
     await removeStateFiles();
     console.error(
       `[sandbox] booting (${mode === "dev" ? "next dev" : "next build + next start"}), log at ${LOG_FILE}`,
     );
-    pid = await spawnDaemon(mode);
+    pid = await spawnDaemon(mode, keys ?? false);
   }
 
   let afterGeneration = 0;

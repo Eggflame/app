@@ -269,29 +269,32 @@ Hard-won rules from flake-hunting. [`tests/helpers/ui.ts`](../../tests/helpers/u
 The sandbox is a long-lived copy of the app for people and agents who want to look at a change. It uses the same fixture layer as the e2e suite: the env module, the fakes and the seed helpers under `tests/`. The code lives in [`tests/sandbox/`](../../tests/sandbox).
 
 ```bash
-pnpm sandbox start [--dev]    # boot it, or print demo.json if it already runs
-pnpm sandbox status           # print demo.json, or "not running" with exit 1
-pnpm sandbox reset [scenario] # empty the database, seed the scenario (default: default)
+pnpm sandbox shots <route>... [--persona admin|brand|creator] [--out <dir>] [--record] [--stop]
+pnpm sandbox flow <file> [--persona admin|brand|creator] [--phone] [--dark] [--out <dir>]
 pnpm sandbox open <route> [--persona <name>] # open a route in agent-browser, print the snapshot
+pnpm sandbox reset [scenario] # empty the database, seed the scenario (default: default)
+pnpm sandbox start [--dev] [--keys] # boot it, or print demo.json if it already runs
 pnpm sandbox stop             # stop everything and remove demo.json
-pnpm sandbox:shots --out <absolute dir> [--persona admin|brand|creator] [--record] [--stop] <route>...
+pnpm sandbox status           # print demo.json, or "not running" with exit 1
 ```
 
 `start` spawns one detached daemon. It runs the fake services, the redirect service and the app, and uses the machine's shared MongoDB (below). The app, the database and the redirect service boot at the same time. The daemon pid is in `.sandbox/daemon.pid`, its mode and build state in `.sandbox/daemon.json`, and its output in `.sandbox/sandbox.log`.
 
 By default the app is a production build: `next build` into `.sandbox/next`, then `next start`. Several worktrees run sandboxes at once, and `next dev` keeps compiling and holds over 1 GB per sandbox, while `next start` needs about 350 MB after one build of about 20 seconds. The build has its own `distDir` (`NEXT_DIST_DIR` in `next.config.ts`), because `next build` for the e2e suite writes `.next` with other ports inlined. `tsconfig.json` lists the type globs of that `distDir`, or every build rewrites it.
 
-`start`, `open`, `sandbox:shots` and `runFlow` rebuild when the code changed. [`tests/sandbox/fingerprint.ts`](../../tests/sandbox/fingerprint.ts) hashes the working tree (tracked and untracked files, without docs, tests and Markdown). A rebuild restarts only the app, so the database and its seeded ids stay.
+`start`, `open`, `shots` and `flow` rebuild when the code changed. [`tests/sandbox/fingerprint.ts`](../../tests/sandbox/fingerprint.ts) hashes the working tree (tracked and untracked files, without docs, tests and Markdown). A rebuild restarts only the app, so the database and its seeded ids stay.
 
 The sandbox and the e2e suite share production builds across worktrees through a store in `~/.cache/eggflame-builds` ([`tests/setup/build-cache.ts`](../../tests/setup/build-cache.ts)). A build is stored under a key from everything that changes its output: the source fingerprint, the dist dir, the build env, the `.env*` files, the generated Prisma client, the installed packages and the Node version. Every worktree builds with the same env, with `NEXT_PUBLIC_APP_URL` set to a placeholder origin. A worktree that finds its key copies the build (a copy-on-write clone on APFS) and writes its own origin and path into the few files that hold them. The least recently used builds go when the store passes 3000 MB. `BUILD_CACHE_DIR` and `BUILD_CACHE_MAX_MB` change the place and the limit; CI does not use the store.
 
 `start --dev` runs `next dev` instead, so file changes hot reload. Use it when a person watches a page while you edit. A running build sandbox restarts in dev mode, and reseeds its database.
 
-The sandbox stops itself after 5 minutes without use: no sandbox command and no `next dev` output. Set `SANDBOX_IDLE_MINUTES` to change that. `sandbox:shots --stop` stops it after the screenshots.
+`start --keys` adds the values in `.env.local`, for example a Stripe test key, so the sandbox talks to real Stripe test mode instead of the fake. The sandbox keeps its own database, port and origin, whatever `.env.local` sets for them, because seeding and stopping empty that database. It refuses a live Stripe key. The other commands keep the running sandbox's keys; a plain `start` restarts it without them. Data seeded in the fake Stripe has no match in real Stripe.
 
-`sandbox:shots` writes a full-page PNG per route, size (desktop 1440x900, phone 375x667) and theme (light, dark), named `<route>--<size>--<theme>.png`. It waits until each page is ready. It exits with 1 and names the element when a page or a scroll container scrolls sideways. `--record` adds a scroll-through `.webm` per route and size.
+The sandbox stops itself after 5 minutes without use: no sandbox command and no `next dev` output. Set `SANDBOX_IDLE_MINUTES` to change that. `shots --stop` stops it after the screenshots.
 
-For a click-through, write a script in the git-ignored `.sandbox/flows/` and call `runFlow` from [`tests/sandbox/flow.ts`](../../tests/sandbox/flow.ts). It gives you a logged-in Playwright page, a `shot(label)` function and one `.webm` of the run. The `sandbox` skill has an example.
+`shots` writes a full-page PNG per route, size (desktop 1440x900, phone 375x667) and theme (light, dark), named `<route>--<size>--<theme>.png`, into `.sandbox/shots/<time>/` unless `--out` names a folder. It waits until each page is ready. It exits with 1 and names the element when a page or a scroll container scrolls sideways. `--record` adds a scroll-through `.webm` per route and size.
+
+For a click-through, write a file in the git-ignored `.sandbox/flows/` that default-exports `async ({ page, shot }) => {}`, and run it with `pnpm sandbox flow <file>`. [`tests/sandbox/flow.ts`](../../tests/sandbox/flow.ts) gives it a logged-in Playwright page, a `shot(label)` function and one `.webm` of the run, in `.sandbox/flows-out/<name>/`. The `sandbox` skill has an example.
 
 `open` needs the external `agent-browser` CLI. It signs in as the persona, opens the route, waits until the page is ready and prints the snapshot. It uses one browser session per sandbox.
 
