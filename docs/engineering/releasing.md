@@ -42,14 +42,14 @@ When `release-tasks` stops on a changed plan, the data changed while the approva
 
 Each merge to `main` runs the same jobs against the devserver database, without the approval: `release-plan` after the gates, then `release-sync` and `release-tasks`. The devserver deploy does not wait for them.
 
-The task user's privileges are pinned in `src/scripts/task-privileges.ts`: before any write, `release-tasks` fails when its user may do more than read the app database, insert into `release_task`, and do each task's kind of change (`createIndex` for an index, `update` for documents) on the collections the tasks name. Give the user the built-in `read` role on the app database and a custom role `release-tasks` with exactly these actions on the app database:
+The task user's privileges are pinned in `src/scripts/task-privileges.ts`: before any write, `release-tasks` fails when its user may do more than read the app database, create indexes in it, insert into `release_task`, and `update` the collections whose tasks change documents. Creating an index changes no document, so the role allows it on every collection: a new index task needs no change in Atlas. Give the user the built-in `read` role on the app database and a custom role `release-tasks-<env>` with exactly these actions on the app database:
 
 | Collection | Actions |
 | --- | --- |
-| `payout` | `createIndex` |
+| all collections | `createIndex` |
 | `release_task` | `insert` |
 
-A new task that writes another collection or makes another kind of change needs that role widened before the release: `pnpm test` fails until `src/scripts/task-privileges.test.ts` lists the new actions.
+A new task that changes documents in a collection needs that role widened with `update` on that collection before the release: `pnpm test` fails until `src/scripts/task-privileges.test.ts` lists the new actions.
 
 ## Environments and accounts
 

@@ -6,6 +6,8 @@ import {
   type LoadedTask,
 } from "@/scripts/release-tasks";
 
+const ANY_COLLECTION_ACTION = "createIndex";
+
 const CHANGE_ACTIONS: Record<Change, string> = {
   "creates an index": "createIndex",
   "updates documents": "update",
@@ -31,8 +33,9 @@ export function neededActions(tasks: LoadedTask[]): Record<string, string[]> {
 }
 
 /**
- * Names each privilege of the release tasks' database user beyond reading and
- * the `needed` actions on their collections of `database`.
+ * Names each privilege of the release tasks' database user beyond reading,
+ * creating indexes anywhere in `database`, and the `needed` actions on their
+ * collections of `database`.
  */
 export function excessPrivileges(
   status: ConnectionStatus,
@@ -44,6 +47,7 @@ export function excessPrivileges(
   const allowed = (resource: Record<string, unknown>) => {
     const keys = Object.keys(resource).sort().join(",");
     if (keys !== "collection,db" || resource.db !== database) return [];
+    if (resource.collection === "") return [ANY_COLLECTION_ACTION];
     return Object.hasOwn(needed, String(resource.collection))
       ? needed[String(resource.collection)]
       : [];
