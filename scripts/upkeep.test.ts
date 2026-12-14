@@ -176,6 +176,14 @@ describe("upkeep issue", () => {
     expect(run([], findings)).toEqual([["issue", "create", "--title"]]);
   });
 
+  it("opens the issue as a Task", () => {
+    const gh = vi.fn((args: string[]) =>
+      args[0] === "api" ? JSON.stringify([[]]) : "",
+    );
+    publish(gh, report(findings));
+    expect(gh.mock.calls[1]?.[0].join(" ")).toContain("--type Task");
+  });
+
   it("updates the open issue instead of opening another", () => {
     const open = [{ number: 7, title: TITLE }];
     expect(run(open, findings)).toEqual([["issue", "edit", "7"]]);

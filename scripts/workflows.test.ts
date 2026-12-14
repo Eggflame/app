@@ -208,6 +208,101 @@ describe("workflows", () => {
     expect(jobs["redirect-deploy"].needs).toBe("changes");
   });
 
+  type CallerJob = Job & {
+    needs?: string | string[];
+    uses?: string;
+    with?: Record<string, string>;
+  };
+  const jobsOf = (file: string) =>
+    workflows.find(({ name }) => name === file)?.workflow.jobs as Record<
+      string,
+      CallerJob
+    >;
+  const production = jobsOf("production.yaml");
+  const devserver = jobsOf("devserver.yaml");
+
+  describe("release gates", () => {
+    it("run before every production deploy, only for a release tag", () => {
+      const gates = production["release-gates"];
+      expect(gates.uses).toBe("./.github/workflows/release-job.yaml");
+      expect(gates.with?.environment).toBe("release-check");
+      expect(gates.with?.phase).toBe("gates");
+      expect(gates.needs).toContain("require-tag");
+      const deploys = Object.entries(production)
+        .filter(([, job]) => job.uses?.endsWith("deploy-cloud-run.yaml"))
+        .map(([id, job]) => [id, job.needs]);
+      expect(deploys.length).toBeGreaterThan(0);
+      for (const [, needs] of deploys) {
+        expect(needs).toContain("release-gates");
+      }
+    });
+
+    it("rehearse on the devserver only for a push to main", () => {
+      const gates = devserver["release-gates"];
+      expect(gates.if).toBe(
+        "github.event_name == 'push' && github.ref == 'refs/heads/main'",
+      );
+      expect(gates.uses).toBe("./.github/workflows/release-job.yaml");
+      expect(gates.with?.environment).toBe("release-check-dev");
+    });
+
+    it("never read the database with the app's own user", () => {
+      for (const jobs of [production, devserver]) {
+        expect(jobs["release-gates"].with?.secrets).toMatch(
+          /^DATABASE_URL=projects\/\d+\/secrets\/(PROD|DEV)_MONGODB_RELEASE_READONLY_URI:latest$/,
+        );
+      }
+    });
+  });
+
+  describe("release webhook sync", () => {
+    it("Production uses only a live restricted key that may write only webhook endpoints, and the devserver uses only a test-mode key.", () => {
+      expect(production["release-sync"].with).toEqual({
+        environment: "release-sync",
+        job: "release-sync",
+        phase: "sync-webhooks",
+        run_as: "run-release-sync-prod@eggflame.iam.gserviceaccount.com",
+        secrets:
+          "STRIPE_API_KEY=projects/431240483292/secrets/PROD_STRIPE_WEBHOOK_SYNC_KEY:latest",
+        env_vars: "STRIPE_KEY_MODE=live",
+      });
+      expect(devserver["release-sync"].with).toEqual({
+        environment: "release-sync-dev",
+        job: "release-sync-dev",
+        phase: "sync-webhooks",
+        run_as: "run-release-sync-dev@eggflame.iam.gserviceaccount.com",
+        secrets:
+          "STRIPE_API_KEY=projects/431240483292/secrets/SANDBOX_STRIPE_WEBHOOK_SYNC_KEY:latest",
+        env_vars: "STRIPE_KEY_MODE=test",
+      });
+      for (const jobs of [production, devserver]) {
+        expect(jobs["release-gates"].with?.secrets).not.toMatch(/STRIPE/);
+        expect(jobs["release-gates"].with?.env_vars).toBeUndefined();
+      }
+    });
+
+    it("runs after the gates and before every production deploy", () => {
+      expect(production["release-sync"].needs).toBe("release-gates");
+      expect(production["release-sync"].uses).toBe(
+        "./.github/workflows/release-job.yaml",
+      );
+      const deploys = Object.values(production).filter((job) =>
+        job.uses?.endsWith("deploy-cloud-run.yaml"),
+      );
+      expect(deploys.length).toBeGreaterThan(0);
+      for (const { needs } of deploys) {
+        expect(needs).toContain("release-sync");
+      }
+    });
+
+    it("rehearses on the devserver only for a push to main", () => {
+      expect(devserver["release-sync"].if).toBe(
+        "github.event_name == 'push' && github.ref == 'refs/heads/main'",
+      );
+      expect(devserver["release-sync"].needs).toBe("release-gates");
+    });
+  });
+
   describe("smoke checks after a production deploy", () => {
     type SmokeJob = Job & {
       needs?: string[];

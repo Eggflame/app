@@ -8,6 +8,7 @@ import { stripeError } from "./shared";
 import { createStore, type StripeStore } from "./store";
 import { taxRateRoutes } from "./tax-rates";
 import { transferRoutes } from "./transfers";
+import { webhookEndpointRoutes } from "./webhook-endpoints";
 
 export {
   ACCOUNT_SECTIONS,
@@ -34,6 +35,7 @@ export {
 } from "./payments";
 export type { StripeStore } from "./store";
 export { reverseTransfer, seedTransfer, type TransferSeed } from "./transfers";
+export { seedEventDestination, seedWebhookEndpoint } from "./webhook-endpoints";
 
 export const FAKE_STRIPE_API_VERSION = "2026-11-18.endive";
 
@@ -59,6 +61,7 @@ export class StripeFake {
       ...transferRoutes(this.store),
       ...accountRoutes(this.store),
       ...taxRateRoutes(this.store),
+      ...webhookEndpointRoutes(this.store),
     };
   }
 

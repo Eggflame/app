@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# Runs the Cloud Run Job <job> once and waits for it. The job's log stays in Cloud Logging: the GitHub log is public, so the summary gets only the result and a link.
+set -euo pipefail
+job=$1
+where=(--region "${REGION:?}" --project "${PROJECT_ID:?}")
+status=0
+execution=$(gcloud run jobs execute "$job" "${where[@]}" --wait --format 'value(metadata.name)') || status=$?
+if [[ -z $execution ]]; then
+	execution=$(gcloud run jobs executions list --job "$job" "${where[@]}" --limit 1 --sort-by '~metadata.creationTimestamp' --format 'value(metadata.name)')
+fi
+query=$(jq -rn --arg job "$job" --arg execution "$execution" \
+	'"resource.type=\"cloud_run_job\" resource.labels.job_name=\"\($job)\" labels.\"run.googleapis.com/execution_name\"=\"\($execution)\"" | @uri')
+logs="https://console.cloud.google.com/logs/query;query=$query?project=$PROJECT_ID"
+if ((status == 0)); then
+	echo "Release job \`$job\` passed. [Its log]($logs) is in Cloud Logging." | tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}"
+else
+	echo "Release job \`$job\` failed. [Its log]($logs) in Cloud Logging says what to fix. Nothing deployed." | tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}"
+	echo "::error::Release job $job failed (execution ${execution:-unknown}). See its log in Cloud Logging."
+fi
+exit "$status"

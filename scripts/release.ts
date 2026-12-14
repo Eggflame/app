@@ -244,7 +244,7 @@ export const productionChanges = ({
     addedEvents: unique([...after].filter((name) => !before.has(name))),
     removedEvents: unique([...before].filter((name) => !after.has(name))),
     infrastructure: files.filter((file) =>
-      /^\.github\/workflows\/|(^|\/)Dockerfile$|^next\.config\.ts$|^docs\/engineering\/releasing\.md$/.test(
+      /^\.github\/workflows\/|Dockerfile$|^next\.config\.ts$|^docs\/engineering\/releasing\.md$/.test(
         file,
       ),
     ),

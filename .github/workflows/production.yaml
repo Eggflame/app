@@ -53,8 +53,37 @@ jobs:
                   GH_TOKEN: ${{ github.token }}
               run: pnpm tsx scripts/refuse-unverified-release.ts "$GITHUB_SHA"
 
-    app-deploy:
+    release-gates:
         needs: [require-tag, refuse-rolled-back, refuse-unverified]
+        permissions:
+            contents: read
+            id-token: write
+        uses: ./.github/workflows/release-job.yaml
+        secrets: inherit # zizmor: ignore[secrets-inherit]
+        with:
+            environment: release-check
+            job: release-gates
+            phase: gates
+            run_as: run-release-prod@eggflame.iam.gserviceaccount.com
+            secrets: DATABASE_URL=projects/431240483292/secrets/PROD_MONGODB_RELEASE_READONLY_URI:latest
+
+    release-sync:
+        needs: release-gates
+        permissions:
+            contents: read
+            id-token: write
+        uses: ./.github/workflows/release-job.yaml
+        secrets: inherit # zizmor: ignore[secrets-inherit]
+        with:
+            environment: release-sync
+            job: release-sync
+            phase: sync-webhooks
+            run_as: run-release-sync-prod@eggflame.iam.gserviceaccount.com
+            secrets: STRIPE_API_KEY=projects/431240483292/secrets/PROD_STRIPE_WEBHOOK_SYNC_KEY:latest
+            env_vars: STRIPE_KEY_MODE=live
+
+    app-deploy:
+        needs: [require-tag, refuse-rolled-back, refuse-unverified, release-gates, release-sync]
         permissions:
             contents: "read"
             id-token: "write"
@@ -83,7 +112,7 @@ jobs:
                 SCW_DEFAULT_PROJECT_ID=projects/431240483292/secrets/SCW_DEFAULT_PROJECT_ID:latest
 
     redirect-deploy:
-        needs: [require-tag, refuse-rolled-back, refuse-unverified]
+        needs: [require-tag, refuse-rolled-back, refuse-unverified, release-gates, release-sync]
         permissions:
             contents: "read"
             id-token: "write"

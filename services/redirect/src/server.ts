@@ -2,6 +2,7 @@ import { serve } from "@hono/node-server";
 import { MongoClient } from "mongodb";
 import { createApp } from "./app.ts";
 import { loadConfig } from "./config.ts";
+import { connectWithRetry } from "./connect.ts";
 import { createLinkLookup } from "./links.ts";
 
 const SERVER_SELECTION_TIMEOUT_MS = 3000;
@@ -21,11 +22,9 @@ const server = serve(
   },
 );
 
-void client.connect().catch(() => {
-  console.log("[redirect] database unreachable at startup, connecting lazily");
-});
-
 let stopping = false;
+
+void connectWithRetry(() => client.connect(), { stopped: () => stopping });
 
 const shutdown = (): void => {
   if (stopping) return;

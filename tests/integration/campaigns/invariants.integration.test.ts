@@ -284,12 +284,12 @@ describe("invariant: a Stripe failure leaves the database unchanged", () => {
     },
   );
 
-  it.fails("a brand switch whose new Stripe draft fails keeps the campaign on its old brand, with its draft invoice (#910)", async () => {
+  it("a brand switch whose new Stripe draft fails keeps the campaign on its old brand, with its draft invoice (#910)", async () => {
     const draft = await draftCampaign();
     const before = await campaignRows(draft.campaignId);
-    const newBrand = await seedBrand({
-      stripeCustomerId: await fake.client.seedCustomer(),
-    });
+    const [oldDraft] = stripeInvoices(draft.customerId);
+    const newCustomer = await fake.client.seedCustomer();
+    const newBrand = await seedBrand({ stripeCustomerId: newCustomer });
     fake.services.failNext(STRIPE_ROUTES.createInvoice, { status: 500 });
 
     const result = await adminUpdateCampaignAction({
@@ -301,9 +301,35 @@ describe("invariant: a Stripe failure leaves the database unchanged", () => {
     expect(result?.serverError).toMatch(
       /^Stripe could not save the draft invoice/,
     );
-    const after = await campaignRows(draft.campaignId);
-    expect({ ...after, invoices: [] }).toEqual({ ...before, invoices: [] });
-    expect(after.invoices).toEqual(before.invoices);
+    expect(await campaignRows(draft.campaignId)).toEqual(before);
+    expect(await fake.client.getInvoice(oldDraft.id)).toMatchObject({
+      status: "draft",
+    });
+    expect(stripeInvoices(newCustomer)).toEqual([]);
+  });
+
+  it("a brand switch whose old Stripe draft delete fails keeps the old draft and leaves no draft on the new brand (#910)", async () => {
+    const draft = await draftCampaign();
+    const before = await campaignRows(draft.campaignId);
+    const [oldDraft] = stripeInvoices(draft.customerId);
+    const newCustomer = await fake.client.seedCustomer();
+    const newBrand = await seedBrand({ stripeCustomerId: newCustomer });
+    fake.services.failNext(STRIPE_ROUTES.deleteInvoice, { status: 500 });
+
+    const result = await adminUpdateCampaignAction({
+      id: draft.campaignId,
+      brandId: newBrand.brandId,
+      data: {},
+    });
+
+    expect(result?.serverError).toMatch(
+      /^Stripe could not save the draft invoice/,
+    );
+    expect(await campaignRows(draft.campaignId)).toEqual(before);
+    expect(await fake.client.getInvoice(oldDraft.id)).toMatchObject({
+      status: "draft",
+    });
+    expect(stripeInvoices(newCustomer)).toEqual([]);
   });
 
   it("a draft save whose Stripe sync fails writes nothing", async () => {
