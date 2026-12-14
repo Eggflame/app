@@ -19,7 +19,9 @@ import {
   deleteCampaignById,
   getAdminCampaignById,
   getCampaignForDraftInvoice,
+  getCampaignLineItemIds,
   getCampaignWithBrand,
+  hasForeignLineItem,
   isActivationInFlight,
   releaseCampaignInvoiceWrite,
   updateCampaign,
@@ -365,6 +367,9 @@ function draftInvoiceSyncNeeded(
   );
 }
 
+const LINE_ITEM_NOT_IN_CAMPAIGN_MESSAGE =
+  "A line item does not belong to this campaign.";
+
 async function claimDraftSave(campaignId: string): Promise<Date | null> {
   const claimedAt = new Date();
   if (await claimCampaignInvoiceWrite(campaignId, "draft", claimedAt)) {
@@ -391,6 +396,15 @@ export const adminUpdateCampaignAction = adminActionClient
     const existing = await getCampaignForDraftInvoice(parsedInput.id);
     if (!existing) {
       throw new ActionError("Campaign not found");
+    }
+    if (
+      parsedInput.data.lineItems !== undefined &&
+      hasForeignLineItem(
+        await getCampaignLineItemIds(existing.id),
+        parsedInput.data,
+      )
+    ) {
+      throw new ActionError(LINE_ITEM_NOT_IN_CAMPAIGN_MESSAGE);
     }
 
     const data = withPlatformFeeFromPercent(parsedInput.data, {
@@ -435,7 +449,7 @@ async function saveCampaign(
     );
   }
   if (result.kind === "line_item_not_in_campaign") {
-    throw new ActionError("A line item does not belong to this campaign.");
+    throw new ActionError(LINE_ITEM_NOT_IN_CAMPAIGN_MESSAGE);
   }
   if (result.kind === "brand_locked") {
     throw new ActionError(
