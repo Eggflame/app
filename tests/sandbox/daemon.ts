@@ -222,6 +222,11 @@ const main = async () => {
 
   const startedAt = Date.now();
 
+  log(
+    appEnv.STRIPE_API_BASE_URL
+      ? `Stripe: fake at ${appEnv.STRIPE_API_BASE_URL}`
+      : "Stripe: test mode, keys from .env.local",
+  );
   log(`starting fake external services on port ${SANDBOX_FAKE_PORT}`);
   fakes = await startFakeServices(SANDBOX_FAKE_PORT);
 
