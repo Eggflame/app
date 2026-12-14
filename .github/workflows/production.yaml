@@ -129,3 +129,37 @@ jobs:
                 MONGODB_DB=prod
             secrets: |
                 MONGODB_URL=projects/431240483292/secrets/PROD_MONGODB_DATABASE_URI:latest
+
+    smoke:
+        needs: [app-deploy, redirect-deploy]
+        if: ${{ !cancelled() && (needs.app-deploy.result == 'success' || needs.redirect-deploy.result == 'success') }}
+        runs-on: ubuntu-latest
+        timeout-minutes: 15
+        permissions:
+            contents: read
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+            - name: Require the login page to answer
+              id: login
+              if: ${{ !cancelled() && needs.app-deploy.result == 'success' }}
+              run: scripts/check-response.sh https://app.eggflame.com/login 200
+            - name: Query the database through the deployed app
+              id: health
+              if: ${{ !cancelled() && needs.app-deploy.result == 'success' }}
+              run: scripts/check-health.sh https://app.eggflame.com
+            - name: Require the redirect service to look up a short link that does not exist
+              id: redirect
+              if: ${{ !cancelled() && needs.redirect-deploy.result == 'success' }}
+              run: scripts/check-response.sh https://go.eggflame.com/smoke-check-no-such-link 404 "Not found"
+            - name: Print how to roll back the app
+              if: ${{ !cancelled() && (steps.login.outcome == 'failure' || steps.health.outcome == 'failure') }}
+              env:
+                  PREVIOUS: ${{ needs.app-deploy.outputs.previous_revision }}
+              run: .github/scripts/print-rollback.sh production "$PREVIOUS"
+            - name: Print how to roll back the redirect service
+              if: ${{ !cancelled() && steps.redirect.outcome == 'failure' }}
+              env:
+                  PREVIOUS: ${{ needs.redirect-deploy.outputs.previous_revision }}
+              run: .github/scripts/print-rollback.sh redirect "$PREVIOUS"

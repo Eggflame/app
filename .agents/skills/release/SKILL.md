@@ -12,4 +12,4 @@ The app releases once per working day, from the newest commit that passed the de
 3. Asked only about risk, report and stop. Otherwise run the draft command the dry run printed.
 4. Trim chores from the draft notes (`gh release edit <version> --notes-file <file>`, drafts only) and keep real brand and creator names out.
 5. Give the maintainer the draft link, the notes, the verdict, the open issues left in the version's milestone, and what production must change first, in order. They publish.
-6. After they publish, run `pnpm release:prepare --check` and report. Then run the `triage` skill: it closes the version's milestone, moves its open issues to the next version and plans the next releases.
+6. After they publish, run `pnpm release:prepare --check` and report. If the `smoke` job failed, report the failed check and give the maintainer the rollback commands from its summary with the rollback verdict (`docs/engineering/releasing.md` § Smoke checks). Then run the `triage` skill: it closes the version's milestone, moves its open issues to the next version and plans the next releases.

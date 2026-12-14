@@ -81,6 +81,22 @@ deploy (log query, page, Stripe dashboard), and if a rollback to the
 previous revision is safe. A rollback is not safe once the new code has
 written data the old code cannot read, or has moved money.
 
+## Smoke checks
+
+After the deploys, the job `smoke` in `production.yaml` sends GET requests to production. It has no credentials.
+
+| Check | Passes when |
+| --- | --- |
+| `https://app.eggflame.com/login` | HTTP 200 |
+| `scripts/check-health.sh https://app.eggflame.com` | the app answers after it pings its database |
+| `https://go.eggflame.com/smoke-check-no-such-link` | HTTP 404 `Not found`, which the redirect service answers only after it looked the slug up in the database |
+
+A real short link is not checked, because each visit counts a click in the production database. Stripe webhook deliveries are not checked either: look at both webhook endpoints in the Stripe dashboard after a release that changes payments.
+
+A failed check turns the run red. The job summary names the service and prints the command that sends its traffic back to the revision that served before. Nothing rolls back on its own. A rollback is not safe once the new revision wrote data that the old code cannot read, or moved money: fix forward with a [hotfix](#hotfixes) instead. To check again without a deploy, re-run only the failed jobs.
+
+The checks test the URL, not a revision. While traffic is pinned by an earlier rollback, a release gets no traffic and the checks test the old revision. Run the `--to-latest` command first.
+
 ## End-to-end tests after the deploy
 
 The merge queue runs no Playwright tests. Every merge that deploys the app to the devserver then runs the full e2e suite (`e2e-after-deploy`) against the same image. If that suite fails, or the devserver health check fails, the workflow sends all devserver traffic back to the revision that served before and the run fails. The image of a rolled back commit still exists, so `production.yaml` refuses that commit (`.github/scripts/refuse-rolled-back.sh`) when any attempt of its devserver run rolled back. No later run lifts the block: release a later commit. That holds for a flaky test too, since a test that passes only on its retry still fails the run: fix the flake, and release a later commit. A drill runs through `workflow_dispatch` and rolls back on purpose, so it never counts. The next merge to `main` routes the devserver back to its newest revision. While the full suite runs, later merges wait to deploy. To retry a failed run, re-run all jobs: re-running only the failed jobs can turn the run green and leave the old revision serving.
