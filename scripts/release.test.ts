@@ -9,6 +9,7 @@ import {
   type Release,
   refuseUnhealthy,
   refuseUnverified,
+  releaseTaskChanges,
 } from "./release";
 
 const releases: Release[] = JSON.parse(
@@ -363,5 +364,25 @@ describe("deploySource", () => {
     });
     expect(deploySource(job("skipped"))).toBe("promoted the devserver image");
     expect(deploySource(job("success"))).toContain("image was missing");
+  });
+});
+
+describe("releaseTaskChanges", () => {
+  it("lists new tasks as automatic and a changed or removed task as a stop", () => {
+    expect(
+      releaseTaskChanges(
+        [
+          "A\tsrc/release-tasks/0003-backfill.ts",
+          "M\tsrc/release-tasks/0001-payout-line-item-index.ts",
+          "D\tsrc/release-tasks/0002-payout-transfer-index.ts",
+          "M\tsrc/release-tasks/index.ts",
+          "A\tsrc/release-tasks/index.test.ts",
+        ].join("\n"),
+      ),
+    ).toEqual([
+      "0003-backfill: release-tasks runs it after the approval",
+      "0001-payout-line-item-index: changed or removed, so release-tasks stops if it finished on production. Restore the file.",
+      "0002-payout-transfer-index: changed or removed, so release-tasks stops if it finished on production. Restore the file.",
+    ]);
   });
 });

@@ -291,3 +291,17 @@ export const deploySource = (job: Job) => {
     ? "built from source because its devserver image was missing (report this)"
     : "built from source (normal)";
 };
+
+export const releaseTaskChanges = (nameStatus: string) =>
+  nameStatus
+    .split("\n")
+    .map((line) => line.split("\t"))
+    .filter(([, file]) =>
+      /^src\/release-tasks\/\d{4}-[^/]+\.ts$/.test(file ?? ""),
+    )
+    .map(([status, file]) => {
+      const id = file.replace(/^src\/release-tasks\/|\.ts$/g, "");
+      return status === "A"
+        ? `${id}: release-tasks runs it after the approval`
+        : `${id}: changed or removed, so release-tasks stops if it finished on production. Restore the file.`;
+    });

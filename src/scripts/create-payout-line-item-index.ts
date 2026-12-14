@@ -1,31 +1,21 @@
 import "dotenv/config";
 import { logger } from "@/lib/logger";
 import { db } from "@/lib/prisma";
+import task from "@/release-tasks/0001-payout-line-item-index";
+import { withTaskDb } from "@/scripts/release-tasks";
 
 /**
- * Creates the unique index that allows one payout per line item. It is partial,
- * so payouts without a line item never collide. Prisma's `@unique` cannot
- * express a partial index, and `prisma db push` keeps an index it did not
- * create. Idempotent: a second run is a no-op. Fails with E11000 while any
- * line item still has two payouts, so run `pnpm script:find-duplicate-payouts`
- * first.
+ * Runs the release task `0001-payout-line-item-index` outside the release job,
+ * for databases the job never reaches: tests, the sandbox and previews.
+ * Production and the devserver get it from the job. Idempotent. Fails while
+ * any line item still has two payouts.
  *
  * Run with:
  *   pnpm script:create-payout-line-item-index
  */
 
 async function main() {
-  await db.$runCommandRaw({
-    createIndexes: "payout",
-    indexes: [
-      {
-        key: { lineItemId: 1 },
-        name: "payout_lineItemId_unique",
-        unique: true,
-        partialFilterExpression: { lineItemId: { $type: "objectId" } },
-      },
-    ],
-  });
+  await withTaskDb((data) => task.run(data));
   logger.info("Payout line item unique index is in place");
 }
 

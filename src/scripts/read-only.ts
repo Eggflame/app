@@ -1,6 +1,6 @@
 import { db } from "@/lib/prisma";
 
-const READ_ACTIONS = new Set([
+export const READ_ACTIONS = new Set([
   "changeStream",
   "collStats",
   "dbHash",
@@ -15,7 +15,10 @@ const READ_ACTIONS = new Set([
   "planCacheRead",
 ]);
 
-type Privilege = { resource: Record<string, unknown>; actions: string[] };
+export type Privilege = {
+  resource: Record<string, unknown>;
+  actions: string[];
+};
 
 export type ConnectionStatus = {
   authInfo?: {

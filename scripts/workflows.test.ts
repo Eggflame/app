@@ -281,8 +281,8 @@ describe("workflows", () => {
       }
     });
 
-    it("runs after the gates and before every production deploy", () => {
-      expect(production["release-sync"].needs).toBe("release-gates");
+    it("runs after the approval and before every production deploy", () => {
+      expect(production["release-sync"].needs).toBe("release-approve");
       expect(production["release-sync"].uses).toBe(
         "./.github/workflows/release-job.yaml",
       );
@@ -299,7 +299,118 @@ describe("workflows", () => {
       expect(devserver["release-sync"].if).toBe(
         "github.event_name == 'push' && github.ref == 'refs/heads/main'",
       );
-      expect(devserver["release-sync"].needs).toBe("release-gates");
+      expect(devserver["release-sync"].needs).toBe("release-plan");
+    });
+  });
+
+  describe("release tasks", () => {
+    const PLAN_EXECUTION = `\${{ ${"needs.release-plan.outputs.execution"} }}`;
+    type Step = { run?: string; uses?: string; env?: Record<string, string> };
+    const all = (needs: string | string[] | undefined) =>
+      typeof needs === "string" ? [needs] : (needs ?? []);
+    const deploys = Object.values(production).filter((job) =>
+      job.uses?.endsWith("deploy-cloud-run.yaml"),
+    );
+    const steps = (job: CallerJob) =>
+      (job as CallerJob & { steps?: Step[] }).steps ?? [];
+
+    it("No task writes before you approve the dry-run plan of every pending task.", () => {
+      const runs = Object.entries(production).filter(
+        ([, job]) => job.with?.phase === "tasks-run",
+      );
+      expect(runs.map(([id]) => id)).toEqual(["release-tasks"]);
+      const tasks = production["release-tasks"];
+      expect(all(tasks.needs)).toEqual(
+        expect.arrayContaining(["release-plan", "release-approve"]),
+      );
+      expect(tasks.with?.plan_job).toBe("release-plan");
+      expect(tasks.with?.plan_execution).toBe(PLAN_EXECUTION);
+      expect(production["release-plan"].with).toMatchObject({
+        job: "release-plan",
+        phase: "tasks-plan",
+        environment: "release-check",
+        secrets:
+          "DATABASE_URL=projects/431240483292/secrets/PROD_MONGODB_RELEASE_READONLY_URI:latest",
+      });
+      expect(all(production["release-plan"].needs)).toContain("release-gates");
+
+      const approve = production["release-approve"];
+      expect(approve.environment).toBe("release-approval");
+      expect(approve.uses).toBeUndefined();
+      expect(approve.permissions).toEqual({});
+      expect(all(approve.needs).sort()).toEqual([
+        "release-approval-check",
+        "release-plan",
+      ]);
+      expect(steps(approve).every((step) => !step.uses)).toBe(true);
+      expect(
+        steps(production["release-approval-check"]).map(({ run }) => run),
+      ).toEqual([expect.stringContaining("environments/release-approval")]);
+
+      const job = workflows.find(({ name }) => name === "release-job.yaml")
+        ?.workflow.jobs.run as Job & { steps: (Step & { id?: string })[] };
+      const run = job.steps.find(({ id }) => id === "run");
+      expect(run?.run).toContain(
+        'if [[ $PHASE == tasks-run ]]; then\n    PLAN_DIGEST=$(.github/scripts/release-plan.sh digest "$PLAN_JOB" "$PLAN_EXECUTION")',
+      );
+    });
+
+    it("A failed task stops the release before the deploy.", () => {
+      expect(deploys.length).toBeGreaterThan(0);
+      for (const { needs } of deploys) {
+        expect(all(needs)).toEqual(
+          expect.arrayContaining([
+            "release-gates",
+            "release-plan",
+            "release-approve",
+            "release-sync",
+            "release-tasks",
+          ]),
+        );
+      }
+      for (const job of Object.values(production)) {
+        expect(job.if ?? "").not.toMatch(
+          /always\(\)|cancelled\(\)|failure\(\)/,
+        );
+      }
+    });
+
+    it("rehearse on the devserver for a push to main, after the plan and without an approval", () => {
+      const main =
+        "github.event_name == 'push' && github.ref == 'refs/heads/main'";
+      expect(devserver["release-plan"].if).toBe(main);
+      expect(devserver["release-plan"].needs).toBe("release-gates");
+      expect(devserver["release-tasks"].if).toBe(main);
+      expect(devserver["release-tasks"].needs).toBe("release-plan");
+      expect(devserver["release-tasks"].with).toEqual({
+        environment: "release-tasks-dev",
+        job: "release-tasks-dev",
+        phase: "tasks-run",
+        run_as: "run-release-tasks-dev@eggflame.iam.gserviceaccount.com",
+        secrets:
+          "DATABASE_URL=projects/431240483292/secrets/DEV_MONGODB_RELEASE_TASKS_URI:latest",
+        plan_job: "release-plan-dev",
+        plan_execution: PLAN_EXECUTION,
+      });
+      expect(devserver["release-plan"].with?.job).toBe("release-plan-dev");
+      expect(devserver["release-plan"].with?.secrets).toBe(
+        "DATABASE_URL=projects/431240483292/secrets/DEV_MONGODB_RELEASE_READONLY_URI:latest",
+      );
+    });
+
+    it("write only with the tasks' own database user, in their own environment", () => {
+      expect(production["release-tasks"].with).toMatchObject({
+        environment: "release-tasks",
+        run_as: "run-release-tasks-prod@eggflame.iam.gserviceaccount.com",
+        secrets:
+          "DATABASE_URL=projects/431240483292/secrets/PROD_MONGODB_RELEASE_TASKS_URI:latest",
+      });
+      for (const jobs of [production, devserver]) {
+        const users = Object.entries(jobs)
+          .filter(([, job]) => job.with?.secrets?.includes("RELEASE_TASKS_URI"))
+          .map(([id]) => id);
+        expect(users).toEqual(["release-tasks"]);
+      }
     });
   });
 

@@ -28,6 +28,20 @@ on:
                 required: false
                 type: string
                 default: ""
+            plan_job:
+                description: For the phase tasks-run, the Cloud Run Job that dry-ran the approved plan.
+                required: false
+                type: string
+                default: ""
+            plan_execution:
+                description: For the phase tasks-run, the execution of plan_job whose plan was approved. The run gets that plan's digest from Cloud Logging, never from GitHub.
+                required: false
+                type: string
+                default: ""
+        outputs:
+            execution:
+                description: The execution of the job, so a later phase can find its log entries.
+                value: ${{ jobs.run.outputs.execution }}
         secrets:
             WIF_PROVIDER:
                 required: true
@@ -48,6 +62,8 @@ jobs:
         permissions:
             contents: read
             id-token: write
+        outputs:
+            execution: ${{ steps.run.outputs.execution }}
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
               with:
@@ -95,6 +111,22 @@ jobs:
                       --tasks 1 --max-retries 0 --task-timeout 15m
 
             - name: Run the job and wait for it
+              id: run
               env:
                   JOB: ${{ inputs.job }}
-              run: .github/scripts/run-release-job.sh "$JOB"
+                  PHASE: ${{ inputs.phase }}
+                  PLAN_JOB: ${{ inputs.plan_job }}
+                  PLAN_EXECUTION: ${{ inputs.plan_execution }}
+              run: |
+                  if [[ $PHASE == tasks-run ]]; then
+                      PLAN_DIGEST=$(.github/scripts/release-plan.sh digest "$PLAN_JOB" "$PLAN_EXECUTION")
+                      export PLAN_DIGEST
+                  fi
+                  .github/scripts/run-release-job.sh "$JOB"
+
+            - name: Show the tasks of the plan
+              if: inputs.phase == 'tasks-plan'
+              env:
+                  JOB: ${{ inputs.job }}
+                  EXECUTION: ${{ steps.run.outputs.execution }}
+              run: .github/scripts/release-plan.sh summary "$JOB" "$EXECUTION"

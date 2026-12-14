@@ -11,5 +11,5 @@ The app releases once per working day, from the newest commit that passed the de
 2. Judge the risk and find the settings outside the repo with `docs/engineering/releasing.md`. If admins, brands and creators would notice nothing, say so and stop.
 3. Asked only about risk, report and stop. Otherwise run the draft command the dry run printed.
 4. Trim chores from the draft notes (`gh release edit <version> --notes-file <file>`, drafts only) and keep real brand and creator names out.
-5. Give the maintainer the draft link, the notes, the verdict, the open issues left in the version's milestone, and what production must change first, in order. They publish.
+5. Give the maintainer the draft link, the notes, the verdict, the open issues left in the version's milestone, and only what still needs a person on production first, in order: settings outside the repo, and data a gate or a task will refuse. Index creation and other data tasks are not manual steps: the report lists them, and the release runs them after the one approval in `release-approval`. They publish, then read the plan in the log of `release-plan` and approve.
 6. After they publish, run `pnpm release:prepare --check` and report. Then run the `triage` skill: it closes the version's milestone, moves its open issues to the next version and plans the next releases.

@@ -1,12 +1,5 @@
 import { db } from "@/lib/prisma";
 
-export const PAYOUT_TRANSFER_INDEX = {
-  key: { stripeTransferId: 1 },
-  name: "payout_stripeTransferId_unique",
-  unique: true,
-  partialFilterExpression: { stripeTransferId: { $type: "string" } },
-};
-
 export const DUPLICATE_PAYOUT_TRANSFERS_PIPELINE = [
   { $match: { stripeTransferId: { $type: "string" } } },
   {
@@ -38,11 +31,4 @@ export async function findDuplicatePayoutTransfers() {
     pipeline: DUPLICATE_PAYOUT_TRANSFERS_PIPELINE,
   })) as unknown as DuplicatePayoutTransferGroup[];
   return toDuplicatePayoutTransferReports(groups);
-}
-
-export async function createPayoutTransferIndex() {
-  await db.$runCommandRaw({
-    createIndexes: "payout",
-    indexes: [PAYOUT_TRANSFER_INDEX],
-  });
 }
