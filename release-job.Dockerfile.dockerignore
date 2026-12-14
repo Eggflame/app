@@ -1,0 +1,11 @@
+# The release job image holds only what src/scripts needs. See release-job.Dockerfile.
+*
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!prisma
+!prisma.config.ts
+!tsconfig.json
+!src
+**/.env*
+**/*.test.ts

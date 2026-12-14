@@ -128,7 +128,6 @@ const prepare = (options: {
     ),
   );
   section("Run on the production database before publishing", [
-    "pnpm script:check-references",
     "pnpm script:check-webhook-events (with the production Stripe key)",
   ]);
   section("New or changed scripts", changes.scripts);

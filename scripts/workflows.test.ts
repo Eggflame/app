@@ -208,6 +208,53 @@ describe("workflows", () => {
     expect(jobs["redirect-deploy"].needs).toBe("changes");
   });
 
+  describe("release gates", () => {
+    type CallerJob = Job & {
+      needs?: string | string[];
+      uses?: string;
+      with?: Record<string, string>;
+    };
+    const jobsOf = (file: string) =>
+      workflows.find(({ name }) => name === file)?.workflow.jobs as Record<
+        string,
+        CallerJob
+      >;
+    const production = jobsOf("production.yaml");
+    const devserver = jobsOf("devserver.yaml");
+
+    it("run before every production deploy, only for a release tag", () => {
+      const gates = production["release-gates"];
+      expect(gates.uses).toBe("./.github/workflows/release-job.yaml");
+      expect(gates.with?.environment).toBe("release-check");
+      expect(gates.with?.phase).toBe("gates");
+      expect(gates.needs).toContain("require-tag");
+      const deploys = Object.entries(production)
+        .filter(([, job]) => job.uses?.endsWith("deploy-cloud-run.yaml"))
+        .map(([id, job]) => [id, job.needs]);
+      expect(deploys.length).toBeGreaterThan(0);
+      for (const [, needs] of deploys) {
+        expect(needs).toContain("release-gates");
+      }
+    });
+
+    it("rehearse on the devserver only for a push to main", () => {
+      const gates = devserver["release-gates"];
+      expect(gates.if).toBe(
+        "github.event_name == 'push' && github.ref == 'refs/heads/main'",
+      );
+      expect(gates.uses).toBe("./.github/workflows/release-job.yaml");
+      expect(gates.with?.environment).toBe("release-check-dev");
+    });
+
+    it("never read the database with the app's own user", () => {
+      for (const jobs of [production, devserver]) {
+        expect(jobs["release-gates"].with?.database_secret).toMatch(
+          /_MONGODB_RELEASE_READONLY_URI:latest$/,
+        );
+      }
+    });
+  });
+
   describe("end-to-end tests", () => {
     type Step = {
       uses?: string;

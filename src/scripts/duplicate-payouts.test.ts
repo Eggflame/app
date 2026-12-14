@@ -1,8 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   DUPLICATE_PAYOUTS_PIPELINE,
   toDuplicatePayoutReports,
 } from "@/scripts/duplicate-payouts";
+
+vi.mock("@/lib/prisma");
 
 describe("DUPLICATE_PAYOUTS_PIPELINE", () => {
   it("groups before any sort, so the whole collection is never sorted", () => {
