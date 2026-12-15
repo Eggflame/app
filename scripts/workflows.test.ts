@@ -314,8 +314,8 @@ describe("workflows", () => {
       expect(deploys.length).toBe(2);
       for (const [id, job] of deploys) {
         expect(job.needs, id).toBe("release-ready");
-        expect(job.if ?? "", id).not.toMatch(
-          /always\(\)|cancelled\(\)|failure\(\)/,
+        expect(job.if, id).toBe(
+          expression("!cancelled() && needs.release-ready.result == 'success'"),
         );
       }
       const ready = production["release-ready"];
@@ -343,6 +343,20 @@ describe("workflows", () => {
           ].join(" && "),
         ),
       );
+    });
+
+    it("Every job after release-ready runs on a quiet release, where release-approve and release-tasks skip: it checks !cancelled() and each job it needs.", () => {
+      const ancestors = (id: string): string[] =>
+        all(production[id].needs).flatMap((need) => [need, ...ancestors(need)]);
+      for (const [id, job] of Object.entries(production)) {
+        if (!ancestors(id).includes("release-ready")) continue;
+        expect(job.if ?? "", id).toMatch(/^\$\{\{ !cancelled\(\) && /);
+        for (const need of all(job.needs)) {
+          expect(job.if, `${id} checks ${need}`).toContain(
+            `needs.${need}.result`,
+          );
+        }
+      }
     });
 
     it("The webhook sync needs no approval and only adds events, so it waits for the read-only checks and the deploy does not wait for it.", () => {
