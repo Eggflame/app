@@ -157,6 +157,7 @@ jobs:
 
     app-deploy:
         needs: release-ready
+        if: ${{ !cancelled() && needs.release-ready.result == 'success' }}
         permissions:
             contents: "read"
             id-token: "write"
@@ -186,6 +187,7 @@ jobs:
 
     redirect-deploy:
         needs: release-ready
+        if: ${{ !cancelled() && needs.release-ready.result == 'success' }}
         permissions:
             contents: "read"
             id-token: "write"
