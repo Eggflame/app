@@ -1,0 +1,55 @@
+{
+  "ask": [
+    {
+      "why": "The one-off scripts in src/scripts run against the database the environment points at, which can be production.",
+      "claude": [
+        "Bash(pnpm script*)",
+        "Bash(pnpm run script*)",
+        "Bash(tsx src/scripts/*)",
+        "Bash(pnpm tsx src/scripts/*)",
+        "Bash(pnpm exec tsx src/scripts/*)"
+      ]
+    },
+    {
+      "why": "Agents never deploy or touch production by hand.",
+      "claude": [
+        "Bash(*scripts/deploy-production.sh*)",
+        "Bash(gcloud run deploy *)",
+        "Bash(gcloud run services update*)",
+        "Bash(gcloud run jobs *)",
+        "Bash(gcloud secrets *)",
+        "Bash(gcloud logging read *)",
+        "Bash(gcloud logging sinks update *)",
+        "Bash(gcloud scheduler *)",
+        "Bash(mongosh *)"
+      ]
+    },
+    {
+      "why": "The agent rules change only with a maintainer's approval.",
+      "claude": [
+        "Edit(/permissions.json)",
+        "Write(/permissions.json)",
+        "Edit(/.claude/settings.json)",
+        "Write(/.claude/settings.json)",
+        "Edit(/AGENTS.md)",
+        "Write(/AGENTS.md)",
+        "Edit(/CLAUDE.md)",
+        "Write(/CLAUDE.md)"
+      ]
+    }
+  ],
+  "deny": [
+    {
+      "why": "--admin skips the merge queue and gate. Queue the PR.",
+      "claude": ["Bash(gh pr merge *--admin*)"]
+    },
+    {
+      "why": "Each worktree gets its own ports. Run the command without a port variable.",
+      "claude": [
+        "Bash(*PORT=*pnpm sandbox*)",
+        "Bash(*PORT=*pnpm test:e2e*)",
+        "Bash(*PORT=*pnpm test:ci*)"
+      ]
+    }
+  ]
+}
