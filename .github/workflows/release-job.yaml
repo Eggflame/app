@@ -8,7 +8,7 @@ on:
                 required: true
                 type: string
             job:
-                description: The Cloud Run Job for this phase and environment, also the name of its image.
+                description: The Cloud Run Job for this phase and environment.
                 required: true
                 type: string
             phase:
@@ -29,7 +29,12 @@ on:
                 type: string
                 default: ""
             plan_job:
-                description: For the phase tasks-run, the Cloud Run Job that dry-ran the approved plan.
+                description: For the phase tasks-run, the Cloud Run Job whose phase check dry-ran the approved plan.
+                required: false
+                type: string
+                default: ""
+            image:
+                description: "The image digest (sha256:...) that an earlier phase of this run ran. When set, this phase runs exactly that image and looks nothing up."
                 required: false
                 type: string
                 default: ""
@@ -42,6 +47,12 @@ on:
             execution:
                 description: The execution of the job, so a later phase can find its log entries.
                 value: ${{ jobs.run.outputs.execution }}
+            writes:
+                description: For the phase check, how many pending tasks would change data.
+                value: ${{ jobs.run.outputs.writes }}
+            image:
+                description: The image digest this phase ran, so a later phase of the run runs the same image.
+                value: ${{ jobs.run.outputs.image }}
         secrets:
             WIF_PROVIDER:
                 required: true
@@ -49,10 +60,49 @@ on:
 env:
     PROJECT_ID: eggflame
     REGION: europe-west1
-    IMAGE: europe-west1-docker.pkg.dev/eggflame/app/${{ inputs.job }}
+    IMAGE: europe-west1-docker.pkg.dev/eggflame/app/release-job
 
 jobs:
+    image:
+        runs-on: ubuntu-latest
+        timeout-minutes: 5
+        environment: ${{ inputs.environment }}
+        permissions:
+            id-token: write
+        outputs:
+            digest: ${{ steps.find.outputs.digest }}
+        steps:
+            - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+              if: inputs.image == ''
+              with:
+                  project_id: ${{ env.PROJECT_ID }}
+                  workload_identity_provider: ${{ secrets.WIF_PROVIDER }}
+                  service_account: ${{ vars.DEPLOY_SERVICE_ACCOUNT }}
+
+            - name: Take the image of an earlier phase of this run, or find the one built for this commit
+              id: find
+              env:
+                  GIVEN: ${{ inputs.image }}
+              run: |
+                  if [[ -n $GIVEN ]]; then
+                      digest=$GIVEN
+                  elif digest=$(gcloud artifacts docker images describe "$IMAGE:$GITHUB_SHA" --project "$PROJECT_ID" \
+                      --format 'value(image_summary.digest)' 2> "$RUNNER_TEMP/describe.err"); then
+                      :
+                  elif grep -q "Image not found" "$RUNNER_TEMP/describe.err"; then
+                      digest=""
+                  else
+                      cat "$RUNNER_TEMP/describe.err" >&2
+                      exit 1
+                  fi
+                  if [[ -n $digest && ! $digest =~ ^sha256:[0-9a-f]{64}$ ]]; then
+                      echo "::error::The image digest for $IMAGE:$GITHUB_SHA is malformed."
+                      exit 1
+                  fi
+                  echo "digest=$digest" >> "$GITHUB_OUTPUT"
+
     run:
+        needs: image
         runs-on: ubuntu-latest
         timeout-minutes: 30
         environment: ${{ inputs.environment }}
@@ -64,6 +114,8 @@ jobs:
             id-token: write
         outputs:
             execution: ${{ steps.run.outputs.execution }}
+            writes: ${{ steps.plan.outputs.writes }}
+            image: ${{ steps.point.outputs.image }}
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
               with:
@@ -75,6 +127,7 @@ jobs:
               run: test -n "$DEPLOY_SERVICE_ACCOUNT"
 
             - name: Build the job image before any credentials exist
+              if: needs.image.outputs.digest == ''
               run: docker build --provenance=false --sbom=false --file release-job.Dockerfile --tag "$IMAGE:$GITHUB_SHA" .
 
             - id: auth
@@ -86,21 +139,30 @@ jobs:
                   token_format: access_token
 
             - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+              if: needs.image.outputs.digest == ''
               with:
                   username: oauth2accesstoken
                   password: ${{ steps.auth.outputs.access_token }}
                   registry: ${{ env.REGION }}-docker.pkg.dev
 
-            - name: Push the image and point the job at it
+            - name: Push the image if this phase built it, and point the job at it
+              id: point
               env:
+                  BUILT: ${{ needs.image.outputs.digest }}
                   JOB: ${{ inputs.job }}
                   PHASE: ${{ inputs.phase }}
                   RUN_AS: ${{ inputs.run_as }}
                   SECRETS: ${{ inputs.secrets }}
                   ENV_VARS: ${{ inputs.env_vars }}
               run: |
-                  docker push --quiet "$IMAGE:$GITHUB_SHA"
-                  digest=$(docker inspect --format '{{index .RepoDigests 0}}' "$IMAGE:$GITHUB_SHA")
+                  if [[ -z $BUILT ]]; then
+                      docker push --quiet "$IMAGE:$GITHUB_SHA"
+                      digest=$(docker inspect --format '{{index .RepoDigests 0}}' "$IMAGE:$GITHUB_SHA")
+                  else
+                      digest="$IMAGE@$BUILT"
+                  fi
+                  [[ ${digest#"$IMAGE@"} =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "::error::The image digest for $IMAGE:$GITHUB_SHA is malformed."; exit 1; }
+                  echo "image=${digest#"$IMAGE@"}" >> "$GITHUB_OUTPUT"
                   gcloud run jobs deploy "$JOB" --project "$PROJECT_ID" --region "$REGION" --quiet \
                       --image "$digest" \
                       --args "$PHASE" \
@@ -124,8 +186,9 @@ jobs:
                   fi
                   .github/scripts/run-release-job.sh "$JOB"
 
-            - name: Show the tasks of the plan
-              if: inputs.phase == 'tasks-plan'
+            - name: Count the pending tasks that would change data
+              id: plan
+              if: inputs.phase == 'check'
               env:
                   JOB: ${{ inputs.job }}
                   EXECUTION: ${{ steps.run.outputs.execution }}

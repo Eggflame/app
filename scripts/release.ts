@@ -305,3 +305,33 @@ export const releaseTaskChanges = (nameStatus: string) =>
         ? `${id}: release-tasks runs it after the approval`
         : `${id}: changed or removed, so release-tasks stops if it finished on production. Restore the file.`;
     });
+
+/** The money paths of `AGENTS.md`, word for word. A release that changes one, or the release's own gate, waits for an approval. */
+export const MONEY_PATHS_DOC =
+  "`src/features/{payouts,invoices,self-billed-invoices,money-reconciler}/`, every `stripe.ts` and `webhooks.ts`, `src/app/api/stripe/`, `src/api/routes/{invoices,payouts}.ts`, `src/features/campaigns/{draft-invoice,invoice-totals,replacement-invoice}.ts`, `src/lib/money.ts`, `src/lib/stripe-webhook.ts`, `src/lib/stripe-idempotency.ts`, `src/config/money.ts`, `src/config/stripe-api-version.ts`";
+
+const MONEY_PATHS = [
+  /^src\/features\/(payouts|invoices|self-billed-invoices|money-reconciler)\//,
+  /(^|\/)stripe\.ts$/,
+  /(^|\/)webhooks\.ts$/,
+  /^src\/app\/api\/stripe\//,
+  /^src\/api\/routes\/(invoices|payouts)\.ts$/,
+  /^src\/features\/campaigns\/(draft-invoice|invoice-totals|replacement-invoice)\.ts$/,
+  /^src\/lib\/(money|stripe-webhook|stripe-idempotency)\.ts$/,
+  /^src\/config\/(money|stripe-api-version)\.ts$/,
+];
+
+/** The release's own gate: a change here could weaken the approval it runs under. */
+const RELEASE_GATE_PATHS = [
+  /^\.github\/workflows\/(production|release-job|deploy-cloud-run)\.yaml$/,
+  /^\.github\/(scripts|actions)\//,
+  /^scripts\/(release|refuse-)[\w-]*\.ts$/,
+  /^src\/scripts\//,
+  /^src\/release-tasks\//,
+  /^release-job\.Dockerfile$/,
+];
+
+export const touchesMoney = (files: string[]) =>
+  files.some((file) =>
+    [...MONEY_PATHS, ...RELEASE_GATE_PATHS].some((path) => path.test(file)),
+  );
