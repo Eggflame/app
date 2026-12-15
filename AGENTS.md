@@ -56,6 +56,7 @@ This file holds what is true for everyone who works here, human or agent. Your o
 - Use a dependency already in `package.json`, or the platform, before you add one. A dependency of `services/redirect/` goes in its own `package.json`.
 - Check a UI or flow change in the running app with the `sandbox` skill.
 - Repo skills live in `.agents/skills/`; `.claude/skills` is a symlink to it.
+- Agent command rules live in `permissions.json`, each with its reason. `.claude/settings.json` copies its patterns, and `scripts/agent-permissions.test.ts` fails when they differ. A pull request that changes either file, `AGENTS.md` or `CLAUDE.md` fails the `agent-rules` job unless TimEvci or egges opened it.
 - Test integration and end to end first. A unit test is for pure logic. A behavior that crosses the database, Stripe or an action guard gets an integration test in `tests/integration/`.
 - Unit tests mock `@/lib/prisma`, `@/lib/stripe`, `@/lib/logger` and `@/lib/safe-action` with `vi.mock` and no factory. The shared mocks live in `src/lib/__mocks__/`. Build fixtures with `resolve()` from `src/test/helpers.ts`.
 - `src/lib/component-canon.test.ts` enforces shared UI components such as `StatusBadge` and `EntityHeader`. See `src/lib/component-canon-checklist.md`.
