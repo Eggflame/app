@@ -25,7 +25,7 @@ A release runs these jobs. Nothing deploys when one of them fails, and the previ
 
 The GitHub run is public, so it shows only counts and pass or fail: "Data: 0 of 2 pending tasks change data." and "Money or release code: unchanged since v0.1.3." The documents a gate found, the task ids and counts, and the plan's digest are in the job logs in Cloud Logging.
 
-Only the two maintainers can start or approve a release. A `v*` tag can only be created by a repository admin, and `release-approval` lists only the maintainers as reviewers.
+Only the two maintainers' accounts can start a release, and only the maintainers can approve one. A `v*` tag can only be created by a repository admin, and `release-approval` lists only the maintainers as reviewers. An agent that publishes a release acts with a maintainer's account.
 
 Each merge to `main` runs `release-check` against the devserver database, then `release-tasks` only when a task would write, and `release-sync` against the sandbox account. None of them needs an approval, and the devserver deploy does not wait for them. They keep the devserver database and the sandbox endpoints in step, and a broken task fails there before it reaches a release.
 
@@ -86,7 +86,7 @@ Each deploy account may push to and read the `app` repository, deploy and run it
 
 ## Prepare a release
 
-`pnpm release:prepare` checks the commit, picks the version, lists what production must change first and creates a draft release. `--dry-run` creates nothing, and `--check` checks the production deploy after publishing. Only the maintainer publishes, and only the maintainer changes production.
+`pnpm release:prepare` checks the commit, picks the version, lists what production must change first and creates a draft release. `--dry-run` creates nothing, and `--check` checks the production deploy after publishing. An agent may publish the draft. Publishing runs every release check, and the deploy waits for the maintainer's approval in `release-approval` when the release needs one (see [Release flow](#release-flow)). Only the maintainer approves, and only the maintainer changes production.
 
 The script bumps the last number of the version. Pass `--version` for a minor or major step only when the maintainer says so, and leave `version` in `package.json` alone.
 
