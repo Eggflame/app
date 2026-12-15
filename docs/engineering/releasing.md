@@ -15,15 +15,15 @@ Every database needs the partial unique indexes on `payout.lineItemId` and `payo
 A release runs these jobs. Nothing deploys when one of them fails, and the previous revision keeps serving.
 
 1. **The read-only checks, all at once:** `refuse-rolled-back`, `refuse-unverified`, `release-approval-check`, and `release-check`.
-   - `refuse-unverified` also runs `scripts/release-scope.ts`. It compares the release with the last release that production deployed, and reports whether the diff touches a money path from `AGENTS.md` (`touchesMoney` in `scripts/release.ts`).
-   - `release-check` runs the release-job phase `check` in the Cloud Run Job `release-plan`, with a database user that may only read. It runs the gates in `src/scripts/release-gates.ts` (broken references, duplicate payouts, duplicate payout transfers), then dry-runs every pending release task. When a gate finds a problem, the job fails: fix the data, then re-run all jobs.
-2. **The approval, only when it is needed.** `release-approve` waits in the environment `release-approval` when the dry run finds a task that would change data, or the release changes money code. Otherwise it is skipped. Before you approve a plan with writes, read the plan in the log of `release-plan`.
+   - `refuse-unverified` also runs `scripts/release-scope.ts`. It compares the release with the last release that production deployed, and reports whether the diff touches a money path from `AGENTS.md` or the release's own gate: the production and release-job workflows, `.github/scripts/`, `.github/actions/`, the release scripts, `src/scripts/`, `src/release-tasks/` and `release-job.Dockerfile` (`touchesMoney` in `scripts/release.ts`). A rename counts for both paths.
+   - `release-check` runs the release-job phase `check` in the Cloud Run Job `release-plan`, with a database user that may only read. It starts before the refuse checks pass, so a refused commit's image still reads production once. It runs the gates in `src/scripts/release-gates.ts` (broken references, duplicate payouts, duplicate payout transfers), then dry-runs every pending release task. When a gate finds a problem, the job fails: fix the data, then re-run all jobs.
+2. **The approval, only when it is needed.** `release-approve` waits in the environment `release-approval` when the dry run finds a task that would change data, or the release changes money code or the release's own gate. Otherwise it is skipped. Before you approve a plan with writes, read the plan in the log of `release-plan`.
 3. **The writes.** `release-tasks` runs only when the dry run found a task that would change data, after the approval. See [Release tasks](#release-tasks).
 4. **The deploys.** `release-ready` passes only when every job above passed, and the approval ran or was not needed. Both deploys wait for it.
 5. **The webhook sync, next to the deploy.** `release-sync` needs no approval and the deploy does not wait for it. See [Webhook sync](#webhook-sync).
 6. **The smoke checks** after the deploys. See [Smoke checks](#smoke-checks).
 
-The GitHub run is public, so it shows only counts and pass or fail: "Data: 0 of 2 pending tasks change data." and "Money code: unchanged since v0.1.3." The documents a gate found, the task ids and counts, and the plan's digest are in the job logs in Cloud Logging.
+The GitHub run is public, so it shows only counts and pass or fail: "Data: 0 of 2 pending tasks change data." and "Money or release code: unchanged since v0.1.3." The documents a gate found, the task ids and counts, and the plan's digest are in the job logs in Cloud Logging.
 
 Only the two maintainers can start or approve a release. A `v*` tag can only be created by a repository admin, and `release-approval` lists only the maintainers as reviewers.
 
@@ -31,7 +31,7 @@ Each merge to `main` runs `release-check` against the devserver database, then `
 
 ### Release job image
 
-The release-job phases run as Cloud Run Jobs (`.github/workflows/release-job.yaml`), built from `release-job.Dockerfile` once per commit. The first phase of a commit builds the image `release-job:<sha>` before any credentials exist, and pushes it. Every later phase of that commit, in either environment, finds that tag and runs its digest without a build. So a release of a commit on `main` runs the image that the devserver ran. Like `devserver:<sha>`, every deploy account may overwrite the tag before a release reads it.
+The release-job phases run as Cloud Run Jobs (`.github/workflows/release-job.yaml`), built from `release-job.Dockerfile` once per commit. The first phase of a commit builds the image `release-job:<sha>` before any credentials exist, and pushes it. The first phase of a run, `release-check`, finds that tag and runs its digest without a build. Every later phase of the run gets that digest from `release-check` and looks nothing up, so the approved dry run and the writes run the same image. A release of a commit on `main` so runs the image that the devserver ran. Like `devserver:<sha>`, every deploy account may overwrite the tag before a release reads it.
 
 ## Webhook sync
 
@@ -100,7 +100,7 @@ Judge the tree diff from the base of the report (`git diff <tag> <sha>`), not th
 
 | Area | Paths | Ask |
 | --- | --- | --- |
-| Money | `src/features/{payouts,invoices,self-billed-invoices,money-reconciler}/`, every `stripe.ts` and `webhooks.ts`, `src/app/api/stripe/`, `src/lib/money.ts`, `src/lib/stripe-idempotency.ts`, `src/config/stripe-api-version.ts` | Can a retry, a webhook or a changed idempotency key move money twice or not at all? Do records made by the old code still pass the new rules? |
+| Money | `src/features/{payouts,invoices,self-billed-invoices,money-reconciler}/`, every `stripe.ts` and `webhooks.ts`, `src/app/api/stripe/`, `src/api/routes/{invoices,payouts}.ts`, `src/features/campaigns/{draft-invoice,invoice-totals,replacement-invoice}.ts`, `src/lib/money.ts`, `src/lib/stripe-webhook.ts`, `src/lib/stripe-idempotency.ts`, `src/config/money.ts`, `src/config/stripe-api-version.ts` | Can a retry, a webhook or a changed idempotency key move money twice or not at all? Do records made by the old code still pass the new rules? |
 | Data | `prisma/schema.prisma`, `src/scripts/` | Do documents written by the old code still read? Does the old revision still work after the new scripts ran? |
 | Deploy path | `.github/workflows/*production*`, `.github/workflows/deploy-cloud-run.yaml`, `Dockerfile`, `services/redirect/Dockerfile`, `next.config.ts` | The devserver does not test the production jobs: the release is their first run. |
 | Access | `src/features/auth/`, `src/lib/auth.ts`, `src/lib/auth-helpers.ts`, `src/lib/organization-roles.ts`, `src/api/`, `src/lib/safe-action.ts`, `src/proxy.ts` | Can someone get in who could not before, or is a user locked out? |

@@ -10,7 +10,12 @@ execution=$3
 filter="resource.type=\"cloud_run_job\" AND resource.labels.job_name=\"$job\" AND labels.\"run.googleapis.com/execution_name\"=\"$execution\" AND jsonPayload.message=\"Release plan\""
 entry=""
 for _ in {1..24}; do
-	entry=$(gcloud logging read "$filter" --project "${PROJECT_ID:?}" --freshness 30d --limit 1 --format json | jq -c '.[0].jsonPayload // empty')
+	entries=$(gcloud logging read "$filter" --project "${PROJECT_ID:?}" --freshness 30d --limit 2 --format json)
+	if (($(jq 'length' <<<"$entries") > 1)); then
+		echo "::error::The log of $job execution $execution holds more than one release plan, so it cannot be trusted. Re-run all jobs of the workflow."
+		exit 1
+	fi
+	entry=$(jq -c '.[0].jsonPayload // empty' <<<"$entries")
 	[[ -n $entry ]] && break
 	sleep 5
 done

@@ -238,6 +238,7 @@ describe("workflows", () => {
     const steps = (job: CallerJob) => (job as FlowJob).steps ?? [];
     const WRITES = "needs.release-check.outputs.writes";
     const MONEY = "needs.refuse-unverified.outputs.money";
+    const IMAGE = expression("needs.release-check.outputs.image");
 
     it("A release reads first: the gates and the dry run run in one job with the read-only database user, only for a release tag.", () => {
       expect(production["release-check"].needs).toBe("require-tag");
@@ -294,7 +295,10 @@ describe("workflows", () => {
         "release-approve",
         "release-check",
       ]);
-      expect(tasks.if).toBe(`${WRITES} != '0'`);
+      expect(tasks.if).toBe(
+        `${WRITES} != '0' && needs.release-check.outputs.image != ''`,
+      );
+      expect(tasks.with?.image).toBe(IMAGE);
       expect(tasks.with?.plan_job).toBe("release-plan");
       expect(tasks.with?.plan_execution).toBe(
         expression("needs.release-check.outputs.execution"),
@@ -354,6 +358,7 @@ describe("workflows", () => {
         environment: "release-sync",
         job: "release-sync",
         phase: "sync-webhooks",
+        image: IMAGE,
         run_as: "run-release-sync-prod@eggflame.iam.gserviceaccount.com",
         secrets:
           "STRIPE_API_KEY=projects/431240483292/secrets/PROD_STRIPE_WEBHOOK_SYNC_KEY:latest",
@@ -365,6 +370,7 @@ describe("workflows", () => {
         environment: "release-sync-dev",
         job: "release-sync-dev",
         phase: "sync-webhooks",
+        image: IMAGE,
         run_as: "run-release-sync-dev@eggflame.iam.gserviceaccount.com",
         secrets:
           "STRIPE_API_KEY=projects/431240483292/secrets/SANDBOX_STRIPE_WEBHOOK_SYNC_KEY:latest",
@@ -379,6 +385,7 @@ describe("workflows", () => {
         environment: "release-tasks-dev",
         job: "release-tasks-dev",
         phase: "tasks-run",
+        image: IMAGE,
         run_as: "run-release-tasks-dev@eggflame.iam.gserviceaccount.com",
         secrets:
           "DATABASE_URL=projects/431240483292/secrets/DEV_MONGODB_RELEASE_TASKS_URI:latest",
@@ -561,11 +568,24 @@ describe("workflows", () => {
       );
       expect(jobs.jobs.run.needs).toBe("image");
       const find = jobs.jobs.image.steps.find(({ id }) => id === "find");
-      expect(find?.run).toContain('--filter "tags:$GITHUB_SHA"');
+      expect(find?.run).toContain(
+        'gcloud artifacts docker images describe "$IMAGE:$GITHUB_SHA"',
+      );
       const build = jobs.jobs.run.steps.find(({ run }) =>
         run?.startsWith("docker build"),
       );
       expect(build?.if).toBe("needs.image.outputs.digest == ''");
+    });
+
+    it("A phase given the image of an earlier phase of its run runs exactly that image and looks nothing up.", () => {
+      const find = jobs.jobs.image.steps.find(({ id }) => id === "find");
+      expect(find?.run).toMatch(
+        /^if \[\[ -n \$GIVEN \]\]; then\n {4}digest=\$GIVEN\n/,
+      );
+      const auth = (jobs.jobs.image.steps as (Step & { uses?: string })[]).find(
+        ({ uses }) => uses?.startsWith("google-github-actions/auth@"),
+      );
+      expect(auth?.if).toBe("inputs.image == ''");
     });
 
     it("A phase builds before any credentials exist.", () => {

@@ -404,8 +404,30 @@ describe("touchesMoney", () => {
       "src/lib/money.ts",
       "src/lib/stripe-idempotency.ts",
       "src/config/stripe-api-version.ts",
+      "src/lib/stripe-webhook.ts",
+      "src/config/money.ts",
+      "src/api/routes/payouts.ts",
+      "src/features/campaigns/invoice-totals.ts",
     ]) {
       expect(touchesMoney(["README.md", file]), file).toBe(true);
+    }
+  });
+
+  it("A release that changes its own gate waits for an approval, so it cannot weaken the gate it runs under.", () => {
+    for (const file of [
+      ".github/workflows/production.yaml",
+      ".github/workflows/release-job.yaml",
+      ".github/workflows/deploy-cloud-run.yaml",
+      ".github/scripts/release-plan.sh",
+      ".github/actions/setup-pnpm/action.yml",
+      "scripts/release.ts",
+      "scripts/release-scope.ts",
+      "scripts/refuse-unverified-release.ts",
+      "src/scripts/release-job.ts",
+      "src/release-tasks/0003-new.ts",
+      "release-job.Dockerfile",
+    ]) {
+      expect(touchesMoney([file]), file).toBe(true);
     }
   });
 
@@ -415,8 +437,9 @@ describe("touchesMoney", () => {
         "src/features/campaigns/db.ts",
         "src/config/stripe-webhook-events.ts",
         "src/lib/moneyish.ts",
+        ".github/workflows/devserver.yaml",
+        "scripts/workflows.test.ts",
         "docs/domain/billing.md",
-        ".github/workflows/production.yaml",
       ]),
     ).toBe(false);
   });

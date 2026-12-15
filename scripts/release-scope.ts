@@ -1,6 +1,11 @@
 import { appendFileSync } from "node:fs";
 import { pickBase, touchesMoney } from "./release";
-import { git, listReleases, productionRuns } from "./release-gate";
+import {
+  changedFiles,
+  git,
+  listReleases,
+  productionRuns,
+} from "./release-gate";
 
 const main = () => {
   const sha = process.argv[2];
@@ -9,14 +14,11 @@ const main = () => {
   const releases = listReleases().filter((release) => release.tagName !== tag);
   const baseTag = pickBase(releases, productionRuns);
   const base = git("rev-parse", `${baseTag}^{commit}`);
-  const files = git("diff", "--name-only", base, sha)
-    .split("\n")
-    .filter(Boolean);
-  const money = touchesMoney(files);
+  const money = touchesMoney(changedFiles(base, sha));
   appendFileSync(process.env.GITHUB_OUTPUT ?? "/dev/null", `money=${money}\n`);
   const line = money
-    ? `Money code: changed since ${baseTag}. Approval needed.`
-    : `Money code: unchanged since ${baseTag}.`;
+    ? `Money or release code: changed since ${baseTag}. Approval needed.`
+    : `Money or release code: unchanged since ${baseTag}.`;
   console.log(line);
   appendFileSync(process.env.GITHUB_STEP_SUMMARY ?? "/dev/null", `${line}\n`);
 };
