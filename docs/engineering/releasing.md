@@ -80,7 +80,7 @@ Each deploy account may push its image to the `app` repository, deploy and run i
 
 ## Prepare a release
 
-`pnpm release:prepare` checks the commit, picks the version, lists what production must change first and creates a draft release. `--dry-run` creates nothing, and `--check` checks the production deploy after publishing. Only the maintainer publishes, and only the maintainer changes production.
+`pnpm release:prepare` checks the commit, picks the version, lists what production must change first and creates a draft release. `--dry-run` creates nothing, and `--check` checks the production deploy after publishing. An agent may publish the draft, because nothing deploys until the maintainer approves the plan in `release-approval`. Only the maintainer approves, and only the maintainer changes production.
 
 The script bumps the last number of the version. Pass `--version` for a minor or major step only when the maintainer says so, and leave `version` in `package.json` alone.
 
