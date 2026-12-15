@@ -6,7 +6,6 @@
       "Bash(tsx src/scripts/*)",
       "Bash(pnpm tsx src/scripts/*)",
       "Bash(pnpm exec tsx src/scripts/*)",
-      "Bash(npx tsx src/scripts/*)",
       "Bash(*scripts/deploy-production.sh*)",
       "Bash(gcloud run deploy *)",
       "Bash(gcloud run services update*)",
