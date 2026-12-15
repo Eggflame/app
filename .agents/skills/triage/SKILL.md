@@ -73,8 +73,6 @@ what admins, brands or creators get.
 - A version holds 1 to 3 issues.
 - `priority:now` comes first, then the roadmap order.
 - An issue goes in a later version than each of its open blockers.
-- A change to a money path or to `prisma/schema.prisma` ships alone in
-  its version (see `docs/engineering/releasing.md` § Judge the risk).
 - You may move a planned issue to another version or out of the plan,
   unless an open PR already works on it.
 
