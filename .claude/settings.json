@@ -1,0 +1,22 @@
+{
+  "permissions": {
+    "ask": [
+      "Bash(pnpm script*)",
+      "Bash(pnpm run script*)",
+      "Bash(tsx src/scripts/*)",
+      "Bash(pnpm tsx src/scripts/*)",
+      "Bash(pnpm exec tsx src/scripts/*)",
+      "Bash(npx tsx src/scripts/*)",
+      "Bash(*scripts/deploy-production.sh*)",
+      "Bash(gcloud run deploy *)",
+      "Bash(gcloud run services update*)",
+      "Bash(gcloud run jobs *)",
+      "Bash(gcloud secrets *)",
+      "Bash(gcloud logging read *)",
+      "Bash(gcloud logging sinks update *)",
+      "Bash(gcloud scheduler *)",
+      "Bash(mongosh *)"
+    ],
+    "deny": ["Bash(gh pr merge *--admin*)"]
+  }
+}
