@@ -29,7 +29,7 @@ on:
                 type: string
                 default: ""
             plan_job:
-                description: For the phase tasks-run, the Cloud Run Job that dry-ran the approved plan.
+                description: For the phase tasks-run, the Cloud Run Job whose phase check dry-ran the approved plan.
                 required: false
                 type: string
                 default: ""
@@ -42,6 +42,9 @@ on:
             execution:
                 description: The execution of the job, so a later phase can find its log entries.
                 value: ${{ jobs.run.outputs.execution }}
+            writes:
+                description: For the phase check, how many pending tasks would change data.
+                value: ${{ jobs.run.outputs.writes }}
         secrets:
             WIF_PROVIDER:
                 required: true
@@ -87,6 +90,7 @@ jobs:
             id-token: write
         outputs:
             execution: ${{ steps.run.outputs.execution }}
+            writes: ${{ steps.plan.outputs.writes }}
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
               with:
@@ -157,8 +161,9 @@ jobs:
                   fi
                   .github/scripts/run-release-job.sh "$JOB"
 
-            - name: Show the tasks of the plan
-              if: inputs.phase == 'tasks-plan'
+            - name: Count the pending tasks that would change data
+              id: plan
+              if: inputs.phase == 'check'
               env:
                   JOB: ${{ inputs.job }}
                   EXECUTION: ${{ steps.run.outputs.execution }}

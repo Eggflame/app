@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Reads the plan that the phase tasks-plan logged in the execution <execution> of the Cloud Run Job <job>.
+# Reads the plan that the phase check logged in the execution <execution> of the Cloud Run Job <job>.
 #   digest: prints the plan's digest, for the phase tasks-run. Never echo it: it stays out of the public GitHub log.
-#   summary: writes the ids and kinds of change of the pending tasks to the job summary. The counts stay in Cloud Logging.
+#   summary: writes how many pending tasks would write to the job summary and to the step output `writes`. Ids and counts stay in Cloud Logging.
 set -euo pipefail
 mode=$1
 job=$2
@@ -25,17 +25,16 @@ digest)
 	printf '%s' "$digest"
 	;;
 summary)
-	tasks=$(jq -r '.releasePlanTasks[]? | select((.id | test("^[0-9]{4}-[a-z0-9-]+$")) and (.change | test("^[a-z ]+$"))) | "- `\(.id)`: \(.change)"' <<<"$entry")
-	{
-		echo "### Release plan"
-		if [[ -n $tasks ]]; then
-			echo "After the approval, the job \`release-tasks\` runs these pending tasks, in order. The counts are in the log of \`$job\`, execution \`$execution\`, in Cloud Logging."
-			echo
-			echo "$tasks"
-		else
-			echo "No pending release tasks."
-		fi
-	} >>"${GITHUB_STEP_SUMMARY:-/dev/stdout}"
+	writes=$(jq -r '.releasePlanWrites // empty' <<<"$entry")
+	pending=$(jq -r '.releasePlanTasks | length' <<<"$entry")
+	[[ $writes =~ ^[0-9]+$ && $pending =~ ^[0-9]+$ ]] || { echo "::error::The release plan has no valid count of writing tasks."; exit 1; }
+	echo "writes=$writes" >>"${GITHUB_OUTPUT:-/dev/null}"
+	if ((writes > 0)); then
+		line="Data: $writes of $pending pending tasks change data. Approval needed."
+	else
+		line="Data: $writes of $pending pending tasks change data."
+	fi
+	echo "$line" | tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}"
 	;;
 *)
 	echo "Usage: release-plan.sh digest|summary <job> <execution>" >&2

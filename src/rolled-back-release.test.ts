@@ -130,22 +130,26 @@ describe("production.yaml", () => {
     expect(workflow).toContain("refuse-rolled-back.sh");
     for (const job of ["app-deploy", "redirect-deploy"]) {
       expect(workflow).toMatch(
-        new RegExp(
-          `\\n    ${job}:\\n        needs: \\[[^\\]]*refuse-rolled-back`,
-        ),
+        new RegExp(`\\n    ${job}:\\n        needs: release-ready\\n`),
       );
     }
+    expect(workflow).toMatch(
+      /\n {4}release-ready:\n {8}needs: \[[^\]]*refuse-rolled-back/,
+    );
+    expect(workflow).toContain("needs.refuse-rolled-back.result == 'success'");
   });
 
   it("runs the unverified-commit check before either deploy, fail closed", () => {
     expect(workflow).toContain("scripts/refuse-unverified-release.ts");
     for (const job of ["app-deploy", "redirect-deploy"]) {
       expect(workflow).toMatch(
-        new RegExp(
-          `\\n    ${job}:\\n        needs: \\[[^\\]]*refuse-unverified`,
-        ),
+        new RegExp(`\\n    ${job}:\\n        needs: release-ready\\n`),
       );
     }
+    expect(workflow).toMatch(
+      /\n {4}release-ready:\n {8}needs: \[[^\]]*refuse-unverified/,
+    );
+    expect(workflow).toContain("needs.refuse-unverified.result == 'success'");
     expect(workflow).not.toContain("continue-on-error");
   });
 });

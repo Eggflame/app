@@ -221,42 +221,135 @@ describe("workflows", () => {
   const production = jobsOf("production.yaml");
   const devserver = jobsOf("devserver.yaml");
 
-  describe("release gates", () => {
-    it("run before every production deploy, only for a release tag", () => {
-      const gates = production["release-gates"];
-      expect(gates.uses).toBe("./.github/workflows/release-job.yaml");
-      expect(gates.with?.environment).toBe("release-check");
-      expect(gates.with?.phase).toBe("gates");
-      expect(gates.needs).toContain("require-tag");
-      const deploys = Object.entries(production)
-        .filter(([, job]) => job.uses?.endsWith("deploy-cloud-run.yaml"))
-        .map(([id, job]) => [id, job.needs]);
-      expect(deploys.length).toBeGreaterThan(0);
-      for (const [, needs] of deploys) {
-        expect(needs).toContain("release-gates");
-      }
+  describe("release flow", () => {
+    type Step = { id?: string; run?: string; uses?: string };
+    type FlowJob = CallerJob & {
+      outputs?: Record<string, string>;
+      steps?: Step[];
+    };
+    const all = (needs: string | string[] | undefined) =>
+      typeof needs === "string" ? [needs] : (needs ?? []);
+    const expression = (body: string) => `\${{ ${body} }}`;
+    const main =
+      "github.event_name == 'push' && github.ref == 'refs/heads/main'";
+    const deploys = Object.entries(production).filter(([, job]) =>
+      job.uses?.endsWith("deploy-cloud-run.yaml"),
+    );
+    const steps = (job: CallerJob) => (job as FlowJob).steps ?? [];
+    const WRITES = "needs.release-check.outputs.writes";
+    const MONEY = "needs.refuse-unverified.outputs.money";
+
+    it("A release reads first: the gates and the dry run run in one job with the read-only database user, only for a release tag.", () => {
+      expect(production["release-check"].needs).toBe("require-tag");
+      expect(production["release-check"].with).toEqual({
+        environment: "release-check",
+        job: "release-plan",
+        phase: "check",
+        run_as: "run-release-prod@eggflame.iam.gserviceaccount.com",
+        secrets:
+          "DATABASE_URL=projects/431240483292/secrets/PROD_MONGODB_RELEASE_READONLY_URI:latest",
+      });
+      expect(devserver["release-check"].if).toBe(main);
+      expect(devserver["release-check"].with).toEqual({
+        environment: "release-check-dev",
+        job: "release-plan-dev",
+        phase: "check",
+        run_as: "run-release-dev@eggflame.iam.gserviceaccount.com",
+        secrets:
+          "DATABASE_URL=projects/431240483292/secrets/DEV_MONGODB_RELEASE_READONLY_URI:latest",
+      });
     });
 
-    it("rehearse on the devserver only for a push to main", () => {
-      const gates = devserver["release-gates"];
-      expect(gates.if).toBe(
-        "github.event_name == 'push' && github.ref == 'refs/heads/main'",
+    it("A release waits for an approval exactly when its dry run would write or it changes money code.", () => {
+      const approve = production["release-approve"];
+      expect(approve.if).toBe(`${WRITES} != '0' || ${MONEY} != 'false'`);
+      expect(approve.environment).toBe("release-approval");
+      expect(approve.permissions).toEqual({});
+      expect(steps(approve).every((step) => !step.uses)).toBe(true);
+      expect(all(approve.needs).sort()).toEqual([
+        "refuse-rolled-back",
+        "refuse-unverified",
+        "release-approval-check",
+        "release-check",
+      ]);
+      const refuse = production["refuse-unverified"] as FlowJob;
+      expect(refuse.outputs?.money).toBe(
+        expression("steps.scope.outputs.money"),
       );
-      expect(gates.uses).toBe("./.github/workflows/release-job.yaml");
-      expect(gates.with?.environment).toBe("release-check-dev");
+      expect(steps(refuse).find(({ id }) => id === "scope")?.run).toBe(
+        'pnpm tsx scripts/release-scope.ts "$GITHUB_SHA"',
+      );
+      expect(
+        steps(production["release-approval-check"]).map(({ run }) => run),
+      ).toEqual([expect.stringContaining("environments/release-approval")]);
     });
 
-    it("never read the database with the app's own user", () => {
-      for (const jobs of [production, devserver]) {
-        expect(jobs["release-gates"].with?.secrets).toMatch(
-          /^DATABASE_URL=projects\/\d+\/secrets\/(PROD|DEV)_MONGODB_RELEASE_READONLY_URI:latest$/,
+    it("No task writes before you approve its dry-run plan, and a plan that writes nothing runs no task job.", () => {
+      const runs = Object.entries(production).filter(
+        ([, job]) => job.with?.phase === "tasks-run",
+      );
+      expect(runs.map(([id]) => id)).toEqual(["release-tasks"]);
+      const tasks = production["release-tasks"];
+      expect(all(tasks.needs).sort()).toEqual([
+        "release-approve",
+        "release-check",
+      ]);
+      expect(tasks.if).toBe(`${WRITES} != '0'`);
+      expect(tasks.with?.plan_job).toBe("release-plan");
+      expect(tasks.with?.plan_execution).toBe(
+        expression("needs.release-check.outputs.execution"),
+      );
+      const job = workflows.find(({ name }) => name === "release-job.yaml")
+        ?.workflow.jobs.run as Job & { steps: Step[] };
+      expect(job.steps.find(({ id }) => id === "run")?.run).toContain(
+        'if [[ $PHASE == tasks-run ]]; then\n    PLAN_DIGEST=$(.github/scripts/release-plan.sh digest "$PLAN_JOB" "$PLAN_EXECUTION")',
+      );
+    });
+
+    it("Both deploys wait for release-ready, which passes only when every check passed and the approval ran or was not needed.", () => {
+      expect(deploys.length).toBe(2);
+      for (const [id, job] of deploys) {
+        expect(job.needs, id).toBe("release-ready");
+        expect(job.if ?? "", id).not.toMatch(
+          /always\(\)|cancelled\(\)|failure\(\)/,
         );
       }
+      const ready = production["release-ready"];
+      expect(ready.permissions).toEqual({});
+      expect(all(ready.needs).sort()).toEqual([
+        "refuse-rolled-back",
+        "refuse-unverified",
+        "release-approval-check",
+        "release-approve",
+        "release-check",
+        "release-tasks",
+        "require-tag",
+      ]);
+      expect(ready.if).toBe(
+        expression(
+          [
+            "!cancelled()",
+            "needs.require-tag.result == 'success'",
+            "needs.refuse-rolled-back.result == 'success'",
+            "needs.refuse-unverified.result == 'success'",
+            "needs.release-check.result == 'success'",
+            "needs.release-approval-check.result == 'success'",
+            `(needs.release-approve.result == 'success' || (needs.release-approve.result == 'skipped' && ${WRITES} == '0' && ${MONEY} == 'false'))`,
+            `(needs.release-tasks.result == 'success' || (needs.release-tasks.result == 'skipped' && ${WRITES} == '0'))`,
+          ].join(" && "),
+        ),
+      );
     });
-  });
 
-  describe("release webhook sync", () => {
-    it("Production uses only a live restricted key that may write only webhook endpoints, and the devserver uses only a test-mode key.", () => {
+    it("The webhook sync needs no approval and only adds events, so it waits for the read-only checks and the deploy does not wait for it.", () => {
+      expect(all(production["release-sync"].needs).sort()).toEqual([
+        "refuse-rolled-back",
+        "refuse-unverified",
+        "release-check",
+      ]);
+      expect(all(production["release-ready"].needs)).not.toContain(
+        "release-sync",
+      );
       expect(production["release-sync"].with).toEqual({
         environment: "release-sync",
         job: "release-sync",
@@ -266,6 +359,8 @@ describe("workflows", () => {
           "STRIPE_API_KEY=projects/431240483292/secrets/PROD_STRIPE_WEBHOOK_SYNC_KEY:latest",
         env_vars: "STRIPE_KEY_MODE=live",
       });
+      expect(devserver["release-sync"].needs).toBe("release-check");
+      expect(devserver["release-sync"].if).toBe(main);
       expect(devserver["release-sync"].with).toEqual({
         environment: "release-sync-dev",
         job: "release-sync-dev",
@@ -275,120 +370,11 @@ describe("workflows", () => {
           "STRIPE_API_KEY=projects/431240483292/secrets/SANDBOX_STRIPE_WEBHOOK_SYNC_KEY:latest",
         env_vars: "STRIPE_KEY_MODE=test",
       });
-      for (const jobs of [production, devserver]) {
-        expect(jobs["release-gates"].with?.secrets).not.toMatch(/STRIPE/);
-        expect(jobs["release-gates"].with?.env_vars).toBeUndefined();
-      }
     });
 
-    it("runs after the approval and before every production deploy", () => {
-      expect(production["release-sync"].needs).toBe("release-approve");
-      expect(production["release-sync"].uses).toBe(
-        "./.github/workflows/release-job.yaml",
-      );
-      const deploys = Object.values(production).filter((job) =>
-        job.uses?.endsWith("deploy-cloud-run.yaml"),
-      );
-      expect(deploys.length).toBeGreaterThan(0);
-      for (const { needs } of deploys) {
-        expect(needs).toContain("release-sync");
-      }
-    });
-
-    it("rehearses on the devserver only for a push to main", () => {
-      expect(devserver["release-sync"].if).toBe(
-        "github.event_name == 'push' && github.ref == 'refs/heads/main'",
-      );
-      expect(devserver["release-sync"].needs).toBe("release-plan");
-    });
-  });
-
-  describe("release tasks", () => {
-    const PLAN_EXECUTION = `\${{ ${"needs.release-plan.outputs.execution"} }}`;
-    type Step = { run?: string; uses?: string; env?: Record<string, string> };
-    const all = (needs: string | string[] | undefined) =>
-      typeof needs === "string" ? [needs] : (needs ?? []);
-    const deploys = Object.values(production).filter((job) =>
-      job.uses?.endsWith("deploy-cloud-run.yaml"),
-    );
-    const steps = (job: CallerJob) =>
-      (job as CallerJob & { steps?: Step[] }).steps ?? [];
-
-    it("No task writes before you approve the dry-run plan of every pending task.", () => {
-      const runs = Object.entries(production).filter(
-        ([, job]) => job.with?.phase === "tasks-run",
-      );
-      expect(runs.map(([id]) => id)).toEqual(["release-tasks"]);
-      const tasks = production["release-tasks"];
-      expect(all(tasks.needs)).toEqual(
-        expect.arrayContaining(["release-plan", "release-approve"]),
-      );
-      expect(tasks.with?.plan_job).toBe("release-plan");
-      expect(tasks.with?.plan_execution).toBe(PLAN_EXECUTION);
-      expect(production["release-plan"].with).toMatchObject({
-        job: "release-plan",
-        phase: "tasks-plan",
-        environment: "release-check",
-        secrets:
-          "DATABASE_URL=projects/431240483292/secrets/PROD_MONGODB_RELEASE_READONLY_URI:latest",
-      });
-      expect(production["release-plan"].needs).toBe("require-tag");
-
-      const approve = production["release-approve"];
-      expect(approve.environment).toBe("release-approval");
-      expect(approve.uses).toBeUndefined();
-      expect(approve.permissions).toEqual({});
-      expect(all(approve.needs).sort()).toEqual([
-        "refuse-rolled-back",
-        "refuse-unverified",
-        "release-approval-check",
-        "release-gates",
-        "release-plan",
-      ]);
-      expect(steps(approve).every((step) => !step.uses)).toBe(true);
-      expect(
-        steps(production["release-approval-check"]).map(({ run }) => run),
-      ).toEqual([expect.stringContaining("environments/release-approval")]);
-
-      const job = workflows.find(({ name }) => name === "release-job.yaml")
-        ?.workflow.jobs.run as Job & { steps: (Step & { id?: string })[] };
-      const run = job.steps.find(({ id }) => id === "run");
-      expect(run?.run).toContain(
-        'if [[ $PHASE == tasks-run ]]; then\n    PLAN_DIGEST=$(.github/scripts/release-plan.sh digest "$PLAN_JOB" "$PLAN_EXECUTION")',
-      );
-    });
-
-    it("A failed task stops the release before the deploy.", () => {
-      expect(deploys.length).toBeGreaterThan(0);
-      for (const { needs } of deploys) {
-        expect(all(needs)).toEqual(
-          expect.arrayContaining([
-            "release-gates",
-            "release-plan",
-            "release-approve",
-            "release-sync",
-            "release-tasks",
-          ]),
-        );
-      }
-      const gating = new Set(deploys.flatMap(({ needs }) => all(needs)));
-      for (const job of [
-        ...deploys,
-        ...[...gating].map((id) => production[id]),
-      ]) {
-        expect(job.if ?? "").not.toMatch(
-          /always\(\)|cancelled\(\)|failure\(\)/,
-        );
-      }
-    });
-
-    it("rehearse on the devserver for a push to main, after the plan and without an approval", () => {
-      const main =
-        "github.event_name == 'push' && github.ref == 'refs/heads/main'";
-      expect(devserver["release-plan"].if).toBe(main);
-      expect(devserver["release-plan"].needs).toBe("release-gates");
-      expect(devserver["release-tasks"].if).toBe(main);
-      expect(devserver["release-tasks"].needs).toBe("release-plan");
+    it("The devserver runs the same check after a push to main, then its tasks only when they would write, with no approval.", () => {
+      expect(devserver["release-tasks"].needs).toBe("release-check");
+      expect(devserver["release-tasks"].if).toBe(`${main} && ${WRITES} != '0'`);
       expect(devserver["release-tasks"].with).toEqual({
         environment: "release-tasks-dev",
         job: "release-tasks-dev",
@@ -397,26 +383,30 @@ describe("workflows", () => {
         secrets:
           "DATABASE_URL=projects/431240483292/secrets/DEV_MONGODB_RELEASE_TASKS_URI:latest",
         plan_job: "release-plan-dev",
-        plan_execution: PLAN_EXECUTION,
+        plan_execution: expression("needs.release-check.outputs.execution"),
       });
-      expect(devserver["release-plan"].with?.job).toBe("release-plan-dev");
-      expect(devserver["release-plan"].with?.secrets).toBe(
-        "DATABASE_URL=projects/431240483292/secrets/DEV_MONGODB_RELEASE_READONLY_URI:latest",
-      );
     });
 
-    it("write only with the tasks' own database user, in their own environment", () => {
-      expect(production["release-tasks"].with).toMatchObject({
-        environment: "release-tasks",
-        run_as: "run-release-tasks-prod@eggflame.iam.gserviceaccount.com",
-        secrets:
-          "DATABASE_URL=projects/431240483292/secrets/PROD_MONGODB_RELEASE_TASKS_URI:latest",
-      });
+    it("Each key and database user has one holder: the sync holds the Stripe key, the tasks the writing user, the check the read-only user.", () => {
       for (const jobs of [production, devserver]) {
-        const users = Object.entries(jobs)
-          .filter(([, job]) => job.with?.secrets?.includes("RELEASE_TASKS_URI"))
-          .map(([id]) => id);
-        expect(users).toEqual(["release-tasks"]);
+        const holders = (secret: string) =>
+          Object.entries(jobs)
+            .filter(([, job]) => job.with?.secrets?.includes(secret))
+            .map(([id]) => id);
+        expect(holders("WEBHOOK_SYNC_KEY")).toEqual(["release-sync"]);
+        expect(holders("RELEASE_TASKS_URI")).toEqual(["release-tasks"]);
+        expect(holders("RELEASE_READONLY_URI")).toEqual(["release-check"]);
+      }
+    });
+
+    it("Every release-job phase is one of check, tasks-run and sync-webhooks: no phase waits for traffic.", () => {
+      for (const jobs of [production, devserver]) {
+        for (const job of Object.values(jobs)) {
+          if (job.uses !== "./.github/workflows/release-job.yaml") continue;
+          expect(["check", "tasks-run", "sync-webhooks"]).toContain(
+            job.with?.phase,
+          );
+        }
       }
     });
   });
@@ -595,40 +585,6 @@ describe("workflows", () => {
             run?.startsWith("docker build"),
         ),
       ).toBe(false);
-    });
-  });
-
-  describe("webhook delivery smoke check", () => {
-    const expression = (body: string) => `\${{ ${body} }}`;
-
-    it("The devserver check uses the webhook sync's key, account and environment, and no other job but the sync holds that key.", () => {
-      expect(devserver["smoke-webhooks"].with).toEqual({
-        environment: "release-sync-dev",
-        job: "release-smoke-dev",
-        phase: "smoke-webhooks",
-        run_as: "run-release-sync-dev@eggflame.iam.gserviceaccount.com",
-        secrets:
-          "STRIPE_API_KEY=projects/431240483292/secrets/SANDBOX_STRIPE_WEBHOOK_SYNC_KEY:latest",
-        env_vars: "STRIPE_KEY_MODE=test",
-      });
-      const users = (jobs: Record<string, CallerJob>) =>
-        Object.entries(jobs)
-          .filter(([, job]) => job.with?.secrets?.includes("WEBHOOK_SYNC_KEY"))
-          .map(([id]) => id);
-      expect(users(production)).toEqual(["release-sync"]);
-      expect(users(devserver)).toEqual(["release-sync", "smoke-webhooks"]);
-    });
-
-    it("A release does not wait for webhook traffic: only the devserver runs the check, after a push to main that deployed", () => {
-      expect(
-        Object.values(production).map((job) => job.with?.phase),
-      ).not.toContain("smoke-webhooks");
-      expect(devserver["smoke-webhooks"].needs).toBe("app-deploy-check");
-      expect(devserver["smoke-webhooks"].if).toBe(
-        expression(
-          "!cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.app-deploy-check.result == 'success'",
-        ),
-      );
     });
   });
 

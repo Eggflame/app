@@ -305,3 +305,20 @@ export const releaseTaskChanges = (nameStatus: string) =>
         ? `${id}: release-tasks runs it after the approval`
         : `${id}: changed or removed, so release-tasks stops if it finished on production. Restore the file.`;
     });
+
+/** The money paths of `AGENTS.md`, word for word. A release that changes one waits for an approval. */
+export const MONEY_PATHS_DOC =
+  "`src/features/{payouts,invoices,self-billed-invoices,money-reconciler}/`, every `stripe.ts` and `webhooks.ts`, `src/app/api/stripe/`, `src/lib/money.ts`, `src/lib/stripe-idempotency.ts`, `src/config/stripe-api-version.ts`";
+
+const MONEY_PATHS = [
+  /^src\/features\/(payouts|invoices|self-billed-invoices|money-reconciler)\//,
+  /(^|\/)stripe\.ts$/,
+  /(^|\/)webhooks\.ts$/,
+  /^src\/app\/api\/stripe\//,
+  /^src\/lib\/money\.ts$/,
+  /^src\/lib\/stripe-idempotency\.ts$/,
+  /^src\/config\/stripe-api-version\.ts$/,
+];
+
+export const touchesMoney = (files: string[]) =>
+  files.some((file) => MONEY_PATHS.some((path) => path.test(file)));

@@ -1,8 +1,11 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   deploySource,
   draftArgs,
   type Job,
+  MONEY_PATHS_DOC,
   pickBase,
   pickVersion,
   productionChanges,
@@ -10,6 +13,7 @@ import {
   refuseUnhealthy,
   refuseUnverified,
   releaseTaskChanges,
+  touchesMoney,
 } from "./release";
 
 const releases: Release[] = JSON.parse(
@@ -384,5 +388,47 @@ describe("releaseTaskChanges", () => {
       "0001-payout-line-item-index: changed or removed, so release-tasks stops if it finished on production. Restore the file.",
       "0002-payout-transfer-index: changed or removed, so release-tasks stops if it finished on production. Restore the file.",
     ]);
+  });
+});
+
+describe("touchesMoney", () => {
+  it("A release that changes a money path waits for an approval.", () => {
+    for (const file of [
+      "src/features/payouts/db.ts",
+      "src/features/invoices/components/form.tsx",
+      "src/features/self-billed-invoices/actions/retry.ts",
+      "src/features/money-reconciler/run.ts",
+      "src/features/creators/stripe.ts",
+      "src/features/brands/webhooks.ts",
+      "src/app/api/stripe/webhook/route.ts",
+      "src/lib/money.ts",
+      "src/lib/stripe-idempotency.ts",
+      "src/config/stripe-api-version.ts",
+    ]) {
+      expect(touchesMoney(["README.md", file]), file).toBe(true);
+    }
+  });
+
+  it("A release that changes no money path needs no approval for its code.", () => {
+    expect(
+      touchesMoney([
+        "src/features/campaigns/db.ts",
+        "src/config/stripe-webhook-events.ts",
+        "src/lib/moneyish.ts",
+        "docs/domain/billing.md",
+        ".github/workflows/production.yaml",
+      ]),
+    ).toBe(false);
+  });
+
+  it("lists the money paths of AGENTS.md, so the two cannot drift", () => {
+    const agents = readFileSync(
+      join(import.meta.dirname, "..", "AGENTS.md"),
+      "utf8",
+    );
+    expect(
+      agents,
+      "AGENTS.md names the money paths. Change MONEY_PATHS_DOC and MONEY_PATHS in scripts/release.ts with it.",
+    ).toContain(`- Money paths: ${MONEY_PATHS_DOC}.`);
   });
 });
