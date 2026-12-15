@@ -332,14 +332,17 @@ describe("workflows", () => {
         secrets:
           "DATABASE_URL=projects/431240483292/secrets/PROD_MONGODB_RELEASE_READONLY_URI:latest",
       });
-      expect(all(production["release-plan"].needs)).toContain("release-gates");
+      expect(production["release-plan"].needs).toBe("require-tag");
 
       const approve = production["release-approve"];
       expect(approve.environment).toBe("release-approval");
       expect(approve.uses).toBeUndefined();
       expect(approve.permissions).toEqual({});
       expect(all(approve.needs).sort()).toEqual([
+        "refuse-rolled-back",
+        "refuse-unverified",
         "release-approval-check",
+        "release-gates",
         "release-plan",
       ]);
       expect(steps(approve).every((step) => !step.uses)).toBe(true);
@@ -554,22 +557,51 @@ describe("workflows", () => {
     }
   });
 
-  describe("webhook delivery smoke check", () => {
-    const expression = (body: string) => `\${{ ${body} }}`;
-    type StepJob = CallerJob & {
-      steps?: { uses?: string; run?: string; env?: Record<string, string> }[];
+  describe("release job image", () => {
+    type Step = { id?: string; name?: string; if?: string; run?: string };
+    const jobs = workflows.find(({ name }) => name === "release-job.yaml")
+      ?.workflow as Workflow & {
+      env: Record<string, string>;
+      jobs: Record<string, Job & { needs?: string; steps: Step[] }>;
     };
 
-    it("Each check uses the webhook sync's key, account and environment, and no other job but the sync holds that key.", () => {
-      expect(production["smoke-webhooks"].with).toEqual({
-        environment: "release-sync",
-        job: "release-smoke",
-        phase: "smoke-webhooks",
-        run_as: "run-release-sync-prod@eggflame.iam.gserviceaccount.com",
-        secrets:
-          "STRIPE_API_KEY=projects/431240483292/secrets/PROD_STRIPE_WEBHOOK_SYNC_KEY:latest",
-        env_vars: "STRIPE_KEY_MODE=live",
-      });
+    it("Every phase of a commit runs one image: a phase builds it only when no earlier phase or devserver run pushed it.", () => {
+      expect(jobs.env.IMAGE).toBe(
+        "europe-west1-docker.pkg.dev/eggflame/app/release-job",
+      );
+      expect(jobs.jobs.run.needs).toBe("image");
+      const find = jobs.jobs.image.steps.find(({ id }) => id === "find");
+      expect(find?.run).toContain('--filter "tags:$GITHUB_SHA"');
+      const build = jobs.jobs.run.steps.find(({ run }) =>
+        run?.startsWith("docker build"),
+      );
+      expect(build?.if).toBe("needs.image.outputs.digest == ''");
+    });
+
+    it("A phase builds before any credentials exist.", () => {
+      const steps = jobs.jobs.run.steps as (Step & { uses?: string })[];
+      const build = steps.findIndex(({ run }) =>
+        run?.startsWith("docker build"),
+      );
+      const auth = steps.findIndex(({ uses }) =>
+        uses?.startsWith("google-github-actions/auth@"),
+      );
+      expect(build).toBeGreaterThan(-1);
+      expect(build).toBeLessThan(auth);
+      expect(
+        (jobs.jobs.image.steps as (Step & { uses?: string })[]).some(
+          ({ uses, run }) =>
+            uses?.startsWith("actions/checkout@") ||
+            run?.startsWith("docker build"),
+        ),
+      ).toBe(false);
+    });
+  });
+
+  describe("webhook delivery smoke check", () => {
+    const expression = (body: string) => `\${{ ${body} }}`;
+
+    it("The devserver check uses the webhook sync's key, account and environment, and no other job but the sync holds that key.", () => {
       expect(devserver["smoke-webhooks"].with).toEqual({
         environment: "release-sync-dev",
         job: "release-smoke-dev",
@@ -579,49 +611,24 @@ describe("workflows", () => {
           "STRIPE_API_KEY=projects/431240483292/secrets/SANDBOX_STRIPE_WEBHOOK_SYNC_KEY:latest",
         env_vars: "STRIPE_KEY_MODE=test",
       });
-      for (const jobs of [production, devserver]) {
-        const users = Object.entries(jobs)
+      const users = (jobs: Record<string, CallerJob>) =>
+        Object.entries(jobs)
           .filter(([, job]) => job.with?.secrets?.includes("WEBHOOK_SYNC_KEY"))
           .map(([id]) => id);
-        expect(users).toEqual(["release-sync", "smoke-webhooks"]);
-      }
+      expect(users(production)).toEqual(["release-sync"]);
+      expect(users(devserver)).toEqual(["release-sync", "smoke-webhooks"]);
     });
 
-    it("runs after the app deploy in production, and on the devserver after a push to main that deployed", () => {
-      expect(production["smoke-webhooks"].needs).toBe("app-deploy");
-      expect(production["smoke-webhooks"].uses).toBe(
-        "./.github/workflows/release-job.yaml",
-      );
+    it("A release does not wait for webhook traffic: only the devserver runs the check, after a push to main that deployed", () => {
+      expect(
+        Object.values(production).map((job) => job.with?.phase),
+      ).not.toContain("smoke-webhooks");
       expect(devserver["smoke-webhooks"].needs).toBe("app-deploy-check");
       expect(devserver["smoke-webhooks"].if).toBe(
         expression(
           "!cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.app-deploy-check.result == 'success'",
         ),
       );
-    });
-
-    it("A failed delivery prints the rollback of the app, to the revision that served before, and runs none.", () => {
-      const print = production["smoke-webhooks-rollback"] as StepJob;
-      expect(print.needs).toEqual(["app-deploy", "smoke-webhooks"]);
-      expect(print.if).toBe(
-        expression("!cancelled() && needs.smoke-webhooks.result == 'failure'"),
-      );
-      expect(print.permissions).toEqual({ contents: "read" });
-      expect(print.environment).toBeUndefined();
-      expect(JSON.stringify(print)).not.toMatch(/secrets\.|github\.token/);
-      expect((print.steps ?? []).flatMap((step) => step.uses ?? [])).toEqual([
-        expect.stringMatching(/^actions\/checkout@/),
-      ]);
-      expect(
-        (print.steps ?? []).flatMap((step) =>
-          step.run ? [[step.run, step.env?.PREVIOUS]] : [],
-        ),
-      ).toEqual([
-        [
-          '.github/scripts/print-rollback.sh production "$PREVIOUS"',
-          expression("needs.app-deploy.outputs.previous_revision"),
-        ],
-      ]);
     });
   });
 

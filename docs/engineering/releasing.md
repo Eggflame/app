@@ -14,7 +14,7 @@ Every database needs the partial unique indexes on `payout.lineItemId` and `payo
 
 Before either production deploy starts, and before the release tasks, the job `release-gates` runs the read-only checks in `src/scripts/release-gates.ts`: broken references, duplicate payouts and duplicate payout transfers. When one finds a problem, nothing deploys and the previous revision keeps serving. Fix the data, then re-run all jobs of the production run. Each merge to `main` runs the same job against the devserver database, so a change to the job runs there before a release.
 
-The job runs as a Cloud Run Job (`.github/workflows/release-job.yaml`), built from `release-job.Dockerfile` for the commit. It connects with a database user that has only the `read` role, and it fails before any check when that user may do more than read. The GitHub run is public, so it shows only the result and a link: the documents each check found are in the job's log in Cloud Logging.
+The job runs as a Cloud Run Job (`.github/workflows/release-job.yaml`), built from `release-job.Dockerfile` once per commit. The first phase of a commit builds the image `release-job:<sha>` before any credentials exist and pushes it. Every later phase of that commit, in either environment, finds that tag and runs its digest without a build. A release of a commit on `main` so runs the image that the devserver rehearsal built and ran. Like `devserver:<sha>`, every deploy account may overwrite the tag before a release reads it. It connects with a database user that has only the `read` role, and it fails before any check when that user may do more than read. The GitHub run is public, so it shows only the result and a link: the documents each check found are in the job's log in Cloud Logging.
 
 ## Webhook sync
 
@@ -33,8 +33,8 @@ The ledger, the collection `release_task`, holds one document per finished task,
 A release runs them in this order, and nothing deploys when a job fails:
 
 1. `release-gates`: the read-only checks above.
-2. `release-plan` (phase `tasks-plan`, read-only user, environment `release-check`): stops on a finished task whose file changed or is gone, then dry-runs every pending task. It logs each task's count and the plan's digest to Cloud Logging. The job summary shows only the task ids and their kinds of change, because the GitHub log is public.
-3. `release-approval-check` fails when the environment `release-approval` has no required reviewers. Then `release-approve` waits in `release-approval`: this is the one approval of a release. Read the plan in the log of `release-plan` first.
+2. `release-plan`, at the same time as the gates and as `refuse-rolled-back` and `refuse-unverified` (phase `tasks-plan`, read-only user, environment `release-check`): stops on a finished task whose file changed or is gone, then dry-runs every pending task. It logs each task's count and the plan's digest to Cloud Logging. The job summary shows only the task ids and their kinds of change, because the GitHub log is public.
+3. `release-approval-check` fails when the environment `release-approval` has no required reviewers. Then `release-approve` waits in `release-approval` until steps 1 to 3 and the refuse checks pass: this is the one approval of a release. Read the plan in the log of `release-plan` first.
 4. `release-sync` and `release-tasks` (phase `tasks-run`, environment `release-tasks`, its own database user). `release-tasks` reads the approved plan's digest from the log of `release-plan` and passes it to the job, never through GitHub. The job dry-runs again and writes nothing unless the digest is the same. Then it runs each pending task in order, adds it to the ledger, and stops at the first task that fails or changes another count than it planned; later tasks do not run.
 5. `app-deploy` and `redirect-deploy`.
 
@@ -58,25 +58,25 @@ The release jobs' environments and accounts live outside the repo:
 | | Production | Devserver |
 | --- | --- | --- |
 | Gates: GitHub environment, deploy account | `release-check` (tags `v*`), `deploy-release-prod` | `release-check-dev` (`main`), `deploy-release-dev` |
-| Gates: Cloud Run Job, image | `release-gates` | `release-gates-dev` |
+| Gates: Cloud Run Job | `release-gates` | `release-gates-dev` |
 | Gates: runs as | `run-release-prod` | `run-release-dev` |
 | Gates: database URL secret | `PROD_MONGODB_RELEASE_READONLY_URI` | `DEV_MONGODB_RELEASE_READONLY_URI` |
 | Sync: GitHub environment, deploy account | `release-sync` (tags `v*`), `deploy-release-sync-prod` | `release-sync-dev` (`main`), `deploy-release-sync-dev` |
-| Sync: Cloud Run Job, image | `release-sync` | `release-sync-dev` |
+| Sync: Cloud Run Job | `release-sync` | `release-sync-dev` |
 | Sync: runs as | `run-release-sync-prod` | `run-release-sync-dev` |
 | Sync: Stripe key secret | `PROD_STRIPE_WEBHOOK_SYNC_KEY` (live, restricted) | `SANDBOX_STRIPE_WEBHOOK_SYNC_KEY` (test mode) |
 | Plan: GitHub environment, deploy account | `release-check`, `deploy-release-prod` | `release-check-dev`, `deploy-release-dev` |
-| Plan: Cloud Run Job, image | `release-plan` | `release-plan-dev` |
+| Plan: Cloud Run Job | `release-plan` | `release-plan-dev` |
 | Plan: runs as, database URL secret | `run-release-prod`, `PROD_MONGODB_RELEASE_READONLY_URI` | `run-release-dev`, `DEV_MONGODB_RELEASE_READONLY_URI` |
 | Approval: GitHub environment | `release-approval` (tags `v*`, required reviewers) | none |
 | Tasks: GitHub environment, deploy account | `release-tasks` (tags `v*`), `deploy-release-tasks-prod` | `release-tasks-dev` (`main`), `deploy-release-tasks-dev` |
-| Tasks: Cloud Run Job, image | `release-tasks` | `release-tasks-dev` |
+| Tasks: Cloud Run Job | `release-tasks` | `release-tasks-dev` |
 | Tasks: runs as | `run-release-tasks-prod` | `run-release-tasks-dev` |
 | Tasks: database URL secret | `PROD_MONGODB_RELEASE_TASKS_URI` | `DEV_MONGODB_RELEASE_TASKS_URI` |
-| Smoke: GitHub environment, deploy account, runs as, Stripe key secret | those of Sync | those of Sync |
-| Smoke: Cloud Run Job, image | `release-smoke` | `release-smoke-dev` |
+| Smoke: GitHub environment, deploy account, runs as, Stripe key secret | none | those of Sync |
+| Smoke: Cloud Run Job | none | `release-smoke-dev` |
 
-Each deploy account may push its image to the `app` repository, deploy and run its job, and act as its runtime account. The sync deploy account deploys and runs two jobs: the sync and the smoke check. Each runtime account may read only its own secret. The plan and tasks deploy accounts also read log entries (`roles/logging.viewer` on the project): the plan's account for the job summary, the tasks account for the plan's digest. The tasks deploy account runs its job with an environment override (`roles/run.jobsExecutorWithOverrides` on the job `release-tasks` or `release-tasks-dev`).
+Each deploy account may push to and read the `app` repository, deploy and run its job, and act as its runtime account. On the devserver the sync deploy account deploys and runs two jobs: the sync and the smoke check. Each runtime account may read only its own secret. The plan and tasks deploy accounts also read log entries (`roles/logging.viewer` on the project): the plan's account for the job summary, the tasks account for the plan's digest. The tasks deploy account runs its job with an environment override (`roles/run.jobsExecutorWithOverrides` on the job `release-tasks` or `release-tasks-dev`).
 
 ## Prepare a release
 
@@ -118,7 +118,7 @@ written data the old code cannot read, or has moved money.
 
 ## Smoke checks
 
-After the deploys, the job `smoke` in `production.yaml` sends GET requests to production. It has no credentials. The job `smoke-webhooks` checks the Stripe webhook deliveries.
+After the deploys, the job `smoke` in `production.yaml` sends GET requests to production. It has no credentials.
 
 | Check | Passes when |
 | --- | --- |
@@ -130,14 +130,14 @@ A real short link is not checked, because each visit counts a click in the produ
 
 ### Webhook deliveries
 
-After the app deploy, the job `smoke-webhooks` runs the release-job phase `smoke-webhooks` (`src/scripts/webhook-delivery.ts`). It waits 10 minutes, then reads the account's own events from the first 5 of them. It fails when one still has a pending webhook delivery (`pending_webhooks` above 0): Stripe still retries it, or gave up. Events from before the job started went to the revision that served before, so they do not count. When it fails, the job `smoke-webhooks-rollback` prints the rollback command of the app. Read the job's log in Cloud Logging first: it names each event, and a pending delivery can come from an endpoint that is not the app's.
+Only the devserver checks webhook deliveries. A release does not, because production gets too few Stripe events for a 10-minute wait to prove anything. After a merge to `main` deploys the devserver, the job `smoke-webhooks` in `devserver.yaml` runs the release-job phase `smoke-webhooks` (`src/scripts/webhook-delivery.ts`). It waits 10 minutes, then reads the sandbox account's own events from the first 5 of them. It fails when one still has a pending webhook delivery (`pending_webhooks` above 0): Stripe still retries it, or gave up. Events from before the job started went to the revision that served before, so they do not count. Read the job's log in Cloud Logging first: it names each event, and a pending delivery can come from an endpoint that is not the app's.
 
 The check has limits:
 
 - It sees only v1 events of the account itself. The Connect route gets thin events from connected accounts, and Stripe shows no delivery status for those: look at the Connect event destination in the Stripe dashboard after a release that changes payments.
 - When no event arrives in the 5 minutes, it passes and logs that it proved nothing. A key that may only read events cannot create one.
 
-It runs with the webhook sync's environment, accounts and key, which may read events and manage webhook endpoints, and nothing else: a new Stripe check adds a permission to that key instead of a new key. The job refuses a key that does not fit its `STRIPE_KEY_MODE`, and fails before the wait unless Stripe refuses the key to read the balance and transfers. Each merge to `main` that deploys the devserver runs the same check against the sandbox account.
+It runs with the webhook sync's environment, accounts and key, which may read events and manage webhook endpoints, and nothing else: a new Stripe check adds a permission to that key instead of a new key. The job refuses a key that does not fit its `STRIPE_KEY_MODE`, and fails before the wait unless Stripe refuses the key to read the balance and transfers.
 
 A failed check turns the run red. The job summary names the service and prints the command that sends its traffic back to the revision that served before. Nothing rolls back on its own. A rollback is not safe once the new revision wrote data that the old code cannot read, or moved money: fix forward with a [hotfix](#hotfixes) instead. To check again without a deploy, re-run only the failed jobs.
 

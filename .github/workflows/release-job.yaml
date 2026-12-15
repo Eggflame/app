@@ -8,7 +8,7 @@ on:
                 required: true
                 type: string
             job:
-                description: The Cloud Run Job for this phase and environment, also the name of its image.
+                description: The Cloud Run Job for this phase and environment.
                 required: true
                 type: string
             phase:
@@ -49,10 +49,33 @@ on:
 env:
     PROJECT_ID: eggflame
     REGION: europe-west1
-    IMAGE: europe-west1-docker.pkg.dev/eggflame/app/${{ inputs.job }}
+    IMAGE: europe-west1-docker.pkg.dev/eggflame/app/release-job
 
 jobs:
+    image:
+        runs-on: ubuntu-latest
+        timeout-minutes: 5
+        environment: ${{ inputs.environment }}
+        permissions:
+            id-token: write
+        outputs:
+            digest: ${{ steps.find.outputs.digest }}
+        steps:
+            - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+              with:
+                  project_id: ${{ env.PROJECT_ID }}
+                  workload_identity_provider: ${{ secrets.WIF_PROVIDER }}
+                  service_account: ${{ vars.DEPLOY_SERVICE_ACCOUNT }}
+
+            - name: Find the image an earlier phase built for this commit
+              id: find
+              run: |
+                  digest=$(gcloud artifacts docker images list "$IMAGE" --project "$PROJECT_ID" --include-tags \
+                      --filter "tags:$GITHUB_SHA" --format 'value(version)' --limit 1)
+                  echo "digest=$digest" >> "$GITHUB_OUTPUT"
+
     run:
+        needs: image
         runs-on: ubuntu-latest
         timeout-minutes: 30
         environment: ${{ inputs.environment }}
@@ -75,6 +98,7 @@ jobs:
               run: test -n "$DEPLOY_SERVICE_ACCOUNT"
 
             - name: Build the job image before any credentials exist
+              if: needs.image.outputs.digest == ''
               run: docker build --provenance=false --sbom=false --file release-job.Dockerfile --tag "$IMAGE:$GITHUB_SHA" .
 
             - id: auth
@@ -86,21 +110,30 @@ jobs:
                   token_format: access_token
 
             - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+              if: needs.image.outputs.digest == ''
               with:
                   username: oauth2accesstoken
                   password: ${{ steps.auth.outputs.access_token }}
                   registry: ${{ env.REGION }}-docker.pkg.dev
 
-            - name: Push the image and point the job at it
+            - name: Push the image if this phase built it, and point the job at it
               env:
+                  BUILT: ${{ needs.image.outputs.digest }}
                   JOB: ${{ inputs.job }}
                   PHASE: ${{ inputs.phase }}
                   RUN_AS: ${{ inputs.run_as }}
                   SECRETS: ${{ inputs.secrets }}
                   ENV_VARS: ${{ inputs.env_vars }}
               run: |
-                  docker push --quiet "$IMAGE:$GITHUB_SHA"
-                  digest=$(docker inspect --format '{{index .RepoDigests 0}}' "$IMAGE:$GITHUB_SHA")
+                  if [[ -z $BUILT ]]; then
+                      docker push --quiet "$IMAGE:$GITHUB_SHA"
+                      digest=$(docker inspect --format '{{index .RepoDigests 0}}' "$IMAGE:$GITHUB_SHA")
+                  elif [[ $BUILT =~ ^sha256:[0-9a-f]{64}$ ]]; then
+                      digest="$IMAGE@$BUILT"
+                  else
+                      echo "::error::The registry returned a malformed digest for $IMAGE:$GITHUB_SHA."
+                      exit 1
+                  fi
                   gcloud run jobs deploy "$JOB" --project "$PROJECT_ID" --region "$REGION" --quiet \
                       --image "$digest" \
                       --args "$PHASE" \
