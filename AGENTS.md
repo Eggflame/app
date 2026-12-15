@@ -30,6 +30,7 @@ This file holds what is true for everyone who works here, human or agent. Your o
 - `pnpm test:mutation [path]`: refuses to run outside CI. Mutation testing is a weekly report on `main` and never blocks a pull request; on any other branch the workflow does nothing. Run it by hand with `gh workflow run mutation.yaml --ref main -f path="<paths>"`. See `docs/engineering/testing.md` § Mutation testing.
 - `pnpm verify`: runs db:generate, then lint, typecheck and unit tests in parallel.
 - `pnpm sandbox start`: this checkout's own copy of the app as a production build, with seeded data and fake Stripe (`--dev` for hot reload, `--keys` for the keys in `.env.local`). `pnpm sandbox shots` takes screenshots of any routes at desktop and phone size, in light and dark. Use the `sandbox` skill to look at a UI or flow change.
+- `pnpm shots:states [page]`: screenshots every state of the page state tests (`*.states.test.tsx`) in light, dark and phone size, without the sandbox. See `docs/engineering/testing.md` § Page state tests.
 - `pnpm build`
 - `pnpm worktrees:clean`: lists the worktrees of merged or closed work that hold nothing unsaved. It deletes only with `--apply`.
 - `services/redirect/` is a separate package with its own lockfile and scripts. Run `pnpm install`, `pnpm typecheck` and `pnpm test` inside it. The root commands and `tsconfig.json` do not see it.

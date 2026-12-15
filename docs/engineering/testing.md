@@ -104,6 +104,10 @@ fc.assert(property, { seed: 1809259779, path: "41:0:1", endOnFailure: true });
 
 `path` jumps straight to the shrunk counterexample. Drop both once the bug is fixed. To pin one input for ever, add it as `examples: [[...]]` in the same options.
 
+### Page state tests
+
+A `*.states.test.tsx` calls a page's real async function with its data loaders mocked, once for every state the lifecycle in `docs/domain/` can reach, and renders each with `renderToString`. Write one for a page that derives what it shows from many facts: its lock, blockers or availability live in the page and only a full render runs them. A page with few states, or one that only shows a pure function's result, gets no state test; test the function. Each test runs `checkStates` from [`src/test/page-states.tsx`](../../src/test/page-states.tsx), and lists the server refusal of each action the page offers: a page never offers an action that its server action refuses in that state. Take the refusal from the guard the action uses (`isCampaignLocked`, `canUnapprove`, `releaseBlockers`). A known bug is an `it.fails` named with its issue. `pnpm shots:states [page]` screenshots every distinct state into `.screenshots/states/` for proof in an issue or a pull request; `pnpm test` never takes screenshots.
+
 ### Type tests
 
 A `*.types.test.ts` next to the code asserts with Vitest's `expectTypeOf` what a type accepts and what it refuses. [`src/lib/money.types.test.ts`](../../src/lib/money.types.test.ts) pins that a plain `number` or a `Major` is not `Cents`. `pnpm typecheck` checks these files; at run time they assert nothing. Write one with each branded type or overload, and assert both sides: the right value fits and the wrong one does not.
