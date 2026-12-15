@@ -1,5 +1,6 @@
 import { spawnSync } from "node:child_process";
 import { parseArgs } from "node:util";
+import { deployFailed } from "./deploy-check";
 import {
   deploySource,
   draftArgs,
@@ -186,7 +187,7 @@ const check = async (requested?: string) => {
     redirect: "manual",
   });
   section("Health", [`${LOGIN_URL} answers ${status}`]);
-  if (status !== 200 || jobs.some((job) => job.conclusion !== "success")) {
+  if (status !== 200 || deployFailed(jobs)) {
     process.exitCode = 1;
   }
 };
