@@ -528,6 +528,32 @@ describe("workflows", () => {
     });
   });
 
+  it("Every release-job phase reuses one of the three account sets, so a new check needs no new account, key or database user.", () => {
+    const sets = new Set([
+      "release-check run-release-prod DATABASE_URL=PROD_MONGODB_RELEASE_READONLY_URI",
+      "release-sync run-release-sync-prod STRIPE_API_KEY=PROD_STRIPE_WEBHOOK_SYNC_KEY",
+      "release-tasks run-release-tasks-prod DATABASE_URL=PROD_MONGODB_RELEASE_TASKS_URI",
+      "release-check-dev run-release-dev DATABASE_URL=DEV_MONGODB_RELEASE_READONLY_URI",
+      "release-sync-dev run-release-sync-dev STRIPE_API_KEY=SANDBOX_STRIPE_WEBHOOK_SYNC_KEY",
+      "release-tasks-dev run-release-tasks-dev DATABASE_URL=DEV_MONGODB_RELEASE_TASKS_URI",
+    ]);
+    for (const jobs of [production, devserver]) {
+      for (const [id, job] of Object.entries(jobs)) {
+        if (job.uses !== "./.github/workflows/release-job.yaml") continue;
+        const { environment, run_as, secrets } = job.with ?? {};
+        const used = [
+          environment,
+          run_as?.split("@")[0],
+          secrets?.replace(/projects\/\d+\/secrets\/([^:]+):latest/, "$1"),
+        ].join(" ");
+        expect(
+          sets.has(used),
+          `${id} runs as "${used}". Give a new phase the set of the phase it is most like: database reads before the approval with the gates, Stripe with the webhook sync (add a permission to its key), database writes with the tasks. See docs/engineering/releasing.md.`,
+        ).toBe(true);
+      }
+    }
+  });
+
   describe("webhook delivery smoke check", () => {
     const expression = (body: string) => `\${{ ${body} }}`;
     type StepJob = CallerJob & {
