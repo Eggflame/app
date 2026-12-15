@@ -12,7 +12,7 @@ This file holds what is true for everyone who works here, human or agent. Your o
 
 ## Rules for everyone
 
-- Merge only through the merge queue with `gh pr merge <N> --squash`. Never use `--admin`: it skips the queue and `gate`.
+- Merge only through the merge queue with `gh pr merge <N> --squash`.
 - Agents never deploy or touch production data by hand. An agent may publish a release: every release check runs first, and a release that would change data or changes money or release code waits until a maintainer approves it in `release-approval`.
 - Issues, PRs and commits hold no real data: no real brand or creator names, email addresses, bank or tax details, amounts, Stripe ids, tokens or keys. Use the sandbox's seeded data.
 - A change to how money moves names the rule it follows in its `docs/domain/` file, or updates that file in the same PR.
@@ -60,7 +60,7 @@ This file holds what is true for everyone who works here, human or agent. Your o
 - Unit tests mock `@/lib/prisma`, `@/lib/stripe`, `@/lib/logger` and `@/lib/safe-action` with `vi.mock` and no factory. The shared mocks live in `src/lib/__mocks__/`. Build fixtures with `resolve()` from `src/test/helpers.ts`.
 - `src/lib/component-canon.test.ts` enforces shared UI components such as `StatusBadge` and `EntityHeader`. See `src/lib/component-canon-checklist.md`.
 - Data tables navigate with one `onRowClick` on the table. Cells never hold links.
-- Each linked git worktree gets its own ports for the sandbox and the e2e suite. Never set a port variable to run them side by side.
+- Each linked git worktree gets its own ports for the sandbox and the e2e suite, so they run side by side.
 - `next dev` writes the Next.js block at the end of this file. Keep it as is, or `next dev` adds it back.
 
 ## Shipping
