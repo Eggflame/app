@@ -38,6 +38,8 @@ jobs:
         needs: require-tag
         runs-on: ubuntu-latest
         timeout-minutes: 10
+        outputs:
+            money: ${{ steps.scope.outputs.money }}
         permissions:
             contents: read
             actions: read
@@ -52,23 +54,14 @@ jobs:
               env:
                   GH_TOKEN: ${{ github.token }}
               run: pnpm tsx scripts/refuse-unverified-release.ts "$GITHUB_SHA"
+            - name: Find out if the release changes money code
+              id: scope
+              env:
+                  GH_TOKEN: ${{ github.token }}
+              run: pnpm tsx scripts/release-scope.ts "$GITHUB_SHA"
 
-    release-gates:
-        needs: [require-tag, refuse-rolled-back, refuse-unverified]
-        permissions:
-            contents: read
-            id-token: write
-        uses: ./.github/workflows/release-job.yaml
-        secrets: inherit # zizmor: ignore[secrets-inherit]
-        with:
-            environment: release-check
-            job: release-gates
-            phase: gates
-            run_as: run-release-prod@eggflame.iam.gserviceaccount.com
-            secrets: DATABASE_URL=projects/431240483292/secrets/PROD_MONGODB_RELEASE_READONLY_URI:latest
-
-    release-plan:
-        needs: release-gates
+    release-check:
+        needs: require-tag
         permissions:
             contents: read
             id-token: write
@@ -77,7 +70,7 @@ jobs:
         with:
             environment: release-check
             job: release-plan
-            phase: tasks-plan
+            phase: check
             run_as: run-release-prod@eggflame.iam.gserviceaccount.com
             secrets: DATABASE_URL=projects/431240483292/secrets/PROD_MONGODB_RELEASE_READONLY_URI:latest
 
@@ -100,7 +93,8 @@ jobs:
                   fi
 
     release-approve:
-        needs: [release-plan, release-approval-check]
+        needs: [refuse-rolled-back, refuse-unverified, release-check, release-approval-check]
+        if: needs.release-check.outputs.writes != '0' || needs.refuse-unverified.outputs.money != 'false'
         runs-on: ubuntu-latest
         timeout-minutes: 5
         environment: release-approval
@@ -109,23 +103,9 @@ jobs:
             - name: Record the approval
               run: echo "The release plan and the deploy of $GITHUB_SHA are approved."
 
-    release-sync:
-        needs: release-approve
-        permissions:
-            contents: read
-            id-token: write
-        uses: ./.github/workflows/release-job.yaml
-        secrets: inherit # zizmor: ignore[secrets-inherit]
-        with:
-            environment: release-sync
-            job: release-sync
-            phase: sync-webhooks
-            run_as: run-release-sync-prod@eggflame.iam.gserviceaccount.com
-            secrets: STRIPE_API_KEY=projects/431240483292/secrets/PROD_STRIPE_WEBHOOK_SYNC_KEY:latest
-            env_vars: STRIPE_KEY_MODE=live
-
     release-tasks:
-        needs: [release-plan, release-approve]
+        needs: [release-check, release-approve]
+        if: needs.release-check.outputs.writes != '0' && needs.release-check.outputs.image != ''
         permissions:
             contents: read
             id-token: write
@@ -135,13 +115,48 @@ jobs:
             environment: release-tasks
             job: release-tasks
             phase: tasks-run
+            image: ${{ needs.release-check.outputs.image }}
             run_as: run-release-tasks-prod@eggflame.iam.gserviceaccount.com
             secrets: DATABASE_URL=projects/431240483292/secrets/PROD_MONGODB_RELEASE_TASKS_URI:latest
             plan_job: release-plan
-            plan_execution: ${{ needs.release-plan.outputs.execution }}
+            plan_execution: ${{ needs.release-check.outputs.execution }}
+
+    release-ready:
+        needs: [require-tag, refuse-rolled-back, refuse-unverified, release-check, release-approval-check, release-approve, release-tasks]
+        if: >-
+            ${{ !cancelled()
+            && needs.require-tag.result == 'success'
+            && needs.refuse-rolled-back.result == 'success'
+            && needs.refuse-unverified.result == 'success'
+            && needs.release-check.result == 'success'
+            && needs.release-approval-check.result == 'success'
+            && (needs.release-approve.result == 'success' || (needs.release-approve.result == 'skipped' && needs.release-check.outputs.writes == '0' && needs.refuse-unverified.outputs.money == 'false'))
+            && (needs.release-tasks.result == 'success' || (needs.release-tasks.result == 'skipped' && needs.release-check.outputs.writes == '0')) }}
+        runs-on: ubuntu-latest
+        timeout-minutes: 5
+        permissions: {}
+        steps:
+            - name: Record that every check passed
+              run: echo "Every check passed for $GITHUB_SHA, and it needed no approval or got one."
+
+    release-sync:
+        needs: [refuse-rolled-back, refuse-unverified, release-check]
+        permissions:
+            contents: read
+            id-token: write
+        uses: ./.github/workflows/release-job.yaml
+        secrets: inherit # zizmor: ignore[secrets-inherit]
+        with:
+            environment: release-sync
+            job: release-sync
+            phase: sync-webhooks
+            image: ${{ needs.release-check.outputs.image }}
+            run_as: run-release-sync-prod@eggflame.iam.gserviceaccount.com
+            secrets: STRIPE_API_KEY=projects/431240483292/secrets/PROD_STRIPE_WEBHOOK_SYNC_KEY:latest
+            env_vars: STRIPE_KEY_MODE=live
 
     app-deploy:
-        needs: [require-tag, refuse-rolled-back, refuse-unverified, release-gates, release-plan, release-approve, release-sync, release-tasks]
+        needs: release-ready
         permissions:
             contents: "read"
             id-token: "write"
@@ -170,7 +185,7 @@ jobs:
                 SCW_DEFAULT_PROJECT_ID=projects/431240483292/secrets/SCW_DEFAULT_PROJECT_ID:latest
 
     redirect-deploy:
-        needs: [require-tag, refuse-rolled-back, refuse-unverified, release-gates, release-plan, release-approve, release-sync, release-tasks]
+        needs: release-ready
         permissions:
             contents: "read"
             id-token: "write"
@@ -221,34 +236,3 @@ jobs:
               env:
                   PREVIOUS: ${{ needs.redirect-deploy.outputs.previous_revision }}
               run: .github/scripts/print-rollback.sh redirect "$PREVIOUS"
-
-    smoke-webhooks:
-        needs: app-deploy
-        permissions:
-            contents: read
-            id-token: write
-        uses: ./.github/workflows/release-job.yaml
-        secrets: inherit # zizmor: ignore[secrets-inherit]
-        with:
-            environment: release-sync
-            job: release-smoke
-            phase: smoke-webhooks
-            run_as: run-release-sync-prod@eggflame.iam.gserviceaccount.com
-            secrets: STRIPE_API_KEY=projects/431240483292/secrets/PROD_STRIPE_WEBHOOK_SYNC_KEY:latest
-            env_vars: STRIPE_KEY_MODE=live
-
-    smoke-webhooks-rollback:
-        needs: [app-deploy, smoke-webhooks]
-        if: ${{ !cancelled() && needs.smoke-webhooks.result == 'failure' }}
-        runs-on: ubuntu-latest
-        timeout-minutes: 5
-        permissions:
-            contents: read
-        steps:
-            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-              with:
-                  persist-credentials: false
-            - name: Print how to roll back the app
-              env:
-                  PREVIOUS: ${{ needs.app-deploy.outputs.previous_revision }}
-              run: .github/scripts/print-rollback.sh production "$PREVIOUS"

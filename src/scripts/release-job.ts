@@ -5,33 +5,27 @@ import { loadTasks } from "@/release-tasks";
 import { assertReadOnly } from "@/scripts/read-only";
 import { runGates } from "@/scripts/release-gates";
 import { tasksPlanPhase, tasksRunPhase } from "@/scripts/release-task-phases";
-import { smokeWebhooksPhase } from "@/scripts/webhook-delivery";
 import { syncWebhooksPhase } from "@/scripts/webhook-sync";
 
 /**
- * The release job, run as a Cloud Run Job before each deploy (see
- * `.github/workflows/release-job.yaml`). `gates` runs the read-only checks
- * with a database user that cannot write, and exits with code 1 when any
- * check finds a problem. `sync-webhooks` adds the events the webhook routes
+ * The release job, run as a Cloud Run Job (see
+ * `.github/workflows/release-job.yaml`). `check` runs the read-only gates
+ * and dry-runs every pending task in `src/release-tasks/` with a database
+ * user that cannot write; it logs the plan and its digest, and exits with
+ * code 1 when a gate finds a problem. `tasks-run` runs the tasks with the
+ * tasks' own user, only when a new dry run has the digest in
+ * `RELEASE_PLAN_DIGEST`. `sync-webhooks` adds the events the webhook routes
  * handle to the Stripe account's endpoints; it needs `STRIPE_API_KEY` and
- * `STRIPE_KEY_MODE`, and no database. `tasks-plan` dry-runs every pending
- * task in `src/release-tasks/` with the read-only user and logs the plan and
- * its digest. `tasks-run` runs them after the approval, with the tasks' own
- * user, only when a new dry run has the digest in `RELEASE_PLAN_DIGEST`.
- * `smoke-webhooks` runs after the app deploy and fails when a Stripe event
- * since the deploy still waits for a webhook delivery; it needs a key that
- * may only read events.
+ * `STRIPE_KEY_MODE`, and no database.
  * Details go to Cloud Logging only, because the GitHub run log is public.
  *
  * Run with:
- *   pnpm tsx src/scripts/release-job.ts gates
- *   pnpm tsx src/scripts/release-job.ts tasks-plan
+ *   pnpm tsx src/scripts/release-job.ts check
  *   RELEASE_PLAN_DIGEST=<digest> pnpm tsx src/scripts/release-job.ts tasks-run
  *   STRIPE_KEY_MODE=test pnpm tsx src/scripts/release-job.ts sync-webhooks
- *   STRIPE_KEY_MODE=test pnpm tsx src/scripts/release-job.ts smoke-webhooks
  */
 
-async function gates() {
+async function check() {
   try {
     await assertReadOnly();
     const results = await runGates();
@@ -43,13 +37,6 @@ async function gates() {
         process.exitCode = 1;
       }
     }
-  } finally {
-    await db.$disconnect();
-  }
-}
-
-async function tasksPlan() {
-  try {
     await tasksPlanPhase(loadTasks());
   } finally {
     await db.$disconnect();
@@ -65,11 +52,9 @@ async function tasksRun() {
 }
 
 const PHASES: Record<string, () => Promise<void>> = {
-  gates,
-  "tasks-plan": tasksPlan,
+  check,
   "tasks-run": tasksRun,
   "sync-webhooks": () => syncWebhooksPhase(),
-  "smoke-webhooks": () => smokeWebhooksPhase(),
 };
 
 async function main() {

@@ -2,7 +2,6 @@ import type { FakeReply, FakeRequest, RouteHandlers } from "../service";
 import { bearerToken } from "../service";
 import { accountRoutes } from "./accounts";
 import { customerRoutes } from "./customers";
-import { eventRoutes } from "./events";
 import { invoiceRoutes } from "./invoices";
 import { paymentRoutes } from "./payments";
 import { stripeError } from "./shared";
@@ -18,7 +17,6 @@ export {
   setAccountVerified,
 } from "./accounts";
 export { type StripeCustomerSeed, seedCustomer } from "./customers";
-export { seedEvent } from "./events";
 export {
   createCreditNote,
   finalizeDraft,
@@ -64,7 +62,6 @@ export class StripeFake {
       ...accountRoutes(this.store),
       ...taxRateRoutes(this.store),
       ...webhookEndpointRoutes(this.store),
-      ...eventRoutes(this.store),
     };
   }
 

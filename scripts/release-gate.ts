@@ -14,6 +14,15 @@ const exec = (command: string, args: string[]) =>
   }).trim();
 
 export const git = (...args: string[]) => exec("git", args);
+
+/** The files changed between two commits. A rename lists both paths, so moving a file out of a money path still counts as a change there. */
+export const changedFiles = (from: string, to: string, cwd?: string) =>
+  execFileSync("git", ["diff", "--no-renames", "--name-only", from, to], {
+    encoding: "utf8",
+    cwd,
+  })
+    .split("\n")
+    .filter(Boolean);
 export const gh = (...args: string[]) => exec("gh", args);
 
 export const isOnMain = (sha: string) => {

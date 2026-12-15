@@ -7,13 +7,13 @@ This file holds what is true for everyone who works here, human or agent. Your o
 ## For your workflow
 
 - Check command: `pnpm verify`. Work is done when it passes.
-- Money paths: `src/features/{payouts,invoices,self-billed-invoices,money-reconciler}/`, every `stripe.ts` and `webhooks.ts`, `src/app/api/stripe/`, `src/lib/money.ts`, `src/lib/stripe-idempotency.ts`, `src/config/stripe-api-version.ts`.
+- Money paths: `src/features/{payouts,invoices,self-billed-invoices,money-reconciler}/`, every `stripe.ts` and `webhooks.ts`, `src/app/api/stripe/`, `src/api/routes/{invoices,payouts}.ts`, `src/features/campaigns/{draft-invoice,invoice-totals,replacement-invoice}.ts`, `src/lib/money.ts`, `src/lib/stripe-webhook.ts`, `src/lib/stripe-idempotency.ts`, `src/config/money.ts`, `src/config/stripe-api-version.ts`.
 - Deploys to production on merge: no. A merge to `main` deploys only the devserver. Production deploys only from a published GitHub release.
 
 ## Rules for everyone
 
 - Merge only through the merge queue with `gh pr merge <N> --squash`. Never use `--admin`: it skips the queue and `gate`.
-- Agents never deploy or touch production data by hand. An agent may publish a release: its deploy waits until a maintainer approves the plan in `release-approval`.
+- Agents never deploy or touch production data by hand. An agent may publish a release: every release check runs first, and a release that would change data or changes money or release code waits until a maintainer approves it in `release-approval`.
 - Issues, PRs and commits hold no real data: no real brand or creator names, email addresses, bank or tax details, amounts, Stripe ids, tokens or keys. Use the sandbox's seeded data.
 - A change to how money moves names the rule it follows in its `docs/domain/` file, or updates that file in the same PR.
 - When a check fails, follow its message. Do not add an exception to get past it.
@@ -30,6 +30,7 @@ This file holds what is true for everyone who works here, human or agent. Your o
 - `pnpm test:mutation [path]`: refuses to run outside CI. Mutation testing is a weekly report on `main` and never blocks a pull request; on any other branch the workflow does nothing. Run it by hand with `gh workflow run mutation.yaml --ref main -f path="<paths>"`. See `docs/engineering/testing.md` § Mutation testing.
 - `pnpm verify`: runs db:generate, then lint, typecheck and unit tests in parallel.
 - `pnpm sandbox start`: this checkout's own copy of the app as a production build, with seeded data and fake Stripe (`--dev` for hot reload, `--keys` for the keys in `.env.local`). `pnpm sandbox shots` takes screenshots of any routes at desktop and phone size, in light and dark. Use the `sandbox` skill to look at a UI or flow change.
+- `pnpm shots:states [page]`: screenshots every state of the page state tests (`*.states.test.tsx`) in light, dark and phone size, without the sandbox. See `docs/engineering/testing.md` § Page state tests.
 - `pnpm build`
 - `pnpm worktrees:clean`: lists the worktrees of merged or closed work that hold nothing unsaved. It deletes only with `--apply`.
 - `services/redirect/` is a separate package with its own lockfile and scripts. Run `pnpm install`, `pnpm typecheck` and `pnpm test` inside it. The root commands and `tsconfig.json` do not see it.
