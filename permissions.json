@@ -1,4 +1,5 @@
 {
+  "releases": "agent",
   "ask": [
     {
       "why": "The one-off scripts in src/scripts run against the database the environment points at, which can be production.",

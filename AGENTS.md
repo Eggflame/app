@@ -13,7 +13,7 @@ This file holds what is true for everyone who works here, human or agent. Your o
 ## Rules for everyone
 
 - Merge only through the merge queue with `gh pr merge <N> --squash`.
-- Agents never deploy or touch production data by hand. An agent may publish a release: every release check runs first, and a release that would change data or changes money or release code waits until a maintainer approves it in `release-approval`.
+- Agents never deploy or touch production data by hand. An agent may publish a release (`"releases": "agent"` in `permissions.json`): every release check runs first, and a release that would change data or changes money or release code waits until a maintainer approves it in `release-approval`.
 - Issues, PRs and commits hold no real data: no real brand or creator names, email addresses, bank or tax details, amounts, Stripe ids, tokens or keys. Use the sandbox's seeded data.
 - A change to how money moves names the rule it follows in its `docs/domain/` file, or updates that file in the same PR.
 - When a check fails, follow its message. Do not add an exception to get past it.
