@@ -221,3 +221,34 @@ jobs:
               env:
                   PREVIOUS: ${{ needs.redirect-deploy.outputs.previous_revision }}
               run: .github/scripts/print-rollback.sh redirect "$PREVIOUS"
+
+    smoke-webhooks:
+        needs: app-deploy
+        permissions:
+            contents: read
+            id-token: write
+        uses: ./.github/workflows/release-job.yaml
+        secrets: inherit # zizmor: ignore[secrets-inherit]
+        with:
+            environment: release-sync
+            job: release-smoke
+            phase: smoke-webhooks
+            run_as: run-release-sync-prod@eggflame.iam.gserviceaccount.com
+            secrets: STRIPE_API_KEY=projects/431240483292/secrets/PROD_STRIPE_WEBHOOK_SYNC_KEY:latest
+            env_vars: STRIPE_KEY_MODE=live
+
+    smoke-webhooks-rollback:
+        needs: [app-deploy, smoke-webhooks]
+        if: ${{ !cancelled() && needs.smoke-webhooks.result == 'failure' }}
+        runs-on: ubuntu-latest
+        timeout-minutes: 5
+        permissions:
+            contents: read
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+            - name: Print how to roll back the app
+              env:
+                  PREVIOUS: ${{ needs.app-deploy.outputs.previous_revision }}
+              run: .github/scripts/print-rollback.sh production "$PREVIOUS"

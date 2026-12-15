@@ -20,7 +20,7 @@ The job runs as a Cloud Run Job (`.github/workflows/release-job.yaml`), built fr
 
 After the gates, the job `release-sync` runs the phase `sync-webhooks` (`src/scripts/webhook-sync.ts`). It adds every event in `src/config/stripe-webhook-events.ts` to each enabled webhook endpoint or event destination whose path is a webhook route's path, and both deploys wait for it. It only adds events, never removes one, and never creates, deletes or otherwise changes an endpoint, so running it again changes nothing. When a route has no enabled endpoint, or an endpoint does not listen to the account's own events, it fails before any write and names the route: fix that in the Stripe dashboard, then re-run all jobs. An event the code no longer handles stays on the endpoint: the release report lists it, and you remove it by hand after the deploy. `pnpm script:check-webhook-events` shows what the sync would add, without writing.
 
-The job refuses a key that does not fit its `STRIPE_KEY_MODE`: production takes only a live restricted key (`rk_live_`) with write access to webhook endpoints and event destinations and nothing else; the devserver takes only a test-mode key. Each merge to `main` runs the sync against the devserver's sandbox account.
+The job refuses a key that does not fit its `STRIPE_KEY_MODE`: production takes only a live restricted key (`rk_live_`) with write access to webhook endpoints and event destinations, read access to events, and nothing else; the devserver takes only a test-mode key. Each merge to `main` runs the sync against the devserver's sandbox account.
 
 The sync runs after the approval and before the deploy. That is safe because it only adds events: both webhook routes answer 200 to an event they do not handle, so the revision that still serves acknowledges a new event and does not process it until the deploy. Before this job, Stripe did not send that event at all.
 
@@ -73,8 +73,10 @@ The release jobs' environments and accounts live outside the repo:
 | Tasks: Cloud Run Job, image | `release-tasks` | `release-tasks-dev` |
 | Tasks: runs as | `run-release-tasks-prod` | `run-release-tasks-dev` |
 | Tasks: database URL secret | `PROD_MONGODB_RELEASE_TASKS_URI` | `DEV_MONGODB_RELEASE_TASKS_URI` |
+| Smoke: GitHub environment, deploy account, runs as, Stripe key secret | those of Sync | those of Sync |
+| Smoke: Cloud Run Job, image | `release-smoke` | `release-smoke-dev` |
 
-Each deploy account may push its image to the `app` repository, deploy and run its job, and act as its runtime account. Each runtime account may read only its own secret. The plan and tasks deploy accounts also read log entries (`roles/logging.viewer` on the project): the plan's account for the job summary, the tasks account for the plan's digest. The tasks deploy account runs its job with an environment override (`roles/run.jobsExecutorWithOverrides` on the job `release-tasks` or `release-tasks-dev`).
+Each deploy account may push its image to the `app` repository, deploy and run its job, and act as its runtime account. The sync deploy account deploys and runs two jobs: the sync and the smoke check. Each runtime account may read only its own secret. The plan and tasks deploy accounts also read log entries (`roles/logging.viewer` on the project): the plan's account for the job summary, the tasks account for the plan's digest. The tasks deploy account runs its job with an environment override (`roles/run.jobsExecutorWithOverrides` on the job `release-tasks` or `release-tasks-dev`).
 
 ## Prepare a release
 
@@ -116,7 +118,7 @@ written data the old code cannot read, or has moved money.
 
 ## Smoke checks
 
-After the deploys, the job `smoke` in `production.yaml` sends GET requests to production. It has no credentials.
+After the deploys, the job `smoke` in `production.yaml` sends GET requests to production. It has no credentials. The job `smoke-webhooks` checks the Stripe webhook deliveries.
 
 | Check | Passes when |
 | --- | --- |
@@ -124,7 +126,18 @@ After the deploys, the job `smoke` in `production.yaml` sends GET requests to pr
 | `scripts/check-health.sh https://app.eggflame.com` | the app answers after it pings its database |
 | `https://go.eggflame.com/smoke-check-no-such-link` | HTTP 404 `Not found`, which the redirect service answers only after it looked the slug up in the database |
 
-A real short link is not checked, because each visit counts a click in the production database. Stripe webhook deliveries are not checked either: look at both webhook endpoints in the Stripe dashboard after a release that changes payments.
+A real short link is not checked, because each visit counts a click in the production database.
+
+### Webhook deliveries
+
+After the app deploy, the job `smoke-webhooks` runs the release-job phase `smoke-webhooks` (`src/scripts/webhook-delivery.ts`). It waits 10 minutes, then reads the account's own events from the first 5 of them. It fails when one still has a pending webhook delivery (`pending_webhooks` above 0): Stripe still retries it, or gave up. Events from before the job started went to the revision that served before, so they do not count. When it fails, the job `smoke-webhooks-rollback` prints the rollback command of the app. Read the job's log in Cloud Logging first: it names each event, and a pending delivery can come from an endpoint that is not the app's.
+
+The check has limits:
+
+- It sees only v1 events of the account itself. The Connect route gets thin events from connected accounts, and Stripe shows no delivery status for those: look at the Connect event destination in the Stripe dashboard after a release that changes payments.
+- When no event arrives in the 5 minutes, it passes and logs that it proved nothing. A key that may only read events cannot create one.
+
+It runs with the webhook sync's environment, accounts and key, which may read events and manage webhook endpoints, and nothing else: a new Stripe check adds a permission to that key instead of a new key. The job refuses a key that does not fit its `STRIPE_KEY_MODE`, and fails before the wait unless Stripe refuses the key to read the balance and transfers. Each merge to `main` that deploys the devserver runs the same check against the sandbox account.
 
 A failed check turns the run red. The job summary names the service and prints the command that sends its traffic back to the revision that served before. Nothing rolls back on its own. A rollback is not safe once the new revision wrote data that the old code cannot read, or moved money: fix forward with a [hotfix](#hotfixes) instead. To check again without a deploy, re-run only the failed jobs.
 

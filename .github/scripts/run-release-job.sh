@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Runs the Cloud Run Job <job> once and waits for it. The job's log stays in Cloud Logging: the GitHub log is public, so the summary gets only the result and a link.
-# With PLAN_DIGEST set, the execution gets it as RELEASE_PLAN_DIGEST. Writes the execution's name to the step output `execution`.
+# PHASE names the release-job phase; a smoke phase runs after the deploy. With PLAN_DIGEST set, the execution gets it as RELEASE_PLAN_DIGEST. Writes the execution's name to the step output `execution`.
 set -euo pipefail
 job=$1
 where=(--region "${REGION:?}" --project "${PROJECT_ID:?}")
@@ -21,7 +21,12 @@ logs="https://console.cloud.google.com/logs/query;query=$query?project=$PROJECT_
 if ((status == 0)); then
 	echo "Release job \`$job\` passed. [Its log]($logs) is in Cloud Logging." | tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}"
 else
-	echo "Release job \`$job\` failed. [Its log]($logs) in Cloud Logging says what to fix. Nothing deployed." | tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}"
+	if [[ ${PHASE:-} == smoke-* ]]; then
+		outcome="The deploy stands: read the log before you roll back."
+	else
+		outcome="Nothing deployed."
+	fi
+	echo "Release job \`$job\` failed. [Its log]($logs) in Cloud Logging says what to fix. $outcome" | tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}"
 	echo "::error::Release job $job failed (execution ${execution:-unknown}). See its log in Cloud Logging."
 fi
 exit "$status"

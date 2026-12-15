@@ -528,6 +528,103 @@ describe("workflows", () => {
     });
   });
 
+  it("Every release-job phase reuses one of the three account sets, so a new check needs no new account, key or database user.", () => {
+    const sets = new Set([
+      "release-check run-release-prod DATABASE_URL=PROD_MONGODB_RELEASE_READONLY_URI",
+      "release-sync run-release-sync-prod STRIPE_API_KEY=PROD_STRIPE_WEBHOOK_SYNC_KEY",
+      "release-tasks run-release-tasks-prod DATABASE_URL=PROD_MONGODB_RELEASE_TASKS_URI",
+      "release-check-dev run-release-dev DATABASE_URL=DEV_MONGODB_RELEASE_READONLY_URI",
+      "release-sync-dev run-release-sync-dev STRIPE_API_KEY=SANDBOX_STRIPE_WEBHOOK_SYNC_KEY",
+      "release-tasks-dev run-release-tasks-dev DATABASE_URL=DEV_MONGODB_RELEASE_TASKS_URI",
+    ]);
+    for (const jobs of [production, devserver]) {
+      for (const [id, job] of Object.entries(jobs)) {
+        if (job.uses !== "./.github/workflows/release-job.yaml") continue;
+        const { environment, run_as, secrets } = job.with ?? {};
+        const used = [
+          environment,
+          run_as?.split("@")[0],
+          secrets?.replace(/projects\/\d+\/secrets\/([^:]+):latest/, "$1"),
+        ].join(" ");
+        expect(
+          sets.has(used),
+          `${id} runs as "${used}". Give a new phase the set of the phase it is most like: database reads before the approval with the gates, Stripe with the webhook sync (add a permission to its key), database writes with the tasks. See docs/engineering/releasing.md.`,
+        ).toBe(true);
+      }
+    }
+  });
+
+  describe("webhook delivery smoke check", () => {
+    const expression = (body: string) => `\${{ ${body} }}`;
+    type StepJob = CallerJob & {
+      steps?: { uses?: string; run?: string; env?: Record<string, string> }[];
+    };
+
+    it("Each check uses the webhook sync's key, account and environment, and no other job but the sync holds that key.", () => {
+      expect(production["smoke-webhooks"].with).toEqual({
+        environment: "release-sync",
+        job: "release-smoke",
+        phase: "smoke-webhooks",
+        run_as: "run-release-sync-prod@eggflame.iam.gserviceaccount.com",
+        secrets:
+          "STRIPE_API_KEY=projects/431240483292/secrets/PROD_STRIPE_WEBHOOK_SYNC_KEY:latest",
+        env_vars: "STRIPE_KEY_MODE=live",
+      });
+      expect(devserver["smoke-webhooks"].with).toEqual({
+        environment: "release-sync-dev",
+        job: "release-smoke-dev",
+        phase: "smoke-webhooks",
+        run_as: "run-release-sync-dev@eggflame.iam.gserviceaccount.com",
+        secrets:
+          "STRIPE_API_KEY=projects/431240483292/secrets/SANDBOX_STRIPE_WEBHOOK_SYNC_KEY:latest",
+        env_vars: "STRIPE_KEY_MODE=test",
+      });
+      for (const jobs of [production, devserver]) {
+        const users = Object.entries(jobs)
+          .filter(([, job]) => job.with?.secrets?.includes("WEBHOOK_SYNC_KEY"))
+          .map(([id]) => id);
+        expect(users).toEqual(["release-sync", "smoke-webhooks"]);
+      }
+    });
+
+    it("runs after the app deploy in production, and on the devserver after a push to main that deployed", () => {
+      expect(production["smoke-webhooks"].needs).toBe("app-deploy");
+      expect(production["smoke-webhooks"].uses).toBe(
+        "./.github/workflows/release-job.yaml",
+      );
+      expect(devserver["smoke-webhooks"].needs).toBe("app-deploy-check");
+      expect(devserver["smoke-webhooks"].if).toBe(
+        expression(
+          "!cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.app-deploy-check.result == 'success'",
+        ),
+      );
+    });
+
+    it("A failed delivery prints the rollback of the app, to the revision that served before, and runs none.", () => {
+      const print = production["smoke-webhooks-rollback"] as StepJob;
+      expect(print.needs).toEqual(["app-deploy", "smoke-webhooks"]);
+      expect(print.if).toBe(
+        expression("!cancelled() && needs.smoke-webhooks.result == 'failure'"),
+      );
+      expect(print.permissions).toEqual({ contents: "read" });
+      expect(print.environment).toBeUndefined();
+      expect(JSON.stringify(print)).not.toMatch(/secrets\.|github\.token/);
+      expect((print.steps ?? []).flatMap((step) => step.uses ?? [])).toEqual([
+        expect.stringMatching(/^actions\/checkout@/),
+      ]);
+      expect(
+        (print.steps ?? []).flatMap((step) =>
+          step.run ? [[step.run, step.env?.PREVIOUS]] : [],
+        ),
+      ).toEqual([
+        [
+          '.github/scripts/print-rollback.sh production "$PREVIOUS"',
+          expression("needs.app-deploy.outputs.previous_revision"),
+        ],
+      ]);
+    });
+  });
+
   describe("end-to-end tests", () => {
     type Step = {
       uses?: string;
