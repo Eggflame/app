@@ -5,6 +5,8 @@ import {
   getAdminCampaignById,
   setCampaignArchivedAt,
 } from "@/features/campaigns/db";
+import { reconcileCampaign } from "@/features/campaigns/reconcile";
+import { logger } from "@/lib/logger";
 import { ActionError, adminActionClient } from "@/lib/safe-action";
 
 export const adminSetCampaignArchivedAction = adminActionClient
@@ -37,5 +39,17 @@ export const adminSetCampaignArchivedAction = adminActionClient
           : "Campaign changed since it was archived. Refresh and try again.",
       );
     }
+    if (!archivedAt) await reconcileUnarchived(campaign.id);
     return { id: campaign.id, archivedAt };
   });
+
+async function reconcileUnarchived(campaignId: string) {
+  try {
+    await reconcileCampaign(campaignId);
+  } catch (error) {
+    logger.error(
+      { error, campaignId },
+      "Unarchived campaign could not be reconciled",
+    );
+  }
+}
