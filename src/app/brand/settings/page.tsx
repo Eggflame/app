@@ -28,6 +28,7 @@ export default async function BrandSettingsPage() {
       billingAddress={settings.billingAddress}
       taxId={settings.taxId}
       taxIdType={settings.taxIdType}
+      invoiceRecipients={settings.invoiceRecipients}
       paymentTerms={settings.paymentTerms}
       currency={settings.currency}
       members={members}

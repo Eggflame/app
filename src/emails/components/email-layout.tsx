@@ -15,6 +15,7 @@ import { APP_NAME, appUrl } from "@/config/app";
 import {
   emailColors,
   emailFallbackFonts,
+  emailFontSizes,
   emailFontStack,
   emailFontUrl,
 } from "../tokens";
@@ -47,6 +48,7 @@ export const EmailLayout = ({ previewText, children }: EmailLayoutProps) => {
               fontFamily: {
                 sans: [emailFontStack],
               },
+              fontSize: emailFontSizes,
             },
           },
         }}

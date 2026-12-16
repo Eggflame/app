@@ -181,6 +181,10 @@ model Brand {
   paymentTerms     Int?
   platformMetadata Json?
 
+  /// Extra addresses that get Eggflame's own email for each sent invoice.
+  /// Never synced to Stripe. See docs/domain/billing.md.
+  invoiceRecipients String[] @default([])
+
   createdAt DateTime   @default(now())
   updatedAt DateTime   @updatedAt
   campaigns Campaign[]
@@ -464,9 +468,25 @@ model Invoice {
   /// Credit notes issued against the invoice, in cents (pre and post payment).
   amountCredited Int?
 
+  recipientEmails InvoiceRecipientEmail[]
+
   @@index([brandId, stripeInvoiceStatus])
   @@index([campaignId, stripeInvoiceStatus])
   @@map("invoice")
+}
+
+/// The claim that one extra recipient gets the email for one invoice. The
+/// unique index makes the claim atomic, so a redelivered `invoice.sent` sends
+/// nothing twice. A failed send deletes its claim. See docs/domain/billing.md.
+model InvoiceRecipientEmail {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  invoiceId String   @db.ObjectId
+  invoice   Invoice  @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  email     String
+  createdAt DateTime @default(now())
+
+  @@unique([invoiceId, email], map: "invoice_recipient_email_invoiceId_email_key")
+  @@map("invoice_recipient_email")
 }
 
 enum SelfBillingStatus {

@@ -22,6 +22,7 @@ interface BrandSettingsViewProps {
   } | null;
   taxId: string | null;
   taxIdType: string | null;
+  invoiceRecipients: string[];
   paymentTerms: number | null;
   currency: string;
   members: TeamMemberRow[];
@@ -36,6 +37,7 @@ export function BrandSettingsView({
   billingAddress,
   taxId,
   taxIdType,
+  invoiceRecipients,
   paymentTerms,
   currency,
   members,
@@ -58,6 +60,7 @@ export function BrandSettingsView({
           billingAddress={billingAddress}
           taxId={taxId}
           taxIdType={taxIdType}
+          invoiceRecipients={invoiceRecipients}
         />
       </SectionShell>
       <SectionShell

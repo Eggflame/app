@@ -26,8 +26,13 @@ import { DEFAULT_PAYMENT_TERMS_DAYS } from "@/config/money";
 import { adminUpdateOrganizationAction } from "@/features/admins/actions";
 import { InternalNotesField } from "@/features/admins/components/internal-notes-field";
 import { adminSaveBillingInfoAction } from "@/features/brands/actions";
+import { InvoiceRecipientsField } from "@/features/brands/components/invoice-recipients-field";
 import { isEuTaxCountry } from "@/features/brands/eu-tax";
-import { refuseUnsupportedTaxId } from "@/features/brands/schema";
+import {
+  normalizeInvoiceRecipients,
+  refuseBadInvoiceRecipients,
+  refuseUnsupportedTaxId,
+} from "@/features/brands/schema";
 import { useEditFormShell } from "@/hooks/use-edit-form-shell";
 import { NAME_MAX_LENGTH, NAME_TOO_LONG_MESSAGE } from "@/lib/name-length";
 import { cn } from "@/lib/utils";
@@ -40,6 +45,7 @@ const schema = z
       .max(NAME_MAX_LENGTH, NAME_TOO_LONG_MESSAGE),
     internalNotes: z.string(),
     billingEmail: z.email("Invalid email address"),
+    invoiceRecipients: z.string(),
     line1: z.string().min(1, "Address line 1 is required"),
     line2: z.string().optional(),
     city: z.string().min(1, "City is required"),
@@ -71,6 +77,11 @@ const schema = z
       { billingAddress: val, taxId: val.taxId.trim() },
       ctx,
     );
+    refuseBadInvoiceRecipients(
+      normalizeInvoiceRecipients(val.invoiceRecipients),
+      val.billingEmail,
+      ctx,
+    );
   });
 
 type FormValues = z.infer<typeof schema>;
@@ -82,6 +93,7 @@ interface BrandOverviewFormProps {
   stripeCustomerId: string | null;
   stripeCustomerUrl: string | null;
   billingEmail: string | null;
+  invoiceRecipients: string[];
   billingAddress: {
     line1: string;
     line2?: string | null;
@@ -104,6 +116,7 @@ export function BrandOverviewForm({
   stripeCustomerId,
   stripeCustomerUrl,
   billingEmail,
+  invoiceRecipients,
   billingAddress,
   taxId,
   taxIdType,
@@ -115,6 +128,7 @@ export function BrandOverviewForm({
     name,
     internalNotes: internalNotes ?? "",
     billingEmail: billingEmail ?? "",
+    invoiceRecipients: invoiceRecipients.join("\n"),
     line1: billingAddress?.line1 ?? "",
     line2: billingAddress?.line2 ?? "",
     city: billingAddress?.city ?? "",
@@ -181,6 +195,9 @@ export function BrandOverviewForm({
           taxIdType: values.taxIdType,
           currency: values.currency,
           paymentTerms: values.paymentTerms,
+          invoiceRecipients: normalizeInvoiceRecipients(
+            values.invoiceRecipients,
+          ),
         });
       }
     },
@@ -252,7 +269,7 @@ export function BrandOverviewForm({
       </SectionShell>
       <SectionShell
         title="Billing address"
-        description="Where invoices will be addressed. Synced to Stripe."
+        description="Where invoices are addressed and sent. Extra recipients stay in Eggflame and never reach Stripe."
       >
         <FieldSet>
           <FieldGroup>
@@ -272,6 +289,13 @@ export function BrandOverviewForm({
                   />
                   <FieldError errors={[fieldState.error]} />
                 </Field>
+              )}
+            />
+            <Controller
+              control={form.control}
+              name="invoiceRecipients"
+              render={({ field, fieldState }) => (
+                <InvoiceRecipientsField {...field} error={fieldState.error} />
               )}
             />
             <BillingAddressFields

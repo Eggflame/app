@@ -221,6 +221,7 @@ export const getBrandBillingSettings = async (organizationId: string) => {
       taxIdType: true,
       currency: true,
       paymentTerms: true,
+      invoiceRecipients: true,
     },
   });
 };

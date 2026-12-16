@@ -1,5 +1,7 @@
+import type { Locator, Page } from "@playwright/test";
 import { STRIPE_ROUTES } from "../fakes";
 import { expect, test } from "../fixtures";
+import { brandUserContext, seedBrandUser } from "../helpers/brand-app";
 import { prisma } from "../helpers/db";
 import {
   seedBrand,
@@ -118,5 +120,103 @@ test.describe("brand billing info", () => {
       select: { currency: true },
     });
     expect(unchanged.currency).toBe("EUR");
+  });
+});
+
+const US_ADDRESS = {
+  line1: "1 Main St",
+  line2: null,
+  city: "Austin",
+  state: null,
+  postalCode: "73301",
+  country: "US",
+};
+
+async function usBrand() {
+  return await seedBrand({ billingAddress: US_ADDRESS });
+}
+
+async function refusesThenSavesRecipients(
+  page: Page,
+  form: Locator,
+  billingEmail: string,
+  brandId: string,
+  savedToast: string,
+) {
+  const suffix = uniqueSuffix();
+  const recipients = form.getByLabel("Extra invoice recipients");
+  const save = form.getByRole("button", { name: "Save changes" });
+
+  await recipients.fill(`finance-${suffix}@example.com\nnot-an-email`);
+  await recipients.blur();
+  await save.click();
+  await expect(
+    form.getByText("Not a valid email address: not-an-email"),
+  ).toBeVisible();
+
+  await recipients.fill(billingEmail.toUpperCase());
+  await recipients.blur();
+  await save.click();
+  await expect(
+    form.getByText(
+      "Leave out the billing email. Stripe already sends every invoice to it.",
+    ),
+  ).toBeVisible();
+
+  await recipients.fill(
+    `Finance-${suffix}@example.com\nfinance-${suffix}@example.com, ops-${suffix}@example.com`,
+  );
+  await recipients.blur();
+  await save.click();
+  await expectToast(page, savedToast);
+
+  await expect
+    .poll(async () => {
+      const brand = await prisma.brand.findUniqueOrThrow({
+        where: { id: brandId },
+      });
+      return brand.invoiceRecipients;
+    })
+    .toEqual([`finance-${suffix}@example.com`, `ops-${suffix}@example.com`]);
+}
+
+test.describe("admin brand overview form", () => {
+  test("the form refuses invalid addresses and the billing email, and removes duplicates", async ({
+    page,
+  }) => {
+    const brand = await usBrand();
+    await page.goto(`/admin/brands/${brand.organizationId}`);
+
+    await refusesThenSavesRecipients(
+      page,
+      tabPanel(page, "overview"),
+      brand.billingEmail,
+      brand.brandId,
+      "Changes saved",
+    );
+  });
+});
+
+test.describe("brand app billing settings", () => {
+  test("the form refuses invalid addresses and the billing email, and removes duplicates", async ({
+    browser,
+  }) => {
+    const brand = await usBrand();
+    const member = await seedBrandUser(brand.organizationId);
+    const context = await brandUserContext(browser, member.email);
+    const page = await context.newPage();
+    await page.goto("/brand/settings");
+
+    await refusesThenSavesRecipients(
+      page,
+      page
+        .getByRole("main")
+        .locator("form")
+        .filter({ has: page.getByLabel("Extra invoice recipients") }),
+      brand.billingEmail,
+      brand.brandId,
+      "Billing details saved",
+    );
+    await context.close();
   });
 });

@@ -27,6 +27,7 @@ const needed = neededActions(loadTasks());
 describe("excessPrivileges", () => {
   it("The task database user may create indexes on any collection of its database, and may write data only to the collections that the tasks name.", () => {
     expect(needed).toEqual({
+      invoice_recipient_email: ["createIndex"],
       payout: ["createIndex"],
       release_task: ["insert"],
     });

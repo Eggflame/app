@@ -20,6 +20,7 @@ import {
   getLatestInvoiceForCampaign,
 } from "@/features/invoices/db";
 import { dueDateFor } from "@/features/invoices/payment-terms";
+import { sendInvoiceToExtraRecipients } from "@/features/invoices/recipient-emails";
 import {
   createStripeDraftInvoice,
   extractStripeInvoiceFields,
@@ -104,6 +105,7 @@ export async function issueReplacementInvoice(
     currency: campaign.currency,
     ...extractStripeInvoiceFields(finalized),
   });
+  await sendInvoiceToExtraRecipients(invoice.id);
 
   await reconcileCampaign(campaignId);
 

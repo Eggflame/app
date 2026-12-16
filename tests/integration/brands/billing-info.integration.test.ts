@@ -337,6 +337,61 @@ describe("adminSaveBillingInfoAction", () => {
     expect(await brandOf(brand.organizationId)).toEqual(before);
   });
 
+  describe("invoice recipients", () => {
+    it("the form refuses invalid addresses and the billing email, and removes duplicates", async () => {
+      const brand = await germanBrand();
+      const before = await brandOf(brand.organizationId);
+
+      for (const invoiceRecipients of [
+        ["finance@acme.test", "not-an-email"],
+        ["finance@acme.test", " BILLING@acme.test "],
+      ]) {
+        const refused = await adminSaveBillingInfoAction(
+          input(brand.organizationId, { invoiceRecipients }),
+        );
+        expect(refused).toHaveProperty("validationErrors.invoiceRecipients");
+      }
+      expect(await brandOf(brand.organizationId)).toEqual(before);
+      expect(fake.services.requests()).toEqual([]);
+
+      const saved = await adminSaveBillingInfoAction(
+        input(brand.organizationId, {
+          invoiceRecipients: [
+            " Finance@acme.test",
+            "finance@acme.test",
+            "ops@acme.test",
+            "",
+          ],
+        }),
+      );
+
+      expect(saved).toEqual({ data: { success: true } });
+      expect((await brandOf(brand.organizationId)).invoiceRecipients).toEqual([
+        "finance@acme.test",
+        "ops@acme.test",
+      ]);
+    });
+
+    it("removes every recipient when the list is emptied, and keeps them when it is left out", async () => {
+      const brand = await germanBrand();
+      await adminSaveBillingInfoAction(
+        input(brand.organizationId, { invoiceRecipients: ["ops@acme.test"] }),
+      );
+
+      await adminSaveBillingInfoAction(input(brand.organizationId));
+      expect((await brandOf(brand.organizationId)).invoiceRecipients).toEqual([
+        "ops@acme.test",
+      ]);
+
+      await adminSaveBillingInfoAction(
+        input(brand.organizationId, { invoiceRecipients: [] }),
+      );
+      expect((await brandOf(brand.organizationId)).invoiceRecipients).toEqual(
+        [],
+      );
+    });
+  });
+
   it("refuses non-admins", async () => {
     const brand = await germanBrand();
     setActor({ role: "user" });
