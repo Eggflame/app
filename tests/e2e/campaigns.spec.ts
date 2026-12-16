@@ -203,6 +203,81 @@ test.describe("campaign lifecycle", () => {
     ).toBeVisible();
   });
 
+  test("keeps offering Retry invoice creation after a failed retry leaves a draft, and finishes that draft on the second press", async ({
+    page,
+    stripe,
+  }) => {
+    const customerId = await stripe.seedCustomer({ name: "DE Brand" });
+    const brand = await seedBrand({
+      stripeCustomerId: customerId,
+      billingAddress: {
+        line1: "Unter den Linden 1",
+        line2: null,
+        city: "Berlin",
+        state: null,
+        postalCode: "10117",
+        country: "DE",
+      },
+    });
+    const creator = await seedCreatorWithVerifiedConnect(stripe);
+    const campaign = await seedCampaign(brand.brandId, [
+      { creatorId: creator.creatorId, amountCents: 25_000 },
+    ]);
+    await prisma.campaign.update({
+      where: { id: campaign.campaignId },
+      data: { status: "active", activatedAt: new Date() },
+    });
+
+    await page.goto(`/admin/campaigns/${campaign.campaignId}`);
+    await expect(
+      page.getByText("The Stripe invoice was never created"),
+    ).toBeVisible();
+
+    await confirm(page, {
+      trigger: page.getByRole("button", { name: "Retry invoice creation" }),
+      title: "Retry invoice creation?",
+      confirm: "Retry invoice creation",
+    });
+    await expectToast(page, /EU VAT ID/);
+
+    const draftsAfterFirst = await prisma.invoice.findMany({
+      where: { campaignId: campaign.campaignId },
+    });
+    expect(draftsAfterFirst).toHaveLength(1);
+    expect(draftsAfterFirst[0].stripeInvoiceStatus).toBe("draft");
+
+    await prisma.brand.update({
+      where: { id: brand.brandId },
+      data: { taxId: "DE123456789", taxIdType: "eu_vat" },
+    });
+
+    await page.reload();
+    await expect(
+      page.getByText("The Stripe invoice is still a draft"),
+    ).toBeVisible();
+    await expect(page.getByText("finish and send that draft")).toBeVisible();
+
+    await confirm(page, {
+      trigger: page.getByRole("button", { name: "Retry invoice creation" }),
+      title: "Retry invoice creation?",
+      confirm: "Retry invoice creation",
+    });
+    await expectToast(page, "Draft invoice finalized and sent on Stripe");
+    await expect(
+      page.getByRole("button", { name: "Retry invoice creation" }),
+    ).toHaveCount(0);
+
+    const invoicesAfterSecond = await prisma.invoice.findMany({
+      where: { campaignId: campaign.campaignId },
+    });
+    expect(invoicesAfterSecond).toHaveLength(1);
+    expect(invoicesAfterSecond[0]).toMatchObject({
+      stripeInvoiceId: draftsAfterFirst[0].stripeInvoiceId,
+      stripeInvoiceStatus: "open",
+    });
+    expect(await stripe.requestCount(STRIPE_ROUTES.createInvoice)).toBe(1);
+  });
+
   test("the list shows creators as avatars, with a card of names and handles on hover and on focus", async ({
     page,
   }) => {

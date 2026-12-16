@@ -202,6 +202,7 @@ function list(chosen: Campaign): WaitingOn {
 function listStepFor(next: NextAction): WaitingOn {
   switch (next.kind) {
     case "invoice-missing":
+    case "invoice-draft":
     case "invoice-unresolvable":
       return { kind: "fix-invoice" };
     case "approve-deliverables":
@@ -318,15 +319,18 @@ describe("invariant: a row never shows settled while its payout is blocked or re
   });
 });
 
-describe("invariant: a locked campaign offers no approval and no release", () => {
-  it("offers neither on the campaign card, the deliverable rail or the campaign list", () => {
+describe("invariant: a locked campaign offers no approval, release, or invoice retry", () => {
+  it("offers none on the campaign card, the deliverable rail or the campaign list", () => {
     fc.assert(
       fc.property(
         campaign.filter((chosen) => lockedOf(chosen)),
         (chosen) => {
-          expect(["approve-deliverables", "release-payouts"]).not.toContain(
-            page(chosen).kind,
-          );
+          expect([
+            "approve-deliverables",
+            "release-payouts",
+            "invoice-missing",
+            "invoice-draft",
+          ]).not.toContain(page(chosen).kind);
           expect(["review", "release"]).not.toContain(list(chosen)?.kind);
           for (const row of rowsOf(chosen)) {
             const rail = deriveDeliverableNextAction(row, {

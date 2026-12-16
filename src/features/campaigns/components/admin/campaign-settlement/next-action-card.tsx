@@ -226,8 +226,34 @@ function renderContent(
         eyebrow: "Action needed",
         title: "The Stripe invoice was never created",
         description:
-          "Activation succeeded but invoice creation failed. Retry to create the draft invoice.",
-        cta: <RetryInvoiceCreationButton campaignId={campaign.id} />,
+          "Activation succeeded, but no Stripe invoice was created. Retry to create, finalize, and send it.",
+        cta: (
+          <RetryInvoiceCreationButton
+            campaignId={campaign.id}
+            hasDraft={false}
+          />
+        ),
+      };
+
+    case "invoice-draft":
+      return {
+        tone: "error",
+        eyebrow: "Action needed",
+        title: "The Stripe invoice is still a draft",
+        description:
+          "The previous attempt left a draft invoice in Stripe. Retry to finish and send that draft.",
+        cta: <RetryInvoiceCreationButton campaignId={campaign.id} hasDraft />,
+      };
+
+    case "archived-invoice":
+      return {
+        tone: "waiting",
+        eyebrow: "Archived",
+        title: "Campaign archived",
+        description:
+          invoice?.stripeInvoiceStatus === "draft"
+            ? "Unarchive the campaign to finish and send the draft brand invoice."
+            : "Unarchive the campaign to retry creating the brand invoice.",
       };
 
     case "invoice-unresolvable": {
@@ -489,7 +515,13 @@ function PreviousInvoicesList({
   );
 }
 
-function RetryInvoiceCreationButton({ campaignId }: { campaignId: string }) {
+function RetryInvoiceCreationButton({
+  campaignId,
+  hasDraft,
+}: {
+  campaignId: string;
+  hasDraft: boolean;
+}) {
   const retryInvoice = useAction(adminRetryCampaignInvoiceAction, {
     onError: ({ error }) =>
       toast.error(error.serverError ?? "Failed to create invoice"),
@@ -499,11 +531,19 @@ function RetryInvoiceCreationButton({ campaignId }: { campaignId: string }) {
   return (
     <ConfirmDialog
       title="Retry invoice creation?"
-      description="This re-runs the Stripe invoice creation that activation attempted. If a draft invoice already exists on Stripe it will be reused, not duplicated."
+      description={
+        hasDraft
+          ? "This finishes and sends the existing draft invoice in Stripe. No second invoice is created."
+          : "This creates, finalizes, and sends the brand invoice in Stripe. If a draft already exists, it is reused and not duplicated."
+      }
       confirmLabel="Retry invoice creation"
       onConfirm={() =>
         whenSucceeded(retryInvoice.executeAsync({ campaignId }), () =>
-          toast.success("Invoice created on Stripe"),
+          toast.success(
+            hasDraft
+              ? "Draft invoice finalized and sent on Stripe"
+              : "Invoice created and sent on Stripe",
+          ),
         )
       }
       isPending={pending}

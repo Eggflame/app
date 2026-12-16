@@ -518,6 +518,54 @@ describe("invariant: a retry after a failed finalize reuses the campaign's draft
     ]);
   });
 
+  it("finalizes and sends the existing draft once an EU brand adds its VAT ID, leaving one open reverse-charge invoice", async () => {
+    const seeded = await activeCampaignWithoutInvoice({ amounts: [20_000] });
+    await prisma.brand.update({
+      where: { id: seeded.brand.brandId },
+      data: {
+        billingAddress: {
+          line1: "Unter den Linden 1",
+          city: "Berlin",
+          postalCode: "10117",
+          country: "DE",
+        },
+      },
+    });
+
+    const first = await retry(seeded.campaign.campaignId);
+    expect(first).toEqual({
+      serverError:
+        "Add the brand's EU VAT ID in its billing settings before invoicing. Reverse charge needs it.",
+    });
+    const [draft] = stripeInvoicesOf(seeded.customerId);
+    expect(draft?.status).toBe("draft");
+
+    await prisma.brand.update({
+      where: { id: seeded.brand.brandId },
+      data: { taxId: "DE123456789", taxIdType: "eu_vat" },
+    });
+
+    const second = await retry(seeded.campaign.campaignId);
+
+    expect(second?.data?.id).toBeDefined();
+    expect(stripeInvoicesOf(seeded.customerId)).toEqual([
+      expect.objectContaining({
+        id: draft.id,
+        status: "open",
+        sent_at: expect.any(Number),
+        footer:
+          "Reverse charge / BTW verlegd: VAT to be accounted for by the recipient. Customer VAT ID: DE123456789",
+      }),
+    ]);
+    expect(await invoiceRows(seeded.campaign.campaignId)).toEqual([
+      expect.objectContaining({
+        stripeInvoiceId: draft.id,
+        stripeInvoiceStatus: "open",
+      }),
+    ]);
+    expect(createInvoiceRequests()).toHaveLength(1);
+  });
+
   it("refuses a retry on a paid invoice without a Stripe request", async () => {
     const seeded = await activeCampaignWithoutInvoice();
     await retry(seeded.campaign.campaignId);

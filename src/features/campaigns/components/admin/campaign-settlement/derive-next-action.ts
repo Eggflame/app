@@ -11,6 +11,8 @@ export type NextAction =
   | { kind: "cancelled" }
   | { kind: "activate-draft"; disabled: boolean }
   | { kind: "invoice-missing" }
+  | { kind: "invoice-draft" }
+  | { kind: "archived-invoice" }
   | { kind: "invoice-unresolvable"; replaceable: boolean }
   | { kind: "self-billed-failed"; payoutId: string; creatorName: string }
   | {
@@ -65,7 +67,10 @@ export function deriveNextAction({
     return { kind: "activate-draft", disabled: invoiceTotal <= 0 };
   }
 
-  if (!invoice) return { kind: "invoice-missing" };
+  if (!invoice || invoiceStatus === "draft") {
+    if (locked) return { kind: "archived-invoice" };
+    return invoice ? { kind: "invoice-draft" } : { kind: "invoice-missing" };
+  }
 
   if (isUnresolvableInvoiceStatus(invoiceStatus)) {
     return {
