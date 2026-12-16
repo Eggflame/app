@@ -13,6 +13,7 @@ import {
 } from "@/features/campaigns/lock";
 import { getLatestInvoiceForCampaign } from "@/features/invoices/db";
 import { dueDateFor } from "@/features/invoices/payment-terms";
+import { syncInvoiceFromStripe } from "@/features/invoices/sync";
 import { logger } from "@/lib/logger";
 import { ActionError, adminActionClient } from "@/lib/safe-action";
 
@@ -40,12 +41,12 @@ export const adminRetryCampaignInvoiceAction = adminActionClient
     }
     let result: Awaited<ReturnType<typeof issueCampaignInvoice>>;
     try {
-      const existing = await getLatestInvoiceForCampaign(campaignId);
-      if (existing) {
+      const existing = await currentInvoice(campaignId);
+      if (existing && existing.stripeInvoiceStatus !== "draft") {
         throw new ActionError("Campaign already has an invoice");
       }
       const dueDate = dueDateFor(campaign, campaign.brand);
-      result = await issueCampaignInvoice(campaignId, dueDate);
+      result = await issueCampaignInvoice(campaignId, dueDate, claimedAt);
     } finally {
       await releaseCampaignInvoiceWrite(campaignId, claimedAt);
     }
@@ -59,3 +60,9 @@ export const adminRetryCampaignInvoiceAction = adminActionClient
     );
     return { id: result.invoice.id };
   });
+
+async function currentInvoice(campaignId: string) {
+  const latest = await getLatestInvoiceForCampaign(campaignId);
+  if (latest?.stripeInvoiceStatus !== "draft") return latest;
+  return await syncInvoiceFromStripe(latest.stripeInvoiceId);
+}

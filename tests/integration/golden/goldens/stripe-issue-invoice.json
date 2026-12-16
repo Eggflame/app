@@ -56,7 +56,7 @@
     "request": "POST /v1/invoices/:id",
     "path": "/v1/invoices/<in-1>",
     "stripeAccount": null,
-    "idempotencyKey": "invoice-<id-1>-finalize-due-date",
+    "idempotencyKey": "invoice-<id-1>-finalize-<time>-due-date",
     "params": {
       "due_date": "<time>"
     },
@@ -66,7 +66,7 @@
     "request": "POST /v1/invoices/:id/finalize",
     "path": "/v1/invoices/<in-1>/finalize",
     "stripeAccount": null,
-    "idempotencyKey": "invoice-<id-1>-finalize-finalize",
+    "idempotencyKey": "invoice-<id-1>-finalize-<time>-finalize",
     "params": {
       "auto_advance": "true"
     },
@@ -76,7 +76,7 @@
     "request": "POST /v1/invoices/:id/send",
     "path": "/v1/invoices/<in-1>/send",
     "stripeAccount": null,
-    "idempotencyKey": "invoice-<id-1>-finalize-send",
+    "idempotencyKey": "invoice-<id-1>-finalize-<time>-send",
     "params": {},
     "status": 200
   },

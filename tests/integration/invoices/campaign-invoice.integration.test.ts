@@ -88,7 +88,9 @@ describe("retrying a campaign's brand invoice", () => {
     });
     expect(fake.services.requests(STRIPE_ROUTES.finalizeInvoice)).toEqual([
       expect.objectContaining({
-        idempotencyKey: `invoice-${stored.id}-finalize-finalize`,
+        idempotencyKey: expect.stringMatching(
+          new RegExp(`^invoice-${stored.id}-finalize-\\d{13}-finalize$`),
+        ),
       }),
     ]);
     expect(createInvoiceRequests()).toEqual([

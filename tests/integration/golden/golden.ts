@@ -8,6 +8,7 @@ const INVOICE_NUMBER = /\bFAKE-test[0-9a-z]+\b/g;
 const MONGO_ID = /\b[0-9a-f]{24}\b/g;
 const SEED_SUFFIX = /\b[0-9a-z]{6,9}-\d+-[0-9a-z]{4}\b/g;
 const RETRY_KEY = /\bstripe-node-retry-[0-9a-f-]{36}\b/g;
+const KEY_ATTEMPT = /(?<=-)\d{13}(?=-)/g;
 const ISO_TIME = /\b\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z\b/g;
 const TIME_KEY = /(^|_)(date|at|created|expires)$/;
 
@@ -41,6 +42,7 @@ export class Stabilizer {
       .replace(INVOICE_NUMBER, "<invoice-number>")
       .replace(MONGO_ID, (raw) => this.placeholder("id", raw))
       .replace(SEED_SUFFIX, "<seed>")
+      .replace(KEY_ATTEMPT, "<time>")
       .replace(ISO_TIME, "<time>");
   }
 
