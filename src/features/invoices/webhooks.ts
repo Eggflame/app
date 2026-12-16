@@ -7,7 +7,20 @@ import {
   getInvoiceByStripeId,
   setInvoiceFundsAvailableAt,
 } from "./db";
+import { sendInvoiceToExtraRecipients } from "./recipient-emails";
 import { syncInvoiceFromStripe } from "./sync";
+
+/**
+ * Handle Stripe `invoice.sent`. Stripe has emailed the billing email; after
+ * the mirror is synced, Eggflame emails the brand's extra recipients itself.
+ * A sync failure still throws so Stripe retries. The send never throws, and
+ * its per-address claims make a redelivery send nothing twice.
+ */
+export async function handleInvoiceSent(stripeInvoiceId: string) {
+  const invoice = await syncInvoiceFromStripe(stripeInvoiceId);
+  if (!invoice) return;
+  await sendInvoiceToExtraRecipients(invoice.id);
+}
 
 /**
  * Handle Stripe `invoice.paid`, the payment half of the split gate. Reconcile

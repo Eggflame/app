@@ -314,3 +314,55 @@ export function toEnrichedInvoices(
 ): EnrichedInvoice[] {
   return invoices.map(toEnrichedInvoice);
 }
+
+/** The invoice with what its email to the extra recipients shows. */
+export async function getInvoiceForRecipientEmail(invoiceId: string) {
+  return await db.invoice.findUnique({
+    where: { id: invoiceId },
+    select: {
+      id: true,
+      currency: true,
+      stripeInvoiceNumber: true,
+      stripeInvoiceStatus: true,
+      stripeInvoiceAmountDue: true,
+      stripeInvoiceCurrency: true,
+      stripeInvoiceDueDate: true,
+      stripeInvoiceHostedUrl: true,
+      stripeInvoicePdf: true,
+      campaign: { select: { name: true } },
+      brand: {
+        select: {
+          billingEmail: true,
+          invoiceRecipients: true,
+          organization: { select: { name: true } },
+        },
+      },
+    },
+  });
+}
+
+/**
+ * Claims the email of one invoice to one address. Returns false when the
+ * address already holds the claim: the unique index on invoice and address
+ * decides, so two deliveries at once cannot both win.
+ */
+export async function claimInvoiceRecipientEmail(
+  invoiceId: string,
+  email: string,
+): Promise<boolean> {
+  try {
+    await db.invoiceRecipientEmail.create({ data: { invoiceId, email } });
+    return true;
+  } catch (error) {
+    if ((error as { code?: unknown }).code === "P2002") return false;
+    throw error;
+  }
+}
+
+/** Gives a claim back after a failed send, so a later `invoice.sent` retries it. */
+export async function releaseInvoiceRecipientEmail(
+  invoiceId: string,
+  email: string,
+) {
+  await db.invoiceRecipientEmail.deleteMany({ where: { invoiceId, email } });
+}

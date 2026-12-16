@@ -99,6 +99,7 @@ export default async function BrandDetailPage({
                 : null
             }
             billingEmail={brand.billingEmail}
+            invoiceRecipients={brand.invoiceRecipients}
             billingAddress={brand.billingAddress}
             taxId={brand.taxId}
             taxIdType={brand.taxIdType}

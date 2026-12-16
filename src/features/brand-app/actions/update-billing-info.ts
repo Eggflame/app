@@ -13,7 +13,13 @@ import { brandActionClient } from "@/lib/safe-action";
 export const brandUpdateBillingInfoAction = brandActionClient
   .inputSchema(brandBillingInfoSchema)
   .action(async ({ parsedInput, ctx }) => {
-    const { billingEmail, billingAddress, taxId, taxIdType } = parsedInput;
+    const {
+      billingEmail,
+      billingAddress,
+      taxId,
+      taxIdType,
+      invoiceRecipients,
+    } = parsedInput;
     const { brand } = ctx;
 
     if (brand.stripeCustomerId) {
@@ -39,6 +45,7 @@ export const brandUpdateBillingInfoAction = brandActionClient
         billingAddress: normalizeAddress(billingAddress),
         taxId: taxId || null,
         taxIdType: taxIdType || null,
+        invoiceRecipients,
       });
     } catch (error) {
       failStep("Billing info save", error, {

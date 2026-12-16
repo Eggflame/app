@@ -18,10 +18,12 @@ import {
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { TaxIdTypeCombobox } from "@/components/ui/tax-id-type-combobox";
+import { InvoiceRecipientsField } from "@/features/brands/components/invoice-recipients-field";
 import { isEuTaxCountry } from "@/features/brands/eu-tax";
 import {
-  type BrandBillingInfoInput,
-  brandBillingInfoSchema,
+  type BrandBillingFormValues,
+  brandBillingFormSchema,
+  normalizeInvoiceRecipients,
 } from "@/features/brands/schema";
 import { whenSucceeded } from "@/lib/when-succeeded";
 import { brandUpdateBillingInfoAction } from "../actions/update-billing-info";
@@ -38,6 +40,7 @@ interface BrandBillingFormProps {
   } | null;
   taxId: string | null;
   taxIdType: string | null;
+  invoiceRecipients: string[];
 }
 
 export function BrandBillingForm({
@@ -45,9 +48,10 @@ export function BrandBillingForm({
   billingAddress,
   taxId,
   taxIdType,
+  invoiceRecipients,
 }: BrandBillingFormProps) {
-  const form = useForm<BrandBillingInfoInput>({
-    resolver: zodResolver(brandBillingInfoSchema),
+  const form = useForm<BrandBillingFormValues>({
+    resolver: zodResolver(brandBillingFormSchema),
     defaultValues: {
       billingEmail: billingEmail ?? "",
       billingAddress: {
@@ -60,13 +64,20 @@ export function BrandBillingForm({
       },
       taxId: taxId ?? "",
       taxIdType: taxIdType ?? "",
+      invoiceRecipients: invoiceRecipients.join("\n"),
     },
     mode: "onBlur",
   });
 
   const { executeAsync, isPending } = useAction(brandUpdateBillingInfoAction, {
     onSuccess: () => {
-      form.reset(form.getValues());
+      const values = form.getValues();
+      form.reset({
+        ...values,
+        invoiceRecipients: normalizeInvoiceRecipients(
+          values.invoiceRecipients,
+        ).join("\n"),
+      });
     },
     onError: ({ error }) => {
       toast.error(error.serverError ?? "Failed to save billing details");
@@ -79,8 +90,12 @@ export function BrandBillingForm({
     if (countryValue && form.getValues("taxId")) void form.trigger("taxId");
   }, [countryValue, form]);
 
-  async function onSubmit(values: BrandBillingInfoInput) {
-    await whenSucceeded(executeAsync(values), () =>
+  async function onSubmit(values: BrandBillingFormValues) {
+    const input = {
+      ...values,
+      invoiceRecipients: normalizeInvoiceRecipients(values.invoiceRecipients),
+    };
+    await whenSucceeded(executeAsync(input), () =>
       toast.success("Billing details saved"),
     );
   }
@@ -109,10 +124,18 @@ export function BrandBillingForm({
                   aria-invalid={fieldState.invalid || undefined}
                 />
                 <FieldDescription>
-                  Invoices and payment reminders go to this address.
+                  Stripe sends invoices and payment reminders to this address.
                 </FieldDescription>
                 <FieldError errors={[fieldState.error]} />
               </Field>
+            )}
+          />
+
+          <Controller
+            control={form.control}
+            name="invoiceRecipients"
+            render={({ field, fieldState }) => (
+              <InvoiceRecipientsField {...field} error={fieldState.error} />
             )}
           />
 

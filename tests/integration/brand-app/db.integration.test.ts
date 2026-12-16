@@ -511,7 +511,11 @@ describe("getBrandBillingSettings", () => {
     });
     await prisma.brand.update({
       where: { id: brand.brandId },
-      data: { taxIdType: "eu_vat", stripeCustomerId: "cus_hidden" },
+      data: {
+        taxIdType: "eu_vat",
+        stripeCustomerId: "cus_hidden",
+        invoiceRecipients: ["finance@northwind.example.test"],
+      },
     });
     await seedBrand({ name: "Contoso Goods" });
 
@@ -530,6 +534,7 @@ describe("getBrandBillingSettings", () => {
       taxIdType: "eu_vat",
       currency: "USD",
       paymentTerms: 45,
+      invoiceRecipients: ["finance@northwind.example.test"],
     });
   });
 

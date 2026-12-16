@@ -12,6 +12,7 @@ import { syncInvoiceFromStripe } from "@/features/invoices/sync";
 import {
   handleInvoiceDeleted,
   handleInvoicePaid,
+  handleInvoiceSent,
   handleInvoiceVoided,
 } from "@/features/invoices/webhooks";
 import {
@@ -39,7 +40,8 @@ export async function POST(req: Request) {
     secretEnvVar: "STRIPE_PLATFORM_WEBHOOK_SECRET",
     handlers: {
       "invoice.finalized": syncInvoice,
-      "invoice.sent": syncInvoice,
+      "invoice.sent": (event) =>
+        handleInvoiceSent((event.data.object as Stripe.Invoice).id),
       "invoice.voided": (event) =>
         handleInvoiceVoided((event.data.object as Stripe.Invoice).id),
       "invoice.marked_uncollectible": syncInvoice,

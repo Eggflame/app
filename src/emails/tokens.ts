@@ -9,6 +9,13 @@ export const emailColors = {
   primaryForeground: "#ffffff",
 } as const;
 
+export const emailFontSizes = {
+  title: "22px",
+  body: "15px",
+  small: "14px",
+  caption: "13px",
+} as const;
+
 export const emailFontFamily = "Inter";
 export const emailFallbackFonts = ["Helvetica", "Arial", "sans-serif"] as const;
 export const emailFontStack = [

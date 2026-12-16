@@ -81,6 +81,7 @@ const settings: Settings = {
   taxIdType: null,
   currency: "EUR",
   paymentTerms: 30,
+  invoiceRecipients: [],
 };
 
 function sets(): { name: string; invoices: Invoice[] }[] {

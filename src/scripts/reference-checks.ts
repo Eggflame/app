@@ -21,6 +21,7 @@ export async function loadReferenceChecks(): Promise<ReferenceCheck[]> {
     invoices,
     payouts,
     selfBilledInvoices,
+    invoiceRecipientEmails,
   ] = await Promise.all([
     db.organization.findMany({ select: { id: true } }),
     db.brand.findMany({ select: { id: true, organizationId: true } }),
@@ -42,6 +43,9 @@ export async function loadReferenceChecks(): Promise<ReferenceCheck[]> {
     }),
     db.selfBilledInvoice.findMany({
       select: { id: true, payoutId: true, campaignId: true, creatorId: true },
+    }),
+    db.invoiceRecipientEmail.findMany({
+      select: { id: true, invoiceId: true },
     }),
   ]);
 
@@ -135,6 +139,12 @@ export async function loadReferenceChecks(): Promise<ReferenceCheck[]> {
       relation: "Creator",
       documents: refs(selfBilledInvoices, (s) => s.creatorId),
       existingIds: idSet(creators),
+    },
+    {
+      collection: "InvoiceRecipientEmail",
+      relation: "Invoice",
+      documents: refs(invoiceRecipientEmails, (e) => e.invoiceId),
+      existingIds: idSet(invoices),
     },
   ];
 }

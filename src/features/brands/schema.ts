@@ -27,12 +27,77 @@ export function normalizeAddress(address: z.infer<typeof addressSchema>) {
   };
 }
 
+export const INVOICE_RECIPIENTS_MAX = 10;
+
+/**
+ * The extra invoice recipients as stored: trimmed, lowercased, without
+ * duplicates or blanks. Form text splits on new lines, commas and spaces.
+ */
+export function normalizeInvoiceRecipients(
+  input: string | readonly string[],
+): string[] {
+  const parts = typeof input === "string" ? input.split(/[\s,;]+/) : input;
+  const addresses = parts
+    .map((part) => part.trim().toLowerCase())
+    .filter((part) => part.length > 0);
+  return [...new Set(addresses)];
+}
+
+const recipientEmail = z.email();
+
+export function refuseBadInvoiceRecipients(
+  recipients: readonly string[],
+  billingEmail: string,
+  ctx: z.RefinementCtx,
+) {
+  const path = ["invoiceRecipients"];
+  const invalid = recipients.filter(
+    (recipient) => !recipientEmail.safeParse(recipient).success,
+  );
+  if (invalid.length > 0) {
+    ctx.addIssue({
+      code: "custom",
+      path,
+      message: `Not a valid email address: ${invalid.join(", ")}`,
+    });
+  }
+  if (recipients.includes(billingEmail.trim().toLowerCase())) {
+    ctx.addIssue({
+      code: "custom",
+      path,
+      message:
+        "Leave out the billing email. Stripe already sends every invoice to it.",
+    });
+  }
+  if (recipients.length > INVOICE_RECIPIENTS_MAX) {
+    ctx.addIssue({
+      code: "custom",
+      path,
+      message: `Add at most ${INVOICE_RECIPIENTS_MAX} addresses.`,
+    });
+  }
+}
+
 const billingFieldsShape = {
   billingEmail: z.email("Invalid email address"),
   billingAddress: addressSchema,
   taxId: z.string().trim(),
   taxIdType: z.string().optional(),
+  invoiceRecipients: z
+    .array(z.string().max(320))
+    .max(100)
+    .transform(normalizeInvoiceRecipients)
+    .optional(),
 };
+
+function refuseBadStoredRecipients(
+  val: { billingEmail: string; invoiceRecipients?: string[] },
+  ctx: z.RefinementCtx,
+) {
+  if (val.invoiceRecipients) {
+    refuseBadInvoiceRecipients(val.invoiceRecipients, val.billingEmail, ctx);
+  }
+}
 
 export function refuseUnsupportedTaxId(
   val: { billingAddress: { country: string }; taxId?: string },
@@ -63,9 +128,23 @@ function requireEuTaxId(
 export const brandBillingInfoSchema = z
   .object(billingFieldsShape)
   .superRefine(requireEuTaxId)
-  .superRefine(refuseUnsupportedTaxId);
+  .superRefine(refuseUnsupportedTaxId)
+  .superRefine(refuseBadStoredRecipients);
 
-export type BrandBillingInfoInput = z.infer<typeof brandBillingInfoSchema>;
+/** The brand app billing form: the recipients are one text field. */
+export const brandBillingFormSchema = z
+  .object({ ...billingFieldsShape, invoiceRecipients: z.string() })
+  .superRefine(requireEuTaxId)
+  .superRefine(refuseUnsupportedTaxId)
+  .superRefine((val, ctx) =>
+    refuseBadInvoiceRecipients(
+      normalizeInvoiceRecipients(val.invoiceRecipients),
+      val.billingEmail,
+      ctx,
+    ),
+  );
+
+export type BrandBillingFormValues = z.infer<typeof brandBillingFormSchema>;
 
 export const adminBillingInfoSchema = z
   .object({
@@ -79,7 +158,8 @@ export const adminBillingInfoSchema = z
       .max(365, "Must be at most 365 days"),
   })
   .superRefine(requireEuTaxId)
-  .superRefine(refuseUnsupportedTaxId);
+  .superRefine(refuseUnsupportedTaxId)
+  .superRefine(refuseBadStoredRecipients);
 
 // Slug is generated server-side from `name` with a collision suffix; admins
 // don't pick it. Currency, billingEmail, and billingAddress are required so

@@ -7,10 +7,12 @@ import {
 } from "@/scripts/release-tasks";
 import payoutLineItemIndex from "./0001-payout-line-item-index";
 import payoutTransferIndex from "./0002-payout-transfer-index";
+import invoiceRecipientEmailIndex from "./0003-invoice-recipient-email-index";
 
 export const TASKS: Record<string, ReleaseTask> = {
   "0001-payout-line-item-index": payoutLineItemIndex,
   "0002-payout-transfer-index": payoutTransferIndex,
+  "0003-invoice-recipient-email-index": invoiceRecipientEmailIndex,
 };
 
 export const loadTasks = (): LoadedTask[] =>

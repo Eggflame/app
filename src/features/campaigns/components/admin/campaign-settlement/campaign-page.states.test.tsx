@@ -234,6 +234,7 @@ function campaign(f: Facts): Campaign {
       taxIdType: "eu_vat",
       currency: "eur",
       paymentTerms: 30,
+      invoiceRecipients: [],
       platformMetadata: null,
       createdAt: day,
       updatedAt: day,

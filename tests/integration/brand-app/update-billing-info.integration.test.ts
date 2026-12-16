@@ -247,6 +247,63 @@ describe("brandUpdateBillingInfoAction", () => {
     expect(written).not.toContain("DE123456789");
   });
 
+  it("the form refuses invalid addresses and the billing email, and removes duplicates", async () => {
+    const brand = await germanBrand();
+    const before = await brandOf(brand.organizationId);
+    await signInAsMember(brand.organizationId);
+
+    for (const invoiceRecipients of [
+      ["not an email"],
+      ["Accounts@Northwind.example.test"],
+    ]) {
+      const refused = await brandUpdateBillingInfoAction({
+        ...INPUT,
+        invoiceRecipients,
+      });
+      expect(refused).toHaveProperty("validationErrors.invoiceRecipients");
+    }
+    expect(await brandOf(brand.organizationId)).toEqual(before);
+    expect(fake.services.requests()).toEqual([]);
+
+    const saved = await brandUpdateBillingInfoAction({
+      ...INPUT,
+      invoiceRecipients: [
+        "finance@northwind.example.test",
+        "FINANCE@northwind.example.test ",
+        "ceo@northwind.example.test",
+      ],
+    });
+
+    expect(saved).toEqual({ data: { success: true } });
+    expect((await brandOf(brand.organizationId)).invoiceRecipients).toEqual([
+      "finance@northwind.example.test",
+      "ceo@northwind.example.test",
+    ]);
+  });
+
+  it("a brand user edits only their own brand's recipients", async () => {
+    const target = await germanBrand();
+    const bystander = await germanBrand();
+    await prisma.brand.update({
+      where: { id: bystander.brandId },
+      data: { invoiceRecipients: ["keep@bystander.example.test"] },
+    });
+    const before = await brandOf(bystander.organizationId);
+    await signInAsMember(target.organizationId, "member");
+
+    const result = await brandUpdateBillingInfoAction({
+      ...INPUT,
+      organizationId: bystander.organizationId,
+      invoiceRecipients: ["finance@northwind.example.test"],
+    } as typeof INPUT);
+
+    expect(result).toEqual({ data: { success: true } });
+    expect((await brandOf(target.organizationId)).invoiceRecipients).toEqual([
+      "finance@northwind.example.test",
+    ]);
+    expect(await brandOf(bystander.organizationId)).toEqual(before);
+  });
+
   describe("invariant: a brand member changes only their own brand", () => {
     it("saves to the member's brand and leaves another brand and its Stripe customer alone", async () => {
       const target = await germanBrand();

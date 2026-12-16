@@ -22,6 +22,7 @@ export const adminSaveBillingInfoAction = adminActionClient
       taxIdType,
       currency,
       paymentTerms,
+      invoiceRecipients,
     } = parsedInput;
 
     const brand = await getBrandByOrganizationId(organizationId);
@@ -66,6 +67,7 @@ export const adminSaveBillingInfoAction = adminActionClient
         taxIdType: taxIdType || null,
         currency,
         paymentTerms,
+        invoiceRecipients,
       });
     } catch (error) {
       failStep("Billing info save", error, { organizationId });
