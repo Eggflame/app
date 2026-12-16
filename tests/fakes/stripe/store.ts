@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { createCounter } from "../service";
 import type { AccountRecord } from "./accounts";
 import type { CustomerRecord, TaxIdRecord } from "./customers";
+import type { IdempotentOutcome } from "./idempotency";
 import type {
   CreditNoteRecord,
   InvoiceItemRecord,
@@ -13,7 +14,7 @@ import type {
   ChargeRecord,
 } from "./payments";
 import type { TaxRateRecord } from "./tax-rates";
-import type { IdempotentTransferOutcome, TransferRecord } from "./transfers";
+import type { TransferRecord } from "./transfers";
 import type {
   EventDestinationRecord,
   WebhookEndpointRecord,
@@ -32,7 +33,7 @@ export interface StripeStore {
   readonly invoiceItems: Map<string, InvoiceItemRecord>;
   readonly creditNotes: Map<string, CreditNoteRecord>;
   readonly transfers: Map<string, TransferRecord>;
-  readonly transferIdempotency: Map<string, IdempotentTransferOutcome>;
+  readonly idempotency: Map<string, IdempotentOutcome>;
   readonly charges: Map<string, ChargeRecord>;
   readonly balanceTransactions: Map<string, BalanceTransactionRecord>;
   readonly accounts: Map<string, AccountRecord>;
@@ -69,7 +70,7 @@ export function createStore(): StripeStore {
     invoiceItems: new Map<string, InvoiceItemRecord>(),
     creditNotes: new Map<string, CreditNoteRecord>(),
     transfers: new Map<string, TransferRecord>(),
-    transferIdempotency: new Map<string, IdempotentTransferOutcome>(),
+    idempotency: new Map<string, IdempotentOutcome>(),
     charges: new Map<string, ChargeRecord>(),
     balanceTransactions: new Map<string, BalanceTransactionRecord>(),
     accounts: new Map<string, AccountRecord>(),

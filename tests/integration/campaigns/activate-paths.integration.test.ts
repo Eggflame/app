@@ -82,7 +82,7 @@ describe("activateCampaign, called directly", () => {
 
 describe("issueCampaignInvoice, called directly", () => {
   it("refuses a campaign that does not exist", async () => {
-    expect(await issueCampaignInvoice(UNKNOWN_ID, DUE)).toEqual({
+    expect(await issueCampaignInvoice(UNKNOWN_ID, DUE, new Date())).toEqual({
       kind: "failed",
       reason: "Campaign not found",
     });
@@ -91,7 +91,11 @@ describe("issueCampaignInvoice, called directly", () => {
   it("returns an invoice that already left the draft state as it is", async () => {
     const active = await activeCampaign();
 
-    const result = await issueCampaignInvoice(active.campaignId, DUE);
+    const result = await issueCampaignInvoice(
+      active.campaignId,
+      DUE,
+      new Date(),
+    );
 
     expect(result).toEqual({
       kind: "issued",
@@ -110,7 +114,9 @@ describe("issueCampaignInvoice, called directly", () => {
       data: { stripeCustomerId: null },
     });
 
-    expect(await issueCampaignInvoice(draft.campaignId, DUE)).toEqual({
+    expect(
+      await issueCampaignInvoice(draft.campaignId, DUE, new Date()),
+    ).toEqual({
       kind: "failed",
       reason: BRAND_WITHOUT_STRIPE_CUSTOMER_MESSAGE,
     });
@@ -121,7 +127,9 @@ describe("issueCampaignInvoice, called directly", () => {
     const draft = await draftCampaign();
     fake.services.failNext(STRIPE_ROUTES.updateInvoice, { status: 500 });
 
-    expect(await issueCampaignInvoice(draft.campaignId, DUE)).toEqual({
+    expect(
+      await issueCampaignInvoice(draft.campaignId, DUE, new Date()),
+    ).toEqual({
       kind: "failed",
       reason: `Stripe could not save the draft invoice: Injected failure for ${STRIPE_ROUTES.updateInvoice}.`,
     });

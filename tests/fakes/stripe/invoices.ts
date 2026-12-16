@@ -9,6 +9,7 @@ import {
 } from "../encoding";
 import { STRIPE_ROUTES } from "../routes";
 import type { FakeReply, FakeRequest, RouteHandlers } from "../service";
+import { idempotentPosts } from "./idempotency";
 import { recordCharge } from "./payments";
 import {
   expandsTo,
@@ -626,7 +627,7 @@ function serializeInvoiceItem(
 }
 
 export function invoiceRoutes(store: StripeStore): InvoiceRoutes {
-  return {
+  return idempotentPosts(store.idempotency, {
     [STRIPE_ROUTES.createInvoice]: (request) => {
       const customerId = asString(request.input.customer);
       const defaultTaxRates = parseTaxRateIds(request.input.default_tax_rates);
@@ -976,5 +977,5 @@ export function invoiceRoutes(store: StripeStore): InvoiceRoutes {
       );
       return ok(list(data, "/v1/invoice_payments"));
     },
-  };
+  });
 }

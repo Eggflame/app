@@ -94,7 +94,7 @@ export async function issueReplacementInvoice(
   const draft = await createStripeDraftInvoice(spec, key);
   const finalized = await finalizeAndSendStripeInvoice(
     draft.id,
-    dueDateFor(campaign, campaign.brand),
+    dueDateFor(campaign, campaign.brand, new Date(draft.created * 1000)),
     key,
   );
   const invoice = await createInvoiceRecord({

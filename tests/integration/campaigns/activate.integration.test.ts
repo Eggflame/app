@@ -57,8 +57,12 @@ describe("activating a draft campaign", () => {
         )
         .map((r) => r.idempotencyKey),
     ).toEqual([
-      `invoice-${invoiceRow.id}-finalize-finalize`,
-      `invoice-${invoiceRow.id}-finalize-send`,
+      expect.stringMatching(
+        new RegExp(`^invoice-${invoiceRow.id}-finalize-\\d{13}-finalize$`),
+      ),
+      expect.stringMatching(
+        new RegExp(`^invoice-${invoiceRow.id}-finalize-\\d{13}-send$`),
+      ),
     ]);
     const dueDate = (await latestInvoice(draft.campaignId))
       .stripeInvoiceDueDate;

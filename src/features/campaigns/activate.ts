@@ -77,6 +77,7 @@ export type IssueInvoiceResult =
 export async function issueCampaignInvoice(
   campaignId: string,
   dueDate: Date,
+  attempt: Date,
 ): Promise<IssueInvoiceResult> {
   const campaign = await getCampaignForDraftInvoice(campaignId);
   if (!campaign) return { kind: "failed", reason: "Campaign not found" };
@@ -106,7 +107,9 @@ export async function issueCampaignInvoice(
   const finalized = await finalizeAndSendStripeInvoice(
     ensured.invoice.stripeInvoiceId,
     dueDate,
-    stripeIdempotencyKey("invoice", ensured.invoice.id, { step: "finalize" }),
+    stripeIdempotencyKey("invoice", ensured.invoice.id, {
+      step: `finalize-${attempt.getTime()}`,
+    }),
   );
   const updated = await updateInvoiceStripeFields(
     ensured.invoice.id,
@@ -156,6 +159,7 @@ export async function activateCampaign(
       campaign,
       preconditions.totalAmountCents,
       opts,
+      claimedAt,
     );
   } catch (error) {
     await releaseCampaignActivation(campaign.id, claimedAt);
@@ -184,6 +188,7 @@ async function runClaimedActivation(
   campaign: CampaignWithRelations,
   totalAmountCents: Cents,
   opts: { dueDate: Date },
+  attempt: Date,
 ): Promise<ActivationResult> {
   const verification = await verifyCreators(campaign.lineItems);
   if (verification.kind === "failed") return verification;
@@ -191,7 +196,7 @@ async function runClaimedActivation(
   const draftCheck = await checkInvoiceStillDraft(campaign.id);
   if (draftCheck.kind === "failed") return draftCheck;
 
-  const issued = await issueCampaignInvoice(campaign.id, opts.dueDate);
+  const issued = await issueCampaignInvoice(campaign.id, opts.dueDate, attempt);
   if (issued.kind === "failed") return issued;
 
   const createdDeliverables = await ensureDeliverablesForCampaign(campaign.id);

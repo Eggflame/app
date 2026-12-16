@@ -191,7 +191,7 @@ describe("invariant: a payout cannot be transferred twice", () => {
         selfBillingStatus: "pending",
       },
     });
-    fake.services.stripe.store.transferIdempotency.clear();
+    fake.services.stripe.store.idempotency.clear();
 
     const retry = await release(scenario.payoutId);
 

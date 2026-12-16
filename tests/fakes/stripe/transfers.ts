@@ -1,7 +1,8 @@
 import { asNumber, asRecord, asString, asStringRecord } from "../encoding";
 import { STRIPE_ROUTES } from "../routes";
-import type { FakeReply, FakeRequest, RouteHandlers } from "../service";
+import type { FakeRequest, RouteHandlers } from "../service";
 import type { AccountRecord } from "./accounts";
+import { idempotently } from "./idempotency";
 import { recordCharge } from "./payments";
 import {
   expandsTo,
@@ -89,60 +90,6 @@ function serializeTransfer(
     reversed: transfer.amount_reversed >= transfer.amount,
     source_transaction: transfer.source_transaction,
     transfer_group: null,
-  };
-}
-
-export interface IdempotentTransferOutcome {
-  fingerprint: string;
-  reply: FakeReply;
-}
-
-function fingerprint(request: FakeRequest): string {
-  const sorted = (value: unknown): unknown => {
-    if (Array.isArray(value)) {
-      return value.map(sorted);
-    }
-    if (typeof value === "object" && value !== null) {
-      return Object.fromEntries(
-        Object.entries(value)
-          .sort(([a], [b]) => a.localeCompare(b))
-          .map(([key, entry]) => [key, sorted(entry)]),
-      );
-    }
-    return value;
-  };
-  return JSON.stringify(sorted(request.input));
-}
-
-function idempotently(
-  store: StripeStore,
-  request: FakeRequest,
-  execute: () => FakeReply,
-): FakeReply {
-  const key = request.headers["idempotency-key"];
-  if (!key) {
-    return execute();
-  }
-
-  const requested = fingerprint(request);
-  const kept = store.transferIdempotency.get(key);
-  if (kept === undefined) {
-    const reply = execute();
-    store.transferIdempotency.set(key, { fingerprint: requested, reply });
-    return reply;
-  }
-
-  if (kept.fingerprint !== requested) {
-    return stripeError(
-      400,
-      "idempotency_error",
-      `Keys for idempotent requests can only be used with the same parameters they were first used with. Try using a key other than '${key}' if you meant to execute a different request.`,
-    );
-  }
-
-  return {
-    ...kept.reply,
-    headers: { ...kept.reply.headers, "idempotent-replayed": "true" },
   };
 }
 
@@ -289,7 +236,7 @@ export function transferRoutes(store: StripeStore): TransferRoutes {
         return invalidRequest(`No such destination: '${destination}'`);
       }
 
-      return idempotently(store, request, () => {
+      return idempotently(store.idempotency, request, () => {
         const refusal = exceedsSource(
           store,
           asString(request.input.source_transaction),
