@@ -83,6 +83,7 @@ describe("release tasks", () => {
       [
         ["0001-payout-line-item-index", "creates an index", 1],
         ["0002-payout-transfer-index", "creates an index", 1],
+        ["0003-invoice-recipient-email-index", "creates an index", 0],
       ],
     );
     expect(await payoutIndexes()).not.toContain(LINE_ITEM_INDEX);
@@ -101,9 +102,31 @@ describe("release tasks", () => {
     await ledgerCollection((entries) => entries.deleteMany());
 
     const planned = await plan(tasks);
-    expect(planned.map(({ count }) => count)).toEqual([0, 0]);
+    expect(planned.map(({ count }) => count)).toEqual([0, 0, 0]);
     await run(tasks, planDigest(planned));
     expect(await ledger()).toEqual(tasks.map(({ id }) => id));
+  });
+
+  it("creates the invoice recipient email index on a database that has no such collection yet", async () => {
+    await withMongo((client) =>
+      client.db().collection("invoice_recipient_email").drop(),
+    );
+    const [task] = loadTasks().filter(
+      ({ id }) => id === "0003-invoice-recipient-email-index",
+    );
+
+    expect(await withTaskDb((db) => task.task.plan(db))).toBe(1);
+    expect(await withTaskDb((db) => task.task.run(db))).toBe(1);
+    expect(await withTaskDb((db) => task.task.plan(db))).toBe(0);
+    const indexes = await withMongo((client) =>
+      client.db().collection("invoice_recipient_email").indexes(),
+    );
+    expect(indexes).toContainEqual(
+      expect.objectContaining({
+        name: "invoice_recipient_email_invoiceId_email_key",
+        unique: true,
+      }),
+    );
   });
 
   it("No task writes before you approve the dry-run plan of every pending task.", async () => {

@@ -29,6 +29,17 @@ const sameSpec = (existing: Document, wanted: IndexSpec) =>
     },
   );
 
+const NAMESPACE_NOT_FOUND = 26;
+
+async function existingIndexes(db: Db, collection: string) {
+  try {
+    return await db.collection(collection).listIndexes().toArray();
+  } catch (error) {
+    if ((error as { code?: unknown }).code === NAMESPACE_NOT_FOUND) return [];
+    throw error;
+  }
+}
+
 /**
  * A task that creates one index. It plans 0 when the same index is in place,
  * and needs a person when an index of that name differs or when `blockers`
@@ -40,7 +51,7 @@ export function indexTask(
   blockers: () => Promise<Blockers>,
 ): ReleaseTask {
   const plan = async (db: Db) => {
-    const indexes = await db.collection(collection).listIndexes().toArray();
+    const indexes = await existingIndexes(db, collection);
     const existing = indexes.find(({ name }) => name === index.name);
     if (existing) {
       if (sameSpec(existing, index)) return 0;
