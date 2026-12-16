@@ -9,6 +9,7 @@ import {
 } from "../encoding";
 import { STRIPE_ROUTES } from "../routes";
 import type { FakeReply, FakeRequest, RouteHandlers } from "../service";
+import { idempotently } from "./idempotency";
 import { recordCharge } from "./payments";
 import {
   expandsTo,
@@ -730,54 +731,56 @@ export function invoiceRoutes(store: StripeStore): InvoiceRoutes {
       ),
 
     [STRIPE_ROUTES.updateInvoice]: (request) =>
-      withInvoice(store, request.params.id, (invoice) => {
-        if (invoice.status !== "draft") {
-          return invalidRequest(
-            `Invoice ${invoice.id} is no longer a draft and cannot be modified.`,
-          );
-        }
-
-        if (request.input.default_tax_rates !== undefined) {
-          const defaultTaxRates = parseTaxRateIds(
-            request.input.default_tax_rates,
-          );
-          const unknownTaxRate = unknownTaxRateId(store, defaultTaxRates);
-          if (unknownTaxRate) {
-            return invalidRequest(`No such tax rate: '${unknownTaxRate}'`);
+      idempotently(store.idempotency, request, () =>
+        withInvoice(store, request.params.id, (invoice) => {
+          if (invoice.status !== "draft") {
+            return invalidRequest(
+              `Invoice ${invoice.id} is no longer a draft and cannot be modified.`,
+            );
           }
-          invoice.default_tax_rates = defaultTaxRates;
-        }
 
-        if (request.input.custom_fields !== undefined) {
-          invoice.custom_fields = parseCustomFields(
-            request.input.custom_fields,
-          );
-        }
+          if (request.input.default_tax_rates !== undefined) {
+            const defaultTaxRates = parseTaxRateIds(
+              request.input.default_tax_rates,
+            );
+            const unknownTaxRate = unknownTaxRateId(store, defaultTaxRates);
+            if (unknownTaxRate) {
+              return invalidRequest(`No such tax rate: '${unknownTaxRate}'`);
+            }
+            invoice.default_tax_rates = defaultTaxRates;
+          }
 
-        const description = asString(request.input.description);
-        if (description !== undefined) {
-          invoice.description = description;
-        }
+          if (request.input.custom_fields !== undefined) {
+            invoice.custom_fields = parseCustomFields(
+              request.input.custom_fields,
+            );
+          }
 
-        if (request.input.footer !== undefined) {
-          invoice.footer = asString(request.input.footer) || null;
-        }
+          const description = asString(request.input.description);
+          if (description !== undefined) {
+            invoice.description = description;
+          }
 
-        if (request.input.metadata !== undefined) {
-          invoice.metadata = asStringRecord(request.input.metadata);
-        }
+          if (request.input.footer !== undefined) {
+            invoice.footer = asString(request.input.footer) || null;
+          }
 
-        const dueDate = asNumber(request.input.due_date);
-        if (dueDate !== undefined) {
-          invoice.due_date = dueDate;
-        }
+          if (request.input.metadata !== undefined) {
+            invoice.metadata = asStringRecord(request.input.metadata);
+          }
 
-        if (request.input.auto_advance !== undefined) {
-          invoice.auto_advance = request.input.auto_advance === "true";
-        }
+          const dueDate = asNumber(request.input.due_date);
+          if (dueDate !== undefined) {
+            invoice.due_date = dueDate;
+          }
 
-        return ok(serializeInvoice(store, invoice, request));
-      }),
+          if (request.input.auto_advance !== undefined) {
+            invoice.auto_advance = request.input.auto_advance === "true";
+          }
+
+          return ok(serializeInvoice(store, invoice, request));
+        }),
+      ),
 
     [STRIPE_ROUTES.deleteInvoice]: (request) =>
       withInvoice(store, request.params.id, (invoice) => {
@@ -796,30 +799,36 @@ export function invoiceRoutes(store: StripeStore): InvoiceRoutes {
       }),
 
     [STRIPE_ROUTES.finalizeInvoice]: (request) =>
-      withInvoice(store, request.params.id, (invoice) => {
-        if (invoice.status !== "draft") {
-          return invalidRequest(`Invoice ${invoice.id} is already finalized.`);
-        }
+      idempotently(store.idempotency, request, () =>
+        withInvoice(store, request.params.id, (invoice) => {
+          if (invoice.status !== "draft") {
+            return invalidRequest(
+              `Invoice ${invoice.id} is already finalized.`,
+            );
+          }
 
-        finalizeDraft(invoice);
+          finalizeDraft(invoice);
 
-        if (request.input.auto_advance !== undefined) {
-          invoice.auto_advance = request.input.auto_advance === "true";
-        }
+          if (request.input.auto_advance !== undefined) {
+            invoice.auto_advance = request.input.auto_advance === "true";
+          }
 
-        return ok(serializeInvoice(store, invoice, request));
-      }),
+          return ok(serializeInvoice(store, invoice, request));
+        }),
+      ),
 
     [STRIPE_ROUTES.sendInvoice]: (request) =>
-      withInvoice(store, request.params.id, (invoice) => {
-        if (invoice.status === "draft") {
-          finalizeDraft(invoice);
-        }
+      idempotently(store.idempotency, request, () =>
+        withInvoice(store, request.params.id, (invoice) => {
+          if (invoice.status === "draft") {
+            finalizeDraft(invoice);
+          }
 
-        invoice.sent_at = nowInSeconds();
+          invoice.sent_at = nowInSeconds();
 
-        return ok(serializeInvoice(store, invoice, request));
-      }),
+          return ok(serializeInvoice(store, invoice, request));
+        }),
+      ),
 
     [STRIPE_ROUTES.voidInvoice]: (request) =>
       withInvoice(store, request.params.id, (invoice) => {

@@ -210,6 +210,48 @@ describe("brand invoices", () => {
     ).rejects.toMatchObject({ statusCode: 400 });
   });
 
+  it("refuses an invoice update key reused with another due date, and replays it for the same one", async () => {
+    const draft = await draftInvoice(1000);
+    const dueDate = Math.floor(Date.now() / 1000) + 14 * 86400;
+    const key = { idempotencyKey: "invoice-1-due-date" };
+
+    await stripe.invoices.update(draft.id, { due_date: dueDate }, key);
+    const replayed = await stripe.invoices.update(
+      draft.id,
+      { due_date: dueDate },
+      key,
+    );
+
+    expect(replayed.lastResponse.headers["idempotent-replayed"]).toBe("true");
+    await expect(
+      stripe.invoices.update(draft.id, { due_date: dueDate + 60 }, key),
+    ).rejects.toMatchObject({
+      statusCode: 400,
+      type: "StripeIdempotencyError",
+    });
+  });
+
+  it("replays a finalize for the same key and refuses one under a new key", async () => {
+    const draft = await draftInvoice(1000);
+    await stripe.invoices.finalizeInvoice(
+      draft.id,
+      {},
+      { idempotencyKey: "a" },
+    );
+
+    const replayed = await stripe.invoices.finalizeInvoice(
+      draft.id,
+      {},
+      { idempotencyKey: "a" },
+    );
+
+    expect(replayed.status).toBe("open");
+    expect(replayed.lastResponse.headers["idempotent-replayed"]).toBe("true");
+    await expect(
+      stripe.invoices.finalizeInvoice(draft.id, {}, { idempotencyKey: "b" }),
+    ).rejects.toMatchObject({ statusCode: 400 });
+  });
+
   it("deletes drafts and refuses finalized invoices", async () => {
     const draft = await draftInvoice(1000);
     const deleted = await stripe.invoices.del(draft.id);

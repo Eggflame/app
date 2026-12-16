@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { adminIssueReplacementInvoiceAction } from "@/features/invoices/actions/admin-issue-replacement-invoice";
 import { adminRetryCampaignInvoiceAction } from "@/features/invoices/actions/admin-retry-campaign-invoice";
 import { adminReleaseSinglePayoutAction } from "@/features/payouts/actions/admin-release-single-payout";
@@ -10,11 +10,13 @@ import {
   activeCampaignWithoutInvoice,
   campaignState,
   invoiceRows,
+  stripeInvoice,
   stripeInvoicesOf,
   voidInStripe,
 } from "./scenario";
 
 const DAY_SECONDS = 24 * 60 * 60;
+const HOUR_MS = 60 * 60 * 1000;
 
 const retry = (campaignId: string) =>
   adminRetryCampaignInvoiceAction({ campaignId });
@@ -445,6 +447,116 @@ describe("invariant: a campaign gets one brand invoice", () => {
         (row) => row.stripeInvoiceStatus,
       ),
     ).toEqual(["void", "open"]);
+  });
+});
+
+describe("invariant: a retry after a failed finalize reuses the campaign's draft", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  function at(time: number) {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(time);
+  }
+
+  async function failedFinalize() {
+    const seeded = await activeCampaignWithoutInvoice();
+    await fake.client.failNext(STRIPE_ROUTES.finalizeInvoice, { status: 400 });
+    const failed = await retry(seeded.campaign.campaignId);
+    if (!failed?.serverError) throw new Error("The finalize did not fail");
+    const [draft] = stripeInvoicesOf(seeded.customerId);
+    if (draft?.status !== "draft") throw new Error("No draft was left behind");
+    return { ...seeded, draft };
+  }
+
+  it("finalizes the same Stripe draft an hour later and leaves one open invoice", async () => {
+    const seeded = await failedFinalize();
+    at(Date.now() + HOUR_MS);
+
+    const result = await retry(seeded.campaign.campaignId);
+
+    expect(result?.data?.id).toBeDefined();
+    expect(stripeInvoicesOf(seeded.customerId)).toEqual([
+      expect.objectContaining({
+        id: seeded.draft.id,
+        status: "open",
+        sent_at: expect.any(Number),
+      }),
+    ]);
+    expect(await invoiceRows(seeded.campaign.campaignId)).toEqual([
+      expect.objectContaining({
+        stripeInvoiceId: seeded.draft.id,
+        stripeInvoiceStatus: "open",
+      }),
+    ]);
+    expect(createInvoiceRequests()).toHaveLength(1);
+  });
+
+  it("issues each attempt under its own idempotency keys", async () => {
+    const first = Date.UTC(2026, 11, 3, 10);
+    const second = first + HOUR_MS;
+    at(first);
+    const seeded = await failedFinalize();
+    const [row] = await invoiceRows(seeded.campaign.campaignId);
+    at(second);
+
+    await retry(seeded.campaign.campaignId);
+
+    const keys = fake.services
+      .requests()
+      .filter((request) => request.idempotencyKey?.startsWith("invoice-"))
+      .map((request) => request.idempotencyKey);
+    expect(keys).toEqual([
+      `invoice-${row.id}-finalize-${first}-due-date`,
+      `invoice-${row.id}-finalize-${first}-finalize`,
+      `invoice-${row.id}-finalize-${second}-due-date`,
+      `invoice-${row.id}-finalize-${second}-finalize`,
+      `invoice-${row.id}-finalize-${second}-send`,
+    ]);
+  });
+
+  it("refuses a retry on a paid invoice without a Stripe request", async () => {
+    const seeded = await activeCampaignWithoutInvoice();
+    await retry(seeded.campaign.campaignId);
+    const [row] = await invoiceRows(seeded.campaign.campaignId);
+    await fake.client.payInvoice(row.stripeInvoiceId);
+    await prisma.invoice.update({
+      where: { id: row.id },
+      data: { stripeInvoiceStatus: "paid" },
+    });
+    fake.services.clearTraffic();
+
+    const result = await retry(seeded.campaign.campaignId);
+
+    expect(result).toEqual({
+      serverError: "Campaign already has an invoice",
+    });
+    expect(fake.services.requests()).toEqual([]);
+  });
+
+  it("mirrors a draft row that Stripe already finalized, and neither finalizes nor sends it again", async () => {
+    const seeded = await failedFinalize();
+    const invoice = stripeInvoice(seeded.draft.id);
+    invoice.status = "open";
+    invoice.finalized_at = Math.floor(Date.now() / 1000);
+    invoice.sent_at = invoice.finalized_at;
+    fake.services.clearTraffic();
+
+    const result = await retry(seeded.campaign.campaignId);
+
+    expect(result).toEqual({
+      serverError: "Campaign already has an invoice",
+    });
+    expect(await invoiceRows(seeded.campaign.campaignId)).toEqual([
+      expect.objectContaining({
+        stripeInvoiceId: seeded.draft.id,
+        stripeInvoiceStatus: "open",
+      }),
+    ]);
+    expect(fake.services.requests().map((request) => request.route)).toEqual([
+      STRIPE_ROUTES.getInvoice,
+    ]);
   });
 });
 
