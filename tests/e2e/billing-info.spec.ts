@@ -149,14 +149,12 @@ async function refusesThenSavesRecipients(
 
   await recipients.fill(`finance-${suffix}@example.com\nnot-an-email`);
   await recipients.blur();
-  await save.click();
   await expect(
     form.getByText("Not a valid email address: not-an-email"),
   ).toBeVisible();
 
   await recipients.fill(billingEmail.toUpperCase());
   await recipients.blur();
-  await save.click();
   await expect(
     form.getByText(
       "Leave out the billing email. Stripe already sends every invoice to it.",
