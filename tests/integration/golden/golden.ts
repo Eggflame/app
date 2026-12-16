@@ -41,8 +41,8 @@ export class Stabilizer {
       )
       .replace(INVOICE_NUMBER, "<invoice-number>")
       .replace(MONGO_ID, (raw) => this.placeholder("id", raw))
-      .replace(SEED_SUFFIX, "<seed>")
       .replace(KEY_ATTEMPT, "<time>")
+      .replace(SEED_SUFFIX, "<seed>")
       .replace(ISO_TIME, "<time>");
   }
 

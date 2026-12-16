@@ -1,4 +1,10 @@
-import type { FakeReply, FakeRequest } from "../service";
+import type { RouteKey } from "../routes";
+import type {
+  FakeHandler,
+  FakeReply,
+  FakeRequest,
+  RouteHandlers,
+} from "../service";
 import { stripeError } from "./shared";
 
 export interface IdempotentOutcome {
@@ -60,4 +66,20 @@ export function idempotently(
     ...outcome.reply,
     headers: { ...outcome.reply.headers, "idempotent-replayed": "true" },
   };
+}
+
+/** Every POST route of a table keeps and replays its idempotency keys. */
+export function idempotentPosts<Key extends RouteKey>(
+  kept: Map<string, IdempotentOutcome>,
+  routes: RouteHandlers<Key>,
+): RouteHandlers<Key> {
+  return Object.fromEntries(
+    Object.entries<FakeHandler>(routes).map(([route, handler]) => [
+      route,
+      route.startsWith("POST ")
+        ? (request: FakeRequest) =>
+            idempotently(kept, request, () => handler(request))
+        : handler,
+    ]),
+  ) as RouteHandlers<Key>;
 }
