@@ -70,6 +70,39 @@ describe("deriveNextAction", () => {
     ).toEqual({ kind: "invoice-missing" });
   });
 
+  it("returns invoice-draft when active with a draft invoice, even with pending deliverables", () => {
+    expect(
+      deriveNextAction({
+        campaignStatus: "active",
+        locked: false,
+        invoice: makeInvoice({ stripeInvoiceStatus: "draft" }),
+        rows: [makeRow({ deliverable: { id: "del_1", status: "pending" } })],
+      }),
+    ).toEqual({ kind: "invoice-draft" });
+  });
+
+  it("returns archived-invoice when locked with no invoice", () => {
+    expect(
+      deriveNextAction({
+        campaignStatus: "active",
+        locked: true,
+        invoice: null,
+        rows: [makeRow({ deliverable: { id: "del_1", status: "pending" } })],
+      }),
+    ).toEqual({ kind: "archived-invoice" });
+  });
+
+  it("returns archived-invoice when locked with a draft invoice", () => {
+    expect(
+      deriveNextAction({
+        campaignStatus: "active",
+        locked: true,
+        invoice: makeInvoice({ stripeInvoiceStatus: "draft" }),
+        rows: [makeRow({ deliverable: { id: "del_1", status: "pending" } })],
+      }),
+    ).toEqual({ kind: "archived-invoice" });
+  });
+
   it("returns invoice-unresolvable when void, even with a failed self-billed row", () => {
     const rows = [makeRow({ payout: failedPayout })];
     expect(

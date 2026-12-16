@@ -52,13 +52,13 @@ function reachable(f: Facts): boolean {
   const anyReleased = f.items.some(released);
   if (f.status === "draft")
     return !f.archived && f.invoice === "draft" && !anyReleased;
-  if (f.invoice === "draft") return false;
   if (f.status === "completed")
     return (
       (f.invoice === "paid" || f.invoice === "refunded") &&
       f.items.every((k) => k === "released" || k === "sbiFailed")
     );
   if (f.status === "cancelled") return f.invoice === "void" && !anyReleased;
+  if (f.invoice === "draft") return !anyReleased;
   if (f.invoice === "void" || f.invoice === "none")
     return anyReleased || f.invoice === "none";
   if (f.invoice === "open" && anyReleased) return true;

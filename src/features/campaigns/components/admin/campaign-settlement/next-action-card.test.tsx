@@ -5,7 +5,10 @@ import { basePayout, makeInvoice, makeSettlementRow } from "./fixtures";
 import { NextActionCard } from "./next-action-card";
 import type { InvoiceSummary, SettlementRow } from "./types";
 
-vi.mock("@/features/invoices/actions", () => ({}));
+vi.mock("@/features/invoices/actions", () => ({
+  adminIssueReplacementInvoiceAction: vi.fn(),
+  adminRetryCampaignInvoiceAction: vi.fn(),
+}));
 vi.mock(
   "@/features/self-billed-invoices/components/admin/retry-button",
   () => ({}),
@@ -48,7 +51,11 @@ const released = (
     },
   });
 
-function card(invoice: InvoiceSummary, rows: SettlementRow[]) {
+function card(
+  invoice: InvoiceSummary | null,
+  rows: SettlementRow[],
+  options: { locked?: boolean } = {},
+) {
   return renderToString(
     <NextActionCard
       campaign={{
@@ -59,7 +66,7 @@ function card(invoice: InvoiceSummary, rows: SettlementRow[]) {
         brandId: "brand_1",
         platformFeeAmount: asCents(0),
       }}
-      locked={false}
+      locked={options.locked ?? false}
       brandName="Acme"
       invoice={invoice}
       invoiceTotal={asCents(30_000)}
@@ -153,4 +160,59 @@ describe("NextActionCard", () => {
     expect(html).toContain("Fully settled");
     expect(html).toContain("€5.00 refunded");
   });
+
+  it("offers Retry invoice creation with draft-specific copy when an active campaign holds a draft invoice", () => {
+    const html = card(makeInvoice({ stripeInvoiceStatus: "draft" }), [
+      makeSettlementRow({ deliverable: { id: "del_1", status: "pending" } }),
+    ]);
+    expect(html).toContain("The Stripe invoice is still a draft");
+    expect(html).toContain("finish and send that draft");
+    expect(html).toContain("Retry invoice creation");
+    expect(html).not.toContain("Approve 1 deliverable");
+  });
+
+  it("offers Retry invoice creation with missing-invoice copy when an active campaign has no invoice", () => {
+    const html = card(null, [
+      makeSettlementRow({ deliverable: { id: "del_1", status: "pending" } }),
+    ]);
+    expect(html).toContain("The Stripe invoice was never created");
+    expect(html).toContain("create, finalize, and send it");
+    expect(html).toContain("Retry invoice creation");
+  });
+
+  it.each([
+    ["no invoice", null, "retry creating the brand invoice"],
+    [
+      "a draft invoice",
+      makeInvoice({ stripeInvoiceStatus: "draft" }),
+      "finish and send the draft brand invoice",
+    ],
+  ])(
+    "shows archived copy and no retry button on a locked campaign with %s",
+    (_label, invoice, expectedPhrase) => {
+      const html = card(
+        invoice,
+        [
+          makeSettlementRow({
+            deliverable: { id: "del_1", status: "approved" },
+          }),
+        ],
+        { locked: true },
+      );
+      expect(html).toContain("Campaign archived");
+      expect(html).toContain("Unarchive the campaign");
+      expect(html).toContain(expectedPhrase);
+      expect(html).not.toContain("Retry invoice creation");
+    },
+  );
+
+  it.each(["open", "paid", "void", "uncollectible"] as const)(
+    "offers no retry button when the latest invoice is %s",
+    (stripeInvoiceStatus) => {
+      const html = card(makeInvoice({ stripeInvoiceStatus }), [
+        makeSettlementRow({ deliverable: { id: "del_1", status: "pending" } }),
+      ]);
+      expect(html).not.toContain("Retry invoice creation");
+    },
+  );
 });

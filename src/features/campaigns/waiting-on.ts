@@ -51,10 +51,12 @@ export type DeriveWaitingOnInput = {
 export function deriveWaitingOn(input: DeriveWaitingOnInput): WaitingOn {
   if (input.status === "draft" || input.status === "cancelled") return null;
 
-  if (
-    !input.invoice ||
-    isUnresolvableInvoiceStatus(input.invoice.stripeInvoiceStatus)
-  ) {
+  const invoiceStatus = input.invoice?.stripeInvoiceStatus ?? null;
+  if (!input.invoice || invoiceStatus === "draft") {
+    return input.archived ? null : { kind: "fix-invoice" };
+  }
+
+  if (isUnresolvableInvoiceStatus(invoiceStatus)) {
     return { kind: "fix-invoice" };
   }
 

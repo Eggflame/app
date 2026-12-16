@@ -18,7 +18,6 @@ import { resolve } from "@/test/helpers";
 import {
   checkStates,
   type RenderedState,
-  refusedOffers,
   renderState,
   renderStates,
   type ServerRefusal,
@@ -132,7 +131,6 @@ function reachable(f: Facts): boolean {
       f.rows.every((k) => k === "noPayout")
     );
   }
-  if (f.invoice === "draft") return false;
   if (f.status === "completed") {
     return (
       (f.invoice === "paid" || f.invoice === "refunded") &&
@@ -149,7 +147,7 @@ function reachable(f: Facts): boolean {
     );
   }
   if (f.rows.includes("noPayout")) return false;
-  if (f.invoice === "none") return !anyReleased;
+  if (f.invoice === "none" || f.invoice === "draft") return !anyReleased;
   if (f.invoice === "void" || f.invoice === "uncollectible") return anyReleased;
   if (f.invoice === "open") return f.rows.every((k) => k !== "reversed");
   if (
@@ -479,6 +477,16 @@ const refusals: ServerRefusal<Facts>[] = [
   { action: /^Release €/, refuses: locked },
   { action: "Add link", refuses: locked },
   {
+    action: "Retry invoice creation",
+    refuses: (f) =>
+      locked(f) ??
+      (f.status === "draft"
+        ? "draft campaign"
+        : f.invoice !== "none" && f.invoice !== "draft"
+          ? "campaign already has an invoice"
+          : null),
+  },
+  {
     action: "Issue replacement invoice",
     refuses: (f) => {
       const gate = canIssueReplacementInvoice({
@@ -534,16 +542,15 @@ describe("admin campaign page over every reachable state", () => {
             s.facts.status === "cancelled" && !text.includes("Cancelled here")
               ? "cancelled campaign does not say so"
               : null,
+          (s, text) =>
+            s.facts.status === "active" &&
+            !s.facts.archived &&
+            (s.facts.invoice === "none" || s.facts.invoice === "draft") &&
+            !text.includes("Retry invoice creation")
+              ? "active unlocked campaign without a finalized invoice hides Retry invoice creation"
+              : null,
         ],
       }),
-    ).toEqual([]);
-  });
-
-  it.fails("#1111: offers no Retry invoice creation on a locked campaign", () => {
-    expect(
-      refusedOffers(states, [
-        { action: "Retry invoice creation", refuses: locked },
-      ]),
     ).toEqual([]);
   });
 

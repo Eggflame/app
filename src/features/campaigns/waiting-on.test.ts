@@ -89,6 +89,57 @@ describe("deriveWaitingOn", () => {
     expect(result).toEqual({ kind: "fix-invoice" });
   });
 
+  it("asks to fix a draft invoice on an active campaign before pending approvals", () => {
+    const result = deriveWaitingOn({
+      status: "active",
+      archived: false,
+      invoice: {
+        stripeInvoiceStatus: "draft",
+        fundsAvailableAt: null,
+        amountRefunded: null,
+        amountCredited: null,
+      },
+      lineItems: [
+        {
+          amount: asCents(1000),
+          deliverable: { status: "pending" },
+          payout: null,
+        },
+      ],
+    });
+    expect(result).toEqual({ kind: "fix-invoice" });
+  });
+
+  it.each([
+    ["missing", null],
+    [
+      "draft",
+      {
+        stripeInvoiceStatus: "draft",
+        fundsAvailableAt: null,
+        amountRefunded: null,
+        amountCredited: null,
+      },
+    ],
+  ])(
+    "is null for an archived campaign with a %s invoice",
+    (_label, invoice) => {
+      const result = deriveWaitingOn({
+        status: "active",
+        archived: true,
+        invoice,
+        lineItems: [
+          {
+            amount: asCents(1000),
+            deliverable: { status: "pending" },
+            payout: null,
+          },
+        ],
+      });
+      expect(result).toBeNull();
+    },
+  );
+
   it.each(["void", "uncollectible"])(
     "asks to fix a %s invoice before pending approvals",
     (stripeInvoiceStatus) => {
