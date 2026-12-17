@@ -337,7 +337,7 @@ export const grantMemory = (
   const sponsor = Number(env[HELD_ENV]);
   if (sponsor === waiter || !heldBy(env, dir, startTime)) return false;
   if (!waitsForMemory(waiter, { dir })) return false;
-  writeFileSync(grantFile(dir, waiter), String(sponsor));
+  writeAtomic(grantFile(dir, waiter), sponsor);
   return true;
 };
 
@@ -520,7 +520,9 @@ export const acquireMemory = async (
       const reason = result?.wait;
       const kind = reason?.replace(/\d+(\.\d+)? GB/g, "");
       if (reason && kind !== lastReason) {
-        onWait?.(`waiting for memory: ${reason}`);
+        onWait?.(
+          `waiting for memory: ${reason} (${OFF_ENV}=off skips the limit)`,
+        );
         lastReason = kind;
         reported = now();
       } else if (reported !== undefined && now() - reported >= reportMs) {

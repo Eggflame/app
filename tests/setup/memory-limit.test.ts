@@ -97,7 +97,7 @@ describe("acquireMemory", () => {
 
     expect(await settled(second)).toBe(false);
     expect(messages).toEqual([
-      "waiting for memory: needs 2.6 GB, 1.0 GB free after a 4.0 GB reserve and 1 heavy run(s) already running, pressure warn",
+      "waiting for memory: needs 2.6 GB, 1.0 GB free after a 4.0 GB reserve and 1 heavy run(s) already running, pressure warn (EGGFLAME_MEMORY_LIMIT=off skips the limit)",
     ]);
     expect(waitsForMemory(process.ppid, options)).toBe(true);
 
@@ -308,7 +308,7 @@ describe("acquireMemory", () => {
 
     expect(await settled(run)).toBe(false);
     expect(messages).toEqual([
-      "waiting for memory: needs 2.0 GB, 0.5 GB free after a 4.0 GB reserve and 0 heavy run(s) already running, pressure warn",
+      "waiting for memory: needs 2.0 GB, 0.5 GB free after a 4.0 GB reserve and 0 heavy run(s) already running, pressure warn (EGGFLAME_MEMORY_LIMIT=off skips the limit)",
     ]);
 
     clock += 29_000;
@@ -532,6 +532,34 @@ describe("acquireMemory with sandboxes and e2e runs", () => {
 
     rmSync(path.join(options.dir, `${process.ppid}.run`));
     expect(await settled(rebuild)).toBe(true);
+    const entry = JSON.parse(
+      readFileSync(path.join(options.dir, `${process.pid}.run`), "utf8"),
+    );
+    expect(entry.settled).toBeUndefined();
+  });
+
+  it("starts a queued sandbox rebuild at once when the e2e run that asked for it grants it memory", async () => {
+    let free = 64 * GB;
+    const options = { ...machine(0), freeMemory: () => free };
+    const sandbox = await acquire(3.7 * GB, options);
+    sandbox.settle();
+    writeEntry(options.dir, ".run", { pid: process.ppid, estimate: 4.5 * GB });
+    free = 5 * GB;
+
+    const rebuild = sandbox.requeue();
+    expect(await settled(rebuild)).toBe(false);
+
+    expect(
+      grantMemory(process.pid, {
+        ...options,
+        env: { [HELD_ENV]: String(process.ppid) },
+      }),
+    ).toBe(true);
+    const started = await Promise.race([
+      rebuild.then(() => true),
+      delay(1_000).then(() => false),
+    ]);
+    expect(started).toBe(true);
     const entry = JSON.parse(
       readFileSync(path.join(options.dir, `${process.pid}.run`), "utf8"),
     );
