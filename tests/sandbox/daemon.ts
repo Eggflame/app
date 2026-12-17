@@ -3,7 +3,7 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import { type FakeServices, startFakeServices } from "../fakes";
 import { ensureBuild } from "../setup/build-cache";
-import { acquireMemory, ESTIMATES } from "../setup/memory-limit";
+import { acquireMemory, type Claim, ESTIMATES } from "../setup/memory-limit";
 import { lastActivityAt } from "./activity";
 import { dropDatabase } from "./empty-database";
 import {
@@ -190,6 +190,7 @@ const stopApp = () =>
     app.kill("SIGTERM");
   });
 
+let claim: Claim | undefined;
 let rebuilding: Promise<void> | undefined;
 let rebuildRequested = false;
 
@@ -201,14 +202,14 @@ const rebuild = async () => {
     generation,
     ready: false,
   });
-  const release = await acquireMemory(ESTIMATES.sandbox, { onWait: log });
+  claim?.unsettle();
   try {
     restartingApp = true;
     await stopApp();
     restartingApp = false;
     await startApp();
   } finally {
-    release();
+    claim?.settle();
   }
   await markReady();
 };
@@ -220,8 +221,8 @@ const main = async () => {
     generation,
     ready: false,
   });
-  const release = await acquireMemory(ESTIMATES.sandbox, { onWait: log });
-  process.on("exit", release);
+  claim = await acquireMemory(ESTIMATES.sandbox, { onWait: log });
+  process.on("exit", claim.release);
 
   const startedAt = Date.now();
 
@@ -241,7 +242,7 @@ const main = async () => {
     }),
   ]);
 
-  release();
+  claim.settle();
   await markReady();
   log(`ready in ${Math.round((Date.now() - startedAt) / 1000)} s`);
 

@@ -1,9 +1,10 @@
 import { spawnSync } from "node:child_process";
 import {
   existsSync,
-  mkdirSync,
   mkdtempSync,
+  readFileSync,
   rmSync,
+  statSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -12,15 +13,22 @@ import { setTimeout as delay } from "node:timers/promises";
 import { describe, expect, it } from "vitest";
 import {
   acquireMemory,
+  clearStaleLock,
+  freeMemory,
   HELD_ENV,
+  LIMIT_DIR,
   type LimitOptions,
+  lowPriority,
   parseVmStat,
+  processStart,
+  settleWhenReady,
   sumTreeRss,
   waitsForMemory,
 } from "./memory-limit";
 
 const GB = 1024 ** 3;
 const newDir = () => mkdtempSync(path.join(tmpdir(), "memory-limit-test-"));
+const plenty = () => 64 * GB;
 const deadPid = () => spawnSync("true").pid as number;
 
 const machine = (free: number, rss = 0) => ({
@@ -28,8 +36,19 @@ const machine = (free: number, rss = 0) => ({
   pollMs: 5,
   reserve: 4 * GB,
   freeMemory: () => free,
+  totalMemory: () => 16 * GB,
   treeRss: () => rss,
 });
+
+const writeEntry = (
+  dir: string,
+  suffix: ".run" | ".wait",
+  entry: { pid: number; estimate: number; started?: string },
+) =>
+  writeFileSync(
+    path.join(dir, `${entry.pid}${suffix}`),
+    JSON.stringify({ since: 0, started: processStart(entry.pid), ...entry }),
+  );
 
 const acquire = (estimate: number, options: LimitOptions) =>
   acquireMemory(estimate, { env: {}, ...options });
@@ -54,8 +73,8 @@ describe("acquireMemory", () => {
   });
 
   it("makes a run wait while memory is short, then starts it once the holder exits", async () => {
-    const options = machine(6 * GB);
-    const release = await acquire(2 * GB, options);
+    const options = machine(7 * GB);
+    const holder = await acquire(2 * GB, { ...options, freeMemory: plenty });
     const messages: string[] = [];
 
     const second = acquire(2.6 * GB, {
@@ -66,11 +85,11 @@ describe("acquireMemory", () => {
 
     expect(await settled(second)).toBe(false);
     expect(messages).toEqual([
-      "waiting for memory: needs 2.6 GB, 0.0 GB free after a 4.0 GB reserve and 1 heavy run(s) already running",
+      "waiting for memory: needs 2.6 GB, 1.0 GB free after a 4.0 GB reserve and 1 heavy run(s) already running",
     ]);
     expect(waitsForMemory(process.ppid, options)).toBe(true);
 
-    release();
+    holder.release();
     expect(await settled(second)).toBe(true);
     expect(waitsForMemory(process.ppid, options)).toBe(false);
   });
@@ -84,35 +103,90 @@ describe("acquireMemory", () => {
     expect(await settled(second)).toBe(true);
   });
 
-  it("starts a run at once when no other run holds memory, however little is free", async () => {
-    const options = machine(1 * GB);
+  it("makes a lone run wait while free memory is short", async () => {
+    const options = machine(4.5 * GB);
 
-    expect(await settled(acquire(7.8 * GB, options))).toBe(true);
+    expect(await settled(acquire(2 * GB, options))).toBe(false);
+  });
+
+  it("caps a run's need at what the machine can ever free", async () => {
+    const options = machine(12 * GB);
+
+    expect(await settled(acquire(9 * GB, options))).toBe(true);
+  });
+
+  it("makes a run wait when free memory cannot be read", async () => {
+    const options = { ...machine(10 * GB), freeMemory: () => Number.NaN };
+
+    expect(await settled(acquire(1 * GB, options))).toBe(false);
+  });
+
+  it("keeps a settled holder visible but counts none of its claim as pending", async () => {
+    const options = machine(6 * GB);
+    const holder = await acquire(4 * GB, { ...options, freeMemory: plenty });
+
+    const second = acquire(2 * GB, { ...options, pid: process.ppid });
+    expect(await settled(second)).toBe(false);
+
+    holder.settle();
+    expect(await settled(second)).toBe(true);
+    expect(existsSync(path.join(options.dir, `${process.pid}.run`))).toBe(true);
+  });
+
+  it("counts a holder's claim again while it rebuilds", async () => {
+    const options = machine(6 * GB);
+    const holder = await acquire(4 * GB, { ...options, freeMemory: plenty });
+    holder.settle();
+    holder.unsettle();
+
+    expect(
+      await settled(acquire(2 * GB, { ...options, pid: process.ppid })),
+    ).toBe(false);
+  });
+
+  it("makes an e2e run wait behind two settled sandboxes when memory is short", async () => {
+    const options = machine(4.5 * GB, 3.6 * GB);
+    for (const pid of [process.ppid, process.pid]) {
+      const sandbox = await acquire(3.6 * GB, {
+        ...options,
+        pid,
+        freeMemory: plenty,
+      });
+      sandbox.settle();
+    }
+
+    expect(
+      await settled(acquire(5.4 * GB, { ...options, pid: deadPid() })),
+    ).toBe(false);
   });
 
   it("frees the memory of a holder whose process died", async () => {
     const options = machine(6 * GB);
     const dead = deadPid();
-    for (const [pid, estimate] of [
-      [process.ppid, 0],
-      [dead, 4 * GB],
-    ]) {
-      writeFileSync(
-        path.join(options.dir, `${pid}.run`),
-        JSON.stringify({ pid, estimate, since: 0 }),
-      );
-    }
+    writeEntry(options.dir, ".run", { pid: process.ppid, estimate: 0 });
+    writeEntry(options.dir, ".run", { pid: dead, estimate: 4 * GB });
 
     expect(await settled(acquire(2 * GB, options))).toBe(true);
     expect(existsSync(path.join(options.dir, `${dead}.run`))).toBe(false);
   });
 
+  it("frees the memory of a holder whose pid a new process reuses", async () => {
+    const options = machine(6 * GB);
+    writeEntry(options.dir, ".run", {
+      pid: process.ppid,
+      estimate: 4 * GB,
+      started: "Thu Jan  1 00:00:00 1970",
+    });
+
+    expect(await settled(acquire(2 * GB, options))).toBe(true);
+    expect(existsSync(path.join(options.dir, `${process.ppid}.run`))).toBe(
+      false,
+    );
+  });
+
   it("starts runs in the order they asked", async () => {
     const options = machine(6 * GB);
-    writeFileSync(
-      path.join(options.dir, `${process.ppid}.wait`),
-      JSON.stringify({ pid: process.ppid, estimate: 1 * GB, since: 0 }),
-    );
+    writeEntry(options.dir, ".wait", { pid: process.ppid, estimate: 1 * GB });
 
     const later = acquire(1 * GB, options);
     expect(await settled(later)).toBe(false);
@@ -123,20 +197,24 @@ describe("acquireMemory", () => {
 
   it("does not admit while another process holds the lock", async () => {
     const options = machine(10 * GB);
-    mkdirSync(path.join(options.dir, "admit.lock"));
+    writeFileSync(path.join(options.dir, "admit.lock"), "other");
 
     const run = acquire(1 * GB, options);
     expect(await settled(run)).toBe(false);
 
-    rmSync(path.join(options.dir, "admit.lock"), { recursive: true });
+    rmSync(path.join(options.dir, "admit.lock"));
     expect(await settled(run)).toBe(true);
   });
 
   it("passes a nested run and a CI run straight through", async () => {
     const options = machine(0);
-    await acquire(4 * GB, { ...options, pid: process.ppid });
+    await acquire(4 * GB, {
+      ...options,
+      pid: process.ppid,
+      freeMemory: plenty,
+    });
 
-    for (const env of [{ CI: "true" }, { [HELD_ENV]: "1" }]) {
+    for (const env of [{ CI: "true" }, { [HELD_ENV]: String(process.ppid) }]) {
       expect(await settled(acquireMemory(8 * GB, { ...options, env }))).toBe(
         true,
       );
@@ -146,13 +224,111 @@ describe("acquireMemory", () => {
     );
   });
 
+  it("limits a run whose CI is not true or whose named holder holds nothing", async () => {
+    for (const env of [{ CI: "false" }, { [HELD_ENV]: "1" }]) {
+      const options = machine(0);
+      expect(await settled(acquireMemory(1 * GB, { ...options, env }))).toBe(
+        false,
+      );
+    }
+  });
+
   it("marks its process tree as holding memory until it releases", async () => {
     const env: Record<string, string | undefined> = {};
-    const release = await acquireMemory(1 * GB, { ...machine(10 * GB), env });
+    const claim = await acquireMemory(1 * GB, { ...machine(10 * GB), env });
     expect(env[HELD_ENV]).toBe(String(process.pid));
 
-    release();
+    claim.release();
     expect(env[HELD_ENV]).toBeUndefined();
+  });
+});
+
+describe("settleWhenReady", () => {
+  it("settles the claim once the server answers", async () => {
+    let ready = false;
+    let settledClaim = false;
+    const claim = {
+      release: () => {},
+      unsettle: () => {},
+      settle: () => {
+        settledClaim = true;
+      },
+    };
+
+    const done = settleWhenReady(claim, async () => ready, 5);
+    await delay(20);
+    expect(settledClaim).toBe(false);
+
+    ready = true;
+    await done;
+    expect(settledClaim).toBe(true);
+  });
+});
+
+describe("the limit's folder", () => {
+  it("is one fixed path for the whole machine, whatever TMPDIR says", () => {
+    expect(LIMIT_DIR).toBe("/tmp/eggflame-memory-limit");
+  });
+});
+
+describe("clearStaleLock", () => {
+  it("does not delete a lock taken after it judged the old one stale", () => {
+    const lock = path.join(newDir(), "admit.lock");
+    writeFileSync(lock, "stale");
+    const seen = statSync(lock);
+    rmSync(lock);
+    writeFileSync(lock, "fresh");
+
+    clearStaleLock(lock, seen);
+
+    expect(readFileSync(lock, "utf8")).toBe("fresh");
+  });
+
+  it("deletes the lock it judged stale", () => {
+    const lock = path.join(newDir(), "admit.lock");
+    writeFileSync(lock, "stale");
+
+    clearStaleLock(lock, statSync(lock));
+
+    expect(existsSync(lock)).toBe(false);
+  });
+});
+
+describe("freeMemory", () => {
+  it("falls back to the OS count when vm_stat gives nothing it can read", () => {
+    for (const vmStat of [
+      () => "garbage",
+      () => {
+        throw new Error("vm_stat missing");
+      },
+    ]) {
+      expect(freeMemory({ os: "darwin", vmStat, fallback: () => 123 })).toBe(
+        123,
+      );
+    }
+  });
+
+  it("reads MemAvailable on Linux", () => {
+    expect(
+      freeMemory({
+        os: "linux",
+        meminfo: () => "MemTotal: 999 kB\nMemAvailable:    2048 kB\n",
+        fallback: () => 123,
+      }),
+    ).toBe(2048 * 1024);
+  });
+});
+
+describe("lowPriority", () => {
+  it("runs a command under nice outside CI and as it is in CI", () => {
+    expect(lowPriority("pnpm", ["test"], {})).toEqual([
+      "/usr/bin/nice",
+      ["-n", "10", "pnpm", "test"],
+    ]);
+    expect(lowPriority("pnpm", ["test"], { CI: "true" })).toEqual([
+      "pnpm",
+      ["test"],
+    ]);
   });
 });
 

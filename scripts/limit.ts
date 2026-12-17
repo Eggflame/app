@@ -4,7 +4,10 @@ import {
   ESTIMATES,
   type HeavyRun,
   lowPriority,
+  settleWhenReady,
 } from "../tests/setup/memory-limit";
+import { READY_PATH } from "../tests/setup/proxy";
+import { BASE_URL } from "../tests/setup/sandbox";
 
 const [run, command, ...args] = process.argv.slice(2);
 if (!(run in ESTIMATES) || !command) {
@@ -14,14 +17,15 @@ if (!(run in ESTIMATES) || !command) {
   process.exit(2);
 }
 
+const serverAnswers = async () => (await fetch(`${BASE_URL}${READY_PATH}`)).ok;
+
 const main = async () => {
-  const release = await acquireMemory(ESTIMATES[run as HeavyRun], {
+  const claim = await acquireMemory(ESTIMATES[run as HeavyRun], {
     onWait: (message) => console.error(`[limit] ${run}: ${message}`),
   });
-  process.on("exit", release);
-  const [bin, argv] =
-    run === "verify" ? [command, args] : lowPriority(command, args);
-  const child = spawn(bin, argv, { stdio: "inherit" });
+  process.on("exit", claim.release);
+  const child = spawn(...lowPriority(command, args), { stdio: "inherit" });
+  if (run === "e2e-ui") void settleWhenReady(claim, serverAnswers);
   process.on("SIGINT", () => {});
   for (const signal of ["SIGTERM", "SIGHUP"] as const) {
     process.on(signal, () => child.kill(signal));

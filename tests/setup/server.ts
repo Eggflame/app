@@ -214,8 +214,8 @@ const startApp = async (stack: Stack) => {
 
 const main = async () => {
   log(`host: ${cpus().length} x ${cpus()[0]?.model}`);
-  const release = await acquireMemory(ESTIMATES.e2e, { onWait: log });
-  process.on("exit", release);
+  const claim = await acquireMemory(ESTIMATES.e2e, { onWait: log });
+  process.on("exit", claim.release);
 
   await startDatabase();
 
