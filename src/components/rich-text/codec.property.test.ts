@@ -149,7 +149,7 @@ const ALLOWED_TAG =
   /^(a|blockquote|br|button|code|div|em|h[1-6]|hr|li|ol|p|path|pre|s|span|strong|svg|u|ul)$/;
 
 const ALLOWED_ATTRIBUTE =
-  /^(data-[\w-]+|aria-[\w-]+|class|style|href|target|rel|role|type|contentEditable|xmlns|width|height|fill|viewBox|d)$/;
+  /^(data-[\w-]+|aria-[\w-]+|class|style|href|target|rel|role|start|type|contentEditable|xmlns|width|height|fill|viewBox|d)$/;
 
 function unsafeParts(html: string): string[] {
   return [...html.matchAll(/<([a-z][\w:-]*)([^>]*)>/gi)].flatMap(
@@ -198,6 +198,14 @@ describe("markdown codec under fuzzed input", { timeout: 30_000 }, () => {
       { numRuns: 50 },
     );
   });
+
+  it.each([["a two-item empty ordered list", "1. \n1. "]])(
+    "renders only safe elements for %s (#1110)",
+    (_label, markdown) => {
+      expect(unsafeParts(render(markdown))).toEqual([]);
+      expect(unsafeParts(render(roundTrip(roundTrip(markdown))))).toEqual([]);
+    },
+  );
 
   it.fails.each([
     ["a bare URL before a line break", "https://x.io\na"],
