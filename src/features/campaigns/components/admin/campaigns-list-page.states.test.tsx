@@ -223,7 +223,7 @@ describe("admin campaigns list over every reachable campaign", () => {
     ).toEqual([]);
   });
 
-  it.fails("#1111: asks an archived campaign for no invoice fix it cannot make", () => {
+  it("#1111: asks an archived campaign for no invoice fix it cannot make", () => {
     const asks = lists.flatMap((list) =>
       rows(list).filter(
         ({ f, text }) => f.archived && text.includes("Fix invoice"),

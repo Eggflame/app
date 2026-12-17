@@ -199,7 +199,8 @@ function list(chosen: Campaign): WaitingOn {
   });
 }
 
-function listStepFor(next: NextAction): WaitingOn {
+function listStepFor(next: NextAction, archived: boolean): WaitingOn {
+  if (archived && next.kind === "invoice-unresolvable") return null;
   switch (next.kind) {
     case "invoice-missing":
     case "invoice-draft":
@@ -238,7 +239,9 @@ describe("invariant: Next up in the campaign list always matches the campaign pa
   it("shows the list step of the page's Next up for every campaign", () => {
     fc.assert(
       fc.property(campaign, (chosen) => {
-        expect(list(chosen)).toEqual(listStepFor(page(chosen)));
+        expect(list(chosen)).toEqual(
+          listStepFor(page(chosen), chosen.archived),
+        );
       }),
       { numRuns: 300 },
     );
@@ -249,7 +252,9 @@ describe("invariant: Next up in the campaign list always matches the campaign pa
       fc.property(
         campaign.filter((chosen) => chosen.archived),
         (chosen) => {
-          expect(list(chosen)).toEqual(listStepFor(page(chosen)));
+          expect(list(chosen)).toEqual(
+            listStepFor(page(chosen), chosen.archived),
+          );
         },
       ),
       {
