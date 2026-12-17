@@ -8,7 +8,7 @@ import { startProxy } from "../setup/proxy";
 import { APP_PORT, MAX_WORKERS, stackFor } from "../setup/sandbox";
 import { acquireSlot, SLOT_COUNT } from "../setup/slots";
 import { lastActivityAt } from "./activity";
-import { dropDatabase } from "./empty-database";
+import { dropDatabase, dropDatabases } from "./empty-database";
 import {
   appEnvWith,
   keysEnv,
@@ -82,7 +82,10 @@ const shutdown = async (code: number) => {
   await Promise.all([terminate(app), terminate(redirect)]);
   proxy?.close();
   await fakes?.stop();
-  await dropDatabase(SANDBOX_DATABASE_URL);
+  await Promise.all([
+    dropDatabase(SANDBOX_DATABASE_URL),
+    dropDatabases(SANDBOX_DATABASE_URL, stackFor(0).dbName),
+  ]);
 
   process.exit(code);
 };

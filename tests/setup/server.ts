@@ -16,14 +16,16 @@ import type { ChildProcess } from "node:child_process";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { readFile } from "node:fs/promises";
 import type { Server } from "node:http";
 import path from "node:path";
 import { MongoClient } from "mongodb";
 import { type FakeServices, startFakeServices } from "../fakes";
 import { sourceFingerprint } from "../sandbox/fingerprint";
-import { e2eRunPid, start } from "../sandbox/lifecycle";
+import { e2eRunPid, start, stop } from "../sandbox/lifecycle";
 import {
   BUILD_DIST_DIR,
+  DEMO_FILE,
   E2E_PID_FILE,
   ROOT_DIR,
   SANDBOX_DIR,
@@ -95,8 +97,20 @@ const keep = (child: ChildProcess) => {
   return child;
 };
 
+const servesBaseUrl = async () => {
+  try {
+    return JSON.parse(await readFile(DEMO_FILE, "utf8")).baseUrl === BASE_URL;
+  } catch {
+    return true;
+  }
+};
+
 const startBase = async () => {
   if (!STANDALONE) {
+    if (!(await servesBaseUrl())) {
+      log("stopping a sandbox from older code, which has no proxy");
+      await stop();
+    }
     log("booting or reusing the sandbox");
     await start("build", false, true);
     return;
@@ -207,7 +221,11 @@ const main = async () => {
 
   releaseLease = acquireLease();
   await ensureSharedMongo(MONGO_PORT);
-  await Promise.all([startBase(), prepareDatabases(), installRedirect(env)]);
+  await Promise.all([
+    startBase(),
+    prepareDatabases(),
+    STANDALONE && installRedirect(env),
+  ]);
   await Promise.all(stacks.map(startStack));
   log(`serving ${WORKERS} workers on ${BASE_URL}`);
 };

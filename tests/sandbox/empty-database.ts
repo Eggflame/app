@@ -25,3 +25,22 @@ export const dropDatabase = async (url: string) => {
     await client.close();
   }
 };
+
+/** Drops every database whose name starts with `prefix`. */
+export const dropDatabases = async (url: string, prefix: string) => {
+  const client = new MongoClient(url, { serverSelectionTimeoutMS: 2_000 });
+  try {
+    const { databases } = await client
+      .db()
+      .admin()
+      .listDatabases({ nameOnly: true });
+    await Promise.all(
+      databases
+        .filter(({ name }) => name.startsWith(prefix))
+        .map(({ name }) => client.db(name).dropDatabase()),
+    );
+  } catch {
+  } finally {
+    await client.close();
+  }
+};
