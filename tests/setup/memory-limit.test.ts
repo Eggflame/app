@@ -1,4 +1,4 @@
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import {
   existsSync,
   mkdtempSync,
@@ -47,7 +47,13 @@ const machine = (free: number, rss = 0) => ({
 const writeEntry = (
   dir: string,
   suffix: ".run" | ".wait",
-  entry: { pid: number; estimate: number; started?: string },
+  entry: {
+    pid: number;
+    estimate: number;
+    started?: string;
+    since?: number;
+    settled?: boolean;
+  },
 ) =>
   writeFileSync(
     path.join(dir, `${entry.pid}${suffix}`),
@@ -260,6 +266,33 @@ describe("acquireMemory", () => {
     expect(started).toEqual([
       "starting: 3.0 GB free after a 4.0 GB reserve and 1 heavy run(s) already running; a run that needs 7.8 GB has waited over 60 s but cannot start until 1 settled run(s) end, so later runs go ahead",
     ]);
+  });
+
+  it("lets a waiter behind an unfittable head go first once it has waited the backfill time", async () => {
+    const options = { ...machine(8 * GB, 2 * GB), backfillMs: 60_000 };
+    const [holder, waiter] = [spawn("sleep", ["30"]), spawn("sleep", ["30"])];
+    try {
+      writeEntry(options.dir, ".run", {
+        pid: process.ppid,
+        estimate: 3.6 * GB,
+        settled: true,
+      });
+      writeEntry(options.dir, ".run", {
+        pid: holder.pid as number,
+        estimate: 2 * GB,
+      });
+      writeEntry(options.dir, ".wait", { pid: 1, estimate: 7.8 * GB });
+      writeEntry(options.dir, ".wait", {
+        pid: waiter.pid as number,
+        estimate: 5 * GB,
+        since: 1,
+      });
+
+      expect(await settled(acquire(2 * GB, options))).toBe(false);
+    } finally {
+      holder.kill();
+      waiter.kill();
+    }
   });
 
   it("says why it waits once, then a short line every 30 s", async () => {
