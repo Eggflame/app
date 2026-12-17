@@ -15,14 +15,15 @@
 import type { ChildProcess } from "node:child_process";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import type { Server } from "node:http";
 import path from "node:path";
 import { MongoClient } from "mongodb";
 import { type FakeServices, startFakeServices } from "../fakes";
 import { sourceFingerprint } from "../sandbox/fingerprint";
-import { e2eRunPid, start, stop } from "../sandbox/lifecycle";
+import { acquireLock, releaseLock } from "../sandbox/e2e-lock";
+import { start, stop } from "../sandbox/lifecycle";
 import {
   BUILD_DIST_DIR,
   DEMO_FILE,
@@ -40,7 +41,7 @@ import {
   startRedirect,
 } from "../sandbox/stack";
 import { ensureBuild } from "./build-cache";
-import { cloneDatabase, refillDatabase } from "./database";
+import { prepareWorkerDatabase } from "./database";
 import { startProxy } from "./proxy";
 import {
   APP_PORT,
@@ -59,7 +60,11 @@ const STANDALONE = Boolean(process.env.CI || APP_IMAGE);
 
 const env = { ...process.env, ...sandboxEnv };
 const stacks = Array.from({ length: WORKERS }, (_, index) => stackFor(index));
-const TEMPLATE_INPUTS = ["tests/helpers/admin.ts", "tests/setup/seed-admin.ts"];
+const TEMPLATE_INPUTS = [
+  "tests/helpers/admin.ts",
+  "tests/setup/sandbox.ts",
+  "tests/setup/seed-admin.ts",
+];
 
 const children: ChildProcess[] = [];
 const fakes: FakeServices[] = [];
@@ -83,7 +88,7 @@ const shutdown = async (code: number) => {
   proxy?.close();
   await Promise.all(fakes.map((fake) => fake.stop()));
   releaseLease?.();
-  rmSync(E2E_PID_FILE, { force: true });
+  releaseLock(E2E_PID_FILE);
   process.exit(code);
 };
 
@@ -181,9 +186,9 @@ const prepareDatabases = async () => {
     await Promise.all(
       stacks.map(async ({ dbName }) => {
         const clone = await clones.findOneAndDelete({ _id: dbName });
-        await (clone?.template === template.databaseName
-          ? refillDatabase(template, client.db(dbName))
-          : cloneDatabase(template, client.db(dbName)));
+        await prepareWorkerDatabase(template, client.db(dbName), {
+          refill: clone?.template === template.databaseName,
+        });
         await clones.insertOne({
           _id: dbName,
           template: template.databaseName,
@@ -212,12 +217,8 @@ const startStack = async (stack: (typeof stacks)[number]) => {
 };
 
 const main = async () => {
-  const running = await e2eRunPid();
-  if (running) {
-    throw new Error(`another e2e run (pid ${running}) uses this worktree`);
-  }
   mkdirSync(SANDBOX_DIR, { recursive: true });
-  writeFileSync(E2E_PID_FILE, String(process.pid));
+  acquireLock(E2E_PID_FILE);
 
   releaseLease = acquireLease();
   await ensureSharedMongo(MONGO_PORT);

@@ -59,3 +59,21 @@ export const refillDatabase = async (from: Db, to: Db) => {
     }),
   );
 };
+
+/**
+ * A fresh database for one worker. The template's FX rates get a new
+ * `fetchedAt`, because the app fetches live rates once they are a day old and
+ * the template lives for days.
+ */
+export const prepareWorkerDatabase = async (
+  template: Db,
+  worker: Db,
+  { refill }: { refill: boolean },
+) => {
+  await (refill
+    ? refillDatabase(template, worker)
+    : cloneDatabase(template, worker));
+  await worker
+    .collection("fx_rate")
+    .updateMany({}, { $set: { fetchedAt: new Date() } });
+};

@@ -8,7 +8,7 @@ import { startProxy } from "../setup/proxy";
 import { APP_PORT, MAX_WORKERS, stackFor } from "../setup/sandbox";
 import { acquireSlot, SLOT_COUNT } from "../setup/slots";
 import { lastActivityAt } from "./activity";
-import { dropDatabase, dropDatabases } from "./empty-database";
+import { dropDatabase, dropE2eDatabases } from "./empty-database";
 import {
   appEnvWith,
   keysEnv,
@@ -22,7 +22,7 @@ import {
 } from "./env";
 import { sourceFingerprint } from "./fingerprint";
 import { e2eRunPid, type Mode, writeState } from "./lifecycle";
-import { BUILD_DIST_DIR, ROOT_DIR } from "./paths";
+import { BUILD_DIST_DIR, E2E_PID_FILE, ROOT_DIR } from "./paths";
 import { seedScenario, waitUntilAnswers } from "./process";
 import { acquireLease, ensureSharedMongo } from "./shared-mongo";
 import {
@@ -82,10 +82,11 @@ const shutdown = async (code: number) => {
   await Promise.all([terminate(app), terminate(redirect)]);
   proxy?.close();
   await fakes?.stop();
-  await Promise.all([
+  const [, e2e] = await Promise.all([
     dropDatabase(SANDBOX_DATABASE_URL),
-    dropDatabases(SANDBOX_DATABASE_URL, stackFor(0).dbName),
+    dropE2eDatabases(SANDBOX_DATABASE_URL, stackFor(0).dbName, E2E_PID_FILE),
   ]);
+  if (e2e === "kept") log("kept the e2e databases: an e2e run uses them");
 
   process.exit(code);
 };

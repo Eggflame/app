@@ -6,6 +6,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import { z } from "zod";
 import { ownsSlot, slotsFull } from "../setup/slots";
 import { touchActivity } from "./activity";
+import { lockHolder } from "./e2e-lock";
 import { sourceFingerprint } from "./fingerprint";
 import {
   DEMO_FILE,
@@ -93,10 +94,7 @@ const livePid = async () => {
 };
 
 /** The e2e run of this worktree whose workers use the sandbox's build. */
-export const e2eRunPid = async () => {
-  const pid = await readPid(E2E_PID_FILE);
-  return pid && pid !== process.pid && isAlive(pid) ? pid : undefined;
-};
+export const e2eRunPid = async () => lockHolder(E2E_PID_FILE);
 
 // A rebuild or restart under a running e2e suite would pull the build and the
 // proxy from under its workers, so it waits for the run to end.
