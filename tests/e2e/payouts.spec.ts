@@ -1,3 +1,4 @@
+import { setTimeout as delay } from "node:timers/promises";
 import type {
   APIRequestContext,
   APIResponse,
@@ -114,9 +115,11 @@ async function seedAutoPayoutWithPendingFunds(
       async () => {
         const payout = await prisma.payout.findUniqueOrThrow({
           where: { id: scenario.payoutId },
+          include: { campaign: true },
         });
         return (
-          payout.stripeTransferId !== null || (payout.transferRefusals ?? 0) > 0
+          payout.campaign.status === "completed" ||
+          (payout.transferRefusals ?? 0) > 0
         );
       },
       { timeout: 30_000 },
@@ -124,6 +127,22 @@ async function seedAutoPayoutWithPendingFunds(
     .toBe(true);
 
   return scenario;
+}
+
+/**
+ * The reconcile after the webhook's reply completes the campaign as its last
+ * write, after the transfer and the self-billed invoice. Waiting for it keeps
+ * its Stripe calls out of the next test's traffic.
+ */
+async function waitForCampaignCompleted(campaignId: string) {
+  await expect
+    .poll(
+      async () =>
+        (await prisma.campaign.findUniqueOrThrow({ where: { id: campaignId } }))
+          .status,
+      { timeout: 30_000 },
+    )
+    .toBe("completed");
 }
 
 test.describe("payout release", () => {
@@ -563,17 +582,11 @@ test.describe("payout release", () => {
     );
     expect(response.ok()).toBeTruthy();
 
-    await expect
-      .poll(
-        async () => {
-          const payout = await prisma.payout.findUniqueOrThrow({
-            where: { id: scenario.payoutId },
-          });
-          return payout.stripeTransferId;
-        },
-        { timeout: 30_000 },
-      )
-      .toMatch(/^tr/);
+    await waitForCampaignCompleted(scenario.campaign.campaignId);
+    const payout = await prisma.payout.findUniqueOrThrow({
+      where: { id: scenario.payoutId },
+    });
+    expect(payout.stripeTransferId).toMatch(/^tr/);
 
     const transfers = await stripe.requests(STRIPE_ROUTES.createTransfer);
     expect(
@@ -582,6 +595,40 @@ test.describe("payout release", () => {
       [`payout-${scenario.payoutId}`, 400],
       [`payout-${scenario.payoutId}-retry-1`, 200],
     ]);
+  });
+});
+
+test.describe("work after a webhook's reply", () => {
+  test("an auto release returns only once the self-billed invoice tagged its transfer, so the tag cannot land in the next test", async ({
+    request,
+    stripe,
+  }) => {
+    await stripe.holdNext(STRIPE_ROUTES.updateTransfer);
+    let returned = false;
+    const seeded = seedAutoPayoutWithPendingFunds(request, stripe).then(
+      (scenario) => {
+        returned = true;
+        return scenario;
+      },
+    );
+    await expect
+      .poll(() => stripe.isHeld(STRIPE_ROUTES.updateTransfer), {
+        timeout: 30_000,
+      })
+      .toBe(true);
+
+    await Promise.race([seeded, delay(2_000)]);
+    expect(returned).toBe(false);
+
+    await stripe.release(STRIPE_ROUTES.updateTransfer);
+    const scenario = await seeded;
+    const payout = await prisma.payout.findUniqueOrThrow({
+      where: { id: scenario.payoutId },
+    });
+    const tags = await stripe.requests(STRIPE_ROUTES.updateTransfer);
+    expect(tags.map((tag) => tag.path)).toContain(
+      `/v1/transfers/${payout.stripeTransferId}`,
+    );
   });
 });
 

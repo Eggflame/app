@@ -21,8 +21,8 @@ import type { Server } from "node:http";
 import path from "node:path";
 import { MongoClient } from "mongodb";
 import { type FakeServices, startFakeServices } from "../fakes";
-import { sourceFingerprint } from "../sandbox/fingerprint";
 import { acquireLock, releaseLock } from "../sandbox/e2e-lock";
+import { sourceFingerprint } from "../sandbox/fingerprint";
 import { start, stop } from "../sandbox/lifecycle";
 import {
   BUILD_DIST_DIR,

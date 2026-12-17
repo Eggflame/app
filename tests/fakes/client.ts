@@ -67,6 +67,20 @@ export class FakeStripeClient {
     await this.call("failNext", { route, ...options });
   }
 
+  /** Holds the next request to `route` until `release(route)`. */
+  async holdNext(route: RouteKey): Promise<void> {
+    await this.call("holdNext", { route });
+  }
+
+  async isHeld(route: RouteKey): Promise<boolean> {
+    const { held } = await this.call("isHeld", { route });
+    return held;
+  }
+
+  async release(route: RouteKey): Promise<void> {
+    await this.call("release", { route });
+  }
+
   async expireIdempotencyKey(key: string): Promise<void> {
     await this.call("expireIdempotencyKey", { key });
   }

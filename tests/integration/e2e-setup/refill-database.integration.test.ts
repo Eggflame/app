@@ -47,32 +47,34 @@ describe("an e2e worker database refilled from its template", () => {
     });
   });
 
-  it.each([
-    true,
-    false,
-  ])("gets fresh FX rates from a template seeded days ago (refill: %s)", async (refill) => {
-    await withMongo(async (client) => {
-      const template = client.db(name());
-      const worker = client.db(name());
-      try {
-        const seededAt = new Date(Date.now() - 3 * 24 * 60 * 60 * 1000);
-        await template
-          .collection("fx_rate")
-          .insertOne({ base: "EUR", rates: { USD: 1.1 }, fetchedAt: seededAt });
-        await cloneDatabase(template, worker);
-        const before = Date.now();
+  it.each([true, false])(
+    "gets fresh FX rates from a template seeded days ago (refill: %s)",
+    async (refill) => {
+      await withMongo(async (client) => {
+        const template = client.db(name());
+        const worker = client.db(name());
+        try {
+          const seededAt = new Date(Date.now() - 3 * 24 * 60 * 60 * 1000);
+          await template.collection("fx_rate").insertOne({
+            base: "EUR",
+            rates: { USD: 1.1 },
+            fetchedAt: seededAt,
+          });
+          await cloneDatabase(template, worker);
+          const before = Date.now();
 
-        await prepareWorkerDatabase(template, worker, { refill });
+          await prepareWorkerDatabase(template, worker, { refill });
 
-        const rate = await worker.collection("fx_rate").findOne({});
-        expect(rate?.fetchedAt).toBeInstanceOf(Date);
-        expect(rate?.fetchedAt.getTime()).toBeGreaterThanOrEqual(before);
-        expect(
-          (await template.collection("fx_rate").findOne({}))?.fetchedAt,
-        ).toEqual(seededAt);
-      } finally {
-        await Promise.all([template.dropDatabase(), worker.dropDatabase()]);
-      }
-    });
-  });
+          const rate = await worker.collection("fx_rate").findOne({});
+          expect(rate?.fetchedAt).toBeInstanceOf(Date);
+          expect(rate?.fetchedAt.getTime()).toBeGreaterThanOrEqual(before);
+          expect(
+            (await template.collection("fx_rate").findOne({}))?.fetchedAt,
+          ).toEqual(seededAt);
+        } finally {
+          await Promise.all([template.dropDatabase(), worker.dropDatabase()]);
+        }
+      });
+    },
+  );
 });

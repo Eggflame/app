@@ -49,7 +49,7 @@ const headerless = (file: string, source: string) =>
 describe("the e2e worker header", () => {
   it("flags a call without the header", () => {
     for (const source of [
-      "await fetch(`${BASE_URL}/api`, { method: 'POST' });",
+      "await fetch(BASE_URL + '/api', { method: 'POST' });",
       "const context = await browser.newContext();",
       "const context = await browser.newContext({ baseURL: BASE_URL });",
       "const page = await browser.newPage();",

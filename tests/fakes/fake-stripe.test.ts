@@ -1929,4 +1929,26 @@ describe("fault injection and recorded traffic", () => {
       statusCode: 404,
     });
   });
+
+  it("holds a request for a test in another process until it releases it", async () => {
+    await client.holdNext(STRIPE_ROUTES.getBalance);
+    expect(await client.isHeld(STRIPE_ROUTES.getBalance)).toBe(false);
+
+    const answered = stripe.balance.retrieve();
+    await expect.poll(() => client.isHeld(STRIPE_ROUTES.getBalance)).toBe(true);
+    expect(await client.requestCount(STRIPE_ROUTES.getBalance)).toBe(0);
+
+    await client.release(STRIPE_ROUTES.getBalance);
+    expect((await answered).object).toBe("balance");
+    expect(await client.isHeld(STRIPE_ROUTES.getBalance)).toBe(false);
+  });
+
+  it("lets a held request through when the next test clears the traffic", async () => {
+    await client.holdNext(STRIPE_ROUTES.getBalance);
+    const answered = stripe.balance.retrieve();
+    await expect.poll(() => client.isHeld(STRIPE_ROUTES.getBalance)).toBe(true);
+
+    await client.clearTraffic();
+    expect((await answered).object).toBe("balance");
+  });
 });
