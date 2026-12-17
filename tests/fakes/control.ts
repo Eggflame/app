@@ -73,6 +73,12 @@ export function controlOperations(fake: StripeFake, traffic: TrafficControl) {
       return OK;
     },
 
+    /** Forgets an idempotency key, as Stripe does once it expires. */
+    expireIdempotencyKey: (input: { key: string }) => {
+      fake.store.idempotency.delete(input.key);
+      return OK;
+    },
+
     requests: (input: { route?: RouteKey }) => ({
       requests: traffic.requests(input.route),
     }),

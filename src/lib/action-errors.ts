@@ -13,6 +13,7 @@ export function isStripeError(e: unknown): e is {
   requestId?: string;
   message?: string;
   statusCode?: number;
+  headers?: Record<string, string | undefined>;
 } {
   return (
     typeof e === "object" &&

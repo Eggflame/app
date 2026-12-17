@@ -547,6 +547,8 @@ model Payout {
   // Stripe even when stripeTransferId is empty. See docs/domain/billing.md.
   transferAttemptedAt DateTime?
 
+  transferKeyUsedAt DateTime?
+
   @@index([campaignId])
   @@index([lineItemId])
   @@index([stripeTransferId])

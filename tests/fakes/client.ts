@@ -67,6 +67,10 @@ export class FakeStripeClient {
     await this.call("failNext", { route, ...options });
   }
 
+  async expireIdempotencyKey(key: string): Promise<void> {
+    await this.call("expireIdempotencyKey", { key });
+  }
+
   async requests(route?: RouteKey): Promise<RecordedRequest[]> {
     const { requests } = await this.call("requests", { route });
     return requests;
