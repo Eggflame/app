@@ -132,8 +132,12 @@ export type InvoiceActionAvailabilityMap = {
  */
 export function invoiceActionAvailability(
   status: string,
+  hasReleasedPayout: boolean,
 ): InvoiceActionAvailabilityMap {
-  return { voidInvoice: status === "open" || status === "uncollectible" };
+  return {
+    voidInvoice:
+      (status === "open" || status === "uncollectible") && !hasReleasedPayout,
+  };
 }
 
 /** True when an open invoice's due date has passed. */

@@ -94,6 +94,7 @@ export default async function AdminInvoiceDetailPage({
               stripeDashboardUrl(`invoices/${enriched.stripeInvoiceId}`)
             }
             invoicePdf={enriched.invoicePdf ?? null}
+            hasReleasedPayout={payouts.some((p) => p.stripeTransferId != null)}
           />
         }
       />

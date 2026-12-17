@@ -230,7 +230,7 @@ describe("admin invoice page over every reachable state", () => {
     ).toEqual([]);
   });
 
-  it.fails("#1116: offers no Void invoice once a payout of the campaign was released", () => {
+  it("#1116: offers no Void invoice once a payout of the campaign was released", () => {
     expect(
       refusedOffers(states, [
         {
