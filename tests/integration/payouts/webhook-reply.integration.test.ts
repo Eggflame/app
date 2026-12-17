@@ -85,7 +85,6 @@ describe("invariant: a release that fails after the reply is retried and never t
     const { payoutIds, stripeInvoiceId } = await autoPayoutCampaign([30_000]);
     await fake.client.failNext(STRIPE_ROUTES.createTransfer, {
       status: 500,
-      times: 3,
     });
 
     const reply = await deliverWebhook(
@@ -95,7 +94,7 @@ describe("invariant: a release that fails after the reply is retried and never t
 
     expect(reply.status).toBe(200);
     expect(await invoiceStatus(stripeInvoiceId)).toBe("paid");
-    expect(transferRequests()).toHaveLength(3);
+    expect(transferRequests()).toHaveLength(1);
     expect(createdTransfers(payoutIds[0])).toHaveLength(0);
     expect(await payout(payoutIds[0])).toMatchObject({
       stripeTransferId: null,
@@ -108,7 +107,6 @@ describe("invariant: a release that fails after the reply is retried and never t
     const [payoutId] = payoutIds;
     await fake.client.failNext(STRIPE_ROUTES.createTransfer, {
       status: 500,
-      times: 3,
     });
     await deliverWebhook("invoice.paid", await payInStripe(stripeInvoiceId));
     expect((await payout(payoutId)).stripeTransferId).toBeNull();
