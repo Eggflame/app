@@ -15,6 +15,7 @@ import {
 import { freemem, platform, totalmem } from "node:os";
 import path from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
+import { inCI } from "./ci";
 
 const GB = 1024 ** 3;
 
@@ -31,8 +32,11 @@ export type HeavyRun = keyof typeof ESTIMATES;
 
 export const RESERVE = 3 * GB;
 export const HELD_ENV = "EGGFLAME_MEMORY_LIMIT_HELD";
+export const OFF_ENV = "EGGFLAME_MEMORY_LIMIT";
 export const LIMIT_DIR = "/tmp/eggflame-memory-limit";
 const LOCK_STALE_MS = 10_000;
+const UNREADABLE_STALE_MS = 5_000;
+const PSI_NORMAL_BELOW = 5;
 const BACKFILL_MS = 60_000;
 const REPORT_MS = 30_000;
 const NICE = "/usr/bin/nice";
@@ -56,7 +60,7 @@ export type LimitOptions = {
   freeMemory?: () => number;
   pressure?: () => Pressure;
   totalMemory?: () => number;
-  treeRss?: (pid: number) => number;
+  treeRss?: (pid: number, stopAt: ReadonlySet<number>) => number;
   startTime?: (pid: number) => string | undefined;
   onWait?: (message: string) => void;
   onStart?: (message: string) => void;
@@ -72,6 +76,7 @@ export type Claim = {
   release: () => void;
   settle: () => void;
   unsettle: () => void;
+  requeue: () => Promise<void>;
 };
 
 const sysctl = (name: string) =>
@@ -119,22 +124,40 @@ const PRESSURE_LEVELS: Record<string, Pressure> = {
   "4": "critical",
 };
 
+/**
+ * On Linux the share of the last 10 s in which some task stalled on memory,
+ * from `/proc/pressure/memory`, stands in for the macOS pressure level.
+ */
 export const memoryPressure = ({
   os = platform(),
   read = sysctl,
+  psi = () => readFileSync("/proc/pressure/memory", "utf8"),
 }: {
   os?: NodeJS.Platform;
   read?: (name: string) => string;
+  psi?: () => string;
 } = {}): Pressure => {
-  if (os !== "darwin") return undefined;
   try {
-    return PRESSURE_LEVELS[read("kern.memorystatus_vm_pressure_level").trim()];
+    if (os === "darwin") {
+      return PRESSURE_LEVELS[
+        read("kern.memorystatus_vm_pressure_level").trim()
+      ];
+    }
+    if (os !== "linux") return undefined;
+    const stalled = Number(/^some avg10=([\d.]+)/m.exec(psi())?.[1] ?? "NaN");
+    if (!Number.isFinite(stalled)) return undefined;
+    return stalled < PSI_NORMAL_BELOW ? "normal" : "warn";
   } catch {
     return undefined;
   }
 };
 
-export const sumTreeRss = (psOutput: string, root: number) => {
+/** Stops at a pid in `stopAt`: that process holds its own entry. */
+export const sumTreeRss = (
+  psOutput: string,
+  root: number,
+  stopAt: ReadonlySet<number> = new Set(),
+) => {
   const children = new Map<number, number[]>();
   const rss = new Map<number, number>();
   for (const line of psOutput.split("\n")) {
@@ -146,18 +169,22 @@ export const sumTreeRss = (psOutput: string, root: number) => {
   let total = 0;
   const queue = [root];
   for (let pid = queue.pop(); pid !== undefined; pid = queue.pop()) {
+    if (pid !== root && stopAt.has(pid)) continue;
     total += rss.get(pid) ?? 0;
     queue.push(...(children.get(pid) ?? []));
   }
   return total;
 };
 
-export const treeRss = (pid: number) => {
+export const treeRss = (
+  pid: number,
+  stopAt: ReadonlySet<number> = new Set(),
+) => {
   try {
     const output = execFileSync("/bin/ps", ["-A", "-o", "pid=,ppid=,rss="], {
       encoding: "utf8",
     });
-    return sumTreeRss(output, pid);
+    return sumTreeRss(output, pid, stopAt);
   } catch {
     return 0;
   }
@@ -192,6 +219,14 @@ const lives = (entry: Entry, startTime: (pid: number) => string | undefined) =>
 
 const runFile = (dir: string, pid: number) => path.join(dir, `${pid}.run`);
 const waitFile = (dir: string, pid: number) => path.join(dir, `${pid}.wait`);
+const grantFile = (dir: string, pid: number) => path.join(dir, `${pid}.grant`);
+
+/** Readers never see a half-written file: the draft's name ends in `.tmp`. */
+const writeAtomic = (file: string, data: unknown) => {
+  const draft = `${file}.${randomUUID()}.tmp`;
+  writeFileSync(draft, JSON.stringify(data));
+  renameSync(draft, file);
+};
 
 const readEntries = (
   dir: string,
@@ -202,10 +237,17 @@ const readEntries = (
     .filter((name) => name.endsWith(suffix))
     .flatMap((name): Entry[] => {
       const file = path.join(dir, name);
+      let entry: Entry;
       try {
-        const entry = JSON.parse(readFileSync(file, "utf8")) as Entry;
-        if (lives(entry, startTime)) return [entry];
-      } catch {}
+        entry = JSON.parse(readFileSync(file, "utf8")) as Entry;
+      } catch {
+        const stat = statSync(file, { throwIfNoEntry: false });
+        if (stat && Date.now() - stat.mtimeMs > UNREADABLE_STALE_MS) {
+          rmSync(file, { force: true });
+        }
+        return [];
+      }
+      if (lives(entry, startTime)) return [entry];
       rmSync(file, { force: true });
       return [];
     });
@@ -259,14 +301,11 @@ export const waitsForMemory = (
   { dir = LIMIT_DIR }: LimitOptions = {},
 ) => existsSync(waitFile(dir, pid)) && isAlive(pid);
 
-export const inCI = (env: Env) => env.CI === "true";
-
-const heldBy = (
-  env: Env,
+const holds = (
+  pid: number,
   dir: string,
   startTime: (pid: number) => string | undefined,
 ) => {
-  const pid = Number(env[HELD_ENV]);
   if (!Number.isInteger(pid) || pid <= 0) return false;
   try {
     const entry = JSON.parse(readFileSync(runFile(dir, pid), "utf8")) as Entry;
@@ -276,10 +315,37 @@ const heldBy = (
   }
 };
 
+const heldBy = (
+  env: Env,
+  dir: string,
+  startTime: (pid: number) => string | undefined,
+) => holds(Number(env[HELD_ENV]), dir, startTime);
+
+/**
+ * Lets a run that waits for memory start at once, because this process holds
+ * memory and waits for it, such as an e2e run that waits for the sandbox
+ * daemon it found queued. Waiting on would deadlock. Returns whether it did.
+ */
+export const grantMemory = (
+  waiter: number,
+  {
+    dir = LIMIT_DIR,
+    env = process.env,
+    startTime = processStart,
+  }: Pick<LimitOptions, "dir" | "env" | "startTime"> = {},
+) => {
+  const sponsor = Number(env[HELD_ENV]);
+  if (sponsor === waiter || !heldBy(env, dir, startTime)) return false;
+  if (!waitsForMemory(waiter, { dir })) return false;
+  writeFileSync(grantFile(dir, waiter), String(sponsor));
+  return true;
+};
+
 const PASS_THROUGH: Claim = {
   release: () => {},
   settle: () => {},
   unsettle: () => {},
+  requeue: async () => {},
 };
 
 /**
@@ -296,7 +362,9 @@ const PASS_THROUGH: Claim = {
  * holds memory already, it admits at once. A nested run that outlives its
  * holder, such as a sandbox daemon an e2e run boots, takes its own entry
  * without waiting: waiting there would deadlock with the holder that waits
- * for it.
+ * for it. For the same reason a waiter that a holder grants memory to
+ * (`grantMemory`) starts at once. `EGGFLAME_MEMORY_LIMIT=off` takes the entry
+ * without waiting, for a machine whose memory the limit misjudges.
  */
 export const acquireMemory = async (
   estimate: number,
@@ -320,10 +388,12 @@ export const acquireMemory = async (
   }: LimitOptions = {},
 ): Promise<Claim> => {
   if (inCI(env)) return PASS_THROUGH;
-  const nested = heldBy(env, dir, startTime);
+  const nestedNow = () =>
+    Number(env[HELD_ENV]) !== pid && heldBy(env, dir, startTime);
+  const nested = nestedNow();
   if (nested && !outlivesHolder) return PASS_THROUGH;
   mkdirSync(dir, { recursive: true });
-  const entry: Entry = {
+  let entry: Entry = {
     pid,
     estimate,
     since: now(),
@@ -331,34 +401,40 @@ export const acquireMemory = async (
   };
   const mark = (settled: boolean) => {
     if (existsSync(runFile(dir, pid))) {
-      writeFileSync(runFile(dir, pid), JSON.stringify({ ...entry, settled }));
+      writeAtomic(runFile(dir, pid), { ...entry, settled });
     }
   };
-  const claim: Claim = {
-    release: () => {
-      rmSync(runFile(dir, pid), { force: true });
-      if (env[HELD_ENV] === String(pid)) delete env[HELD_ENV];
-    },
-    settle: () => mark(true),
-    unsettle: () => mark(false),
-  };
-  if (nested) {
-    writeFileSync(runFile(dir, pid), JSON.stringify(entry));
-    return claim;
-  }
-  writeFileSync(waitFile(dir, pid), JSON.stringify(entry));
   const needOf = (bytes: number) =>
     Math.min(bytes, totalMemory() - 2 * reserve);
 
+  const granted = () => {
+    try {
+      const sponsor = Number(readFileSync(grantFile(dir, pid), "utf8"));
+      return holds(sponsor, dir, startTime) ? sponsor : undefined;
+    } catch {
+      return undefined;
+    }
+  };
+
   const admit = () => {
+    const sponsor = granted();
+    if (sponsor !== undefined) {
+      writeAtomic(runFile(dir, pid), entry);
+      rmSync(waitFile(dir, pid), { force: true });
+      rmSync(grantFile(dir, pid), { force: true });
+      return {
+        started: `run ${sponsor} holds memory and waits for this one`,
+      };
+    }
     const others = readEntries(dir, ".run", startTime).filter(
       (run) => run.pid !== pid,
     );
+    const holders = new Set([pid, ...others.map((run) => run.pid)]);
     const level = pressure();
     const unsettled = others.filter((run) => !run.settled);
     const settledCount = others.length - unsettled.length;
     const unsettledRss = new Map(
-      unsettled.map((run) => [run.pid, rssOf(run.pid)]),
+      unsettled.map((run) => [run.pid, rssOf(run.pid, holders)]),
     );
     const pending = unsettled.reduce(
       (sum, run) =>
@@ -414,8 +490,9 @@ export const acquireMemory = async (
             : `${reason}${because}`,
       };
     }
-    writeFileSync(runFile(dir, pid), JSON.stringify(entry));
+    writeAtomic(runFile(dir, pid), entry);
     rmSync(waitFile(dir, pid), { force: true });
+    rmSync(grantFile(dir, pid), { force: true });
     return {
       started:
         (others.length === 0 && level === "normal"
@@ -425,28 +502,57 @@ export const acquireMemory = async (
     };
   };
 
-  let reported: number | undefined;
-  let lastReason: string | undefined;
-  for (;;) {
-    const result = withLock(dir, admit);
-    if (result && "started" in result) {
-      onStart?.(`starting: ${result.started}`);
-      break;
+  const waitForTurn = async () => {
+    if (env[OFF_ENV] === "off") {
+      writeAtomic(runFile(dir, pid), entry);
+      onStart?.(`starting: ${OFF_ENV}=off`);
+      return;
     }
-    const reason = result?.wait;
-    const kind = reason?.replace(/\d+(\.\d+)? GB/g, "");
-    if (reason && kind !== lastReason) {
-      onWait?.(`waiting for memory: ${reason}`);
-      lastReason = kind;
-      reported = now();
-    } else if (reported !== undefined && now() - reported >= reportMs) {
-      onWait?.(
-        `still waiting for memory after ${Math.round((now() - entry.since) / 1000)} s`,
-      );
-      reported = now();
+    writeAtomic(waitFile(dir, pid), entry);
+    let reported: number | undefined;
+    let lastReason: string | undefined;
+    for (;;) {
+      const result = withLock(dir, admit);
+      if (result && "started" in result) {
+        onStart?.(`starting: ${result.started}`);
+        return;
+      }
+      const reason = result?.wait;
+      const kind = reason?.replace(/\d+(\.\d+)? GB/g, "");
+      if (reason && kind !== lastReason) {
+        onWait?.(`waiting for memory: ${reason}`);
+        lastReason = kind;
+        reported = now();
+      } else if (reported !== undefined && now() - reported >= reportMs) {
+        onWait?.(
+          `still waiting for memory after ${Math.round((now() - entry.since) / 1000)} s; ${OFF_ENV}=off skips the limit`,
+        );
+        reported = now();
+      }
+      await delay(pollMs);
     }
-    await delay(pollMs);
+  };
+
+  const claim: Claim = {
+    release: () => {
+      rmSync(runFile(dir, pid), { force: true });
+      rmSync(waitFile(dir, pid), { force: true });
+      rmSync(grantFile(dir, pid), { force: true });
+      if (env[HELD_ENV] === String(pid)) delete env[HELD_ENV];
+    },
+    settle: () => mark(true),
+    unsettle: () => mark(false),
+    requeue: async () => {
+      entry = { ...entry, since: now() };
+      if (nestedNow()) return mark(false);
+      await waitForTurn();
+    },
+  };
+  if (nested) {
+    writeAtomic(runFile(dir, pid), entry);
+    return claim;
   }
+  await waitForTurn();
   env[HELD_ENV] = String(pid);
   return claim;
 };

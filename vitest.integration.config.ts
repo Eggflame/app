@@ -1,5 +1,6 @@
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitest/config";
+import { inCI } from "./tests/setup/ci";
 
 export default defineConfig({
   resolve: {
@@ -16,7 +17,7 @@ export default defineConfig({
     include: ["tests/integration/**/*.integration.test.ts"],
     globalSetup: ["tests/integration/global-setup.ts"],
     setupFiles: ["tests/integration/setup.ts"],
-    maxWorkers: process.env.CI ? undefined : 2,
+    maxWorkers: inCI() ? undefined : 2,
     testTimeout: 30_000,
     hookTimeout: 60_000,
   },

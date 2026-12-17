@@ -195,11 +195,11 @@ const rebuild = async () => {
     generation,
     ready: false,
   });
-  claim?.unsettle();
   try {
     restartingApp = true;
     await stopApp();
     restartingApp = false;
+    await claim?.requeue();
     await startApp();
   } finally {
     claim?.settle();

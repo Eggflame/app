@@ -4,7 +4,11 @@ import { readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { z } from "zod";
-import { lowPriority, waitsForMemory } from "../setup/memory-limit";
+import {
+  grantMemory,
+  lowPriority,
+  waitsForMemory,
+} from "../setup/memory-limit";
 import { touchActivity } from "./activity";
 import { lockHolder } from "./e2e-lock";
 import { sourceFingerprint } from "./fingerprint";
@@ -150,11 +154,17 @@ const waitUntilReady = async (pid: number, afterGeneration: number) => {
     if (!isAlive(pid)) {
       throw new Error(`the sandbox daemon exited, see ${LOG_FILE}`);
     }
-    if (waitsForMemory(pid)) {
-      if (!waiting) console.error("[sandbox] waiting for free memory");
+    if (!waitsForMemory(pid)) {
+      waiting = false;
+    } else if (!waiting) {
       waiting = true;
-      deadline = Date.now() + START_TIMEOUT_MS;
+      console.error(
+        grantMemory(pid)
+          ? "[sandbox] this run holds memory and waits for the sandbox, so the sandbox starts now"
+          : "[sandbox] waiting for free memory",
+      );
     }
+    if (waiting) deadline = Date.now() + START_TIMEOUT_MS;
     const state = await readState();
     if (state?.ready && state.generation > afterGeneration) {
       const demo = await runningDemo();

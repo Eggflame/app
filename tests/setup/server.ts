@@ -41,6 +41,7 @@ import {
   startRedirect,
 } from "../sandbox/stack";
 import { ensureBuild } from "./build-cache";
+import { inCI } from "./ci";
 import { prepareWorkerDatabase } from "./database";
 import { acquireMemory, ESTIMATES } from "./memory-limit";
 import { startProxy } from "./proxy";
@@ -57,7 +58,7 @@ import {
 } from "./sandbox";
 
 const APP_IMAGE = process.env.E2E_APP_IMAGE;
-const STANDALONE = Boolean(process.env.CI || APP_IMAGE);
+const STANDALONE = inCI() || Boolean(APP_IMAGE);
 
 const env = { ...process.env, ...sandboxEnv };
 const stacks = Array.from({ length: WORKERS }, (_, index) => stackFor(index));

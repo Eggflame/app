@@ -5,6 +5,7 @@ import {
   readFileSync,
   rmSync,
   statSync,
+  utimesSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -15,6 +16,7 @@ import {
   acquireMemory,
   clearStaleLock,
   freeMemory,
+  grantMemory,
   HELD_ENV,
   LIMIT_DIR,
   type LimitOptions,
@@ -318,8 +320,8 @@ describe("acquireMemory", () => {
     clock += 30_000;
     await delay(30);
     expect(messages.slice(1)).toEqual([
-      "still waiting for memory after 30 s",
-      "still waiting for memory after 60 s",
+      "still waiting for memory after 30 s; EGGFLAME_MEMORY_LIMIT=off skips the limit",
+      "still waiting for memory after 60 s; EGGFLAME_MEMORY_LIMIT=off skips the limit",
     ]);
   });
 
@@ -434,6 +436,174 @@ describe("acquireMemory", () => {
   });
 });
 
+describe("acquireMemory with sandboxes and e2e runs", () => {
+  it("counts a holder's descendant that holds its own entry only once", async () => {
+    const options = machine(10 * GB);
+    const daemon = spawn("sleep", ["30"]);
+    const [e2e, sandbox] = [process.ppid, daemon.pid as number];
+    try {
+      writeEntry(options.dir, ".run", { pid: e2e, estimate: 4.5 * GB });
+      writeEntry(options.dir, ".run", { pid: sandbox, estimate: 3.7 * GB });
+      const ps = [
+        `${e2e} 1 ${1024 ** 2}`,
+        `${sandbox} ${e2e} ${3 * 1024 ** 2}`,
+      ].join("\n");
+
+      expect(
+        await settled(
+          acquire(3 * GB, {
+            ...options,
+            treeRss: (pid, stopAt) => sumTreeRss(ps, pid, stopAt),
+          }),
+        ),
+      ).toBe(false);
+    } finally {
+      daemon.kill();
+    }
+  });
+
+  it("starts a queued sandbox at once when the run that holds memory and waits for it grants it", async () => {
+    const options = machine(0);
+    await acquire(4.5 * GB, {
+      ...options,
+      pid: process.ppid,
+      freeMemory: plenty,
+    });
+    const messages: string[] = [];
+    const sandbox = acquire(3.7 * GB, {
+      ...options,
+      onStart: (message) => messages.push(message),
+    });
+    expect(await settled(sandbox)).toBe(false);
+
+    expect(
+      grantMemory(process.pid, {
+        ...options,
+        env: { [HELD_ENV]: String(process.ppid) },
+      }),
+    ).toBe(true);
+
+    const started = await Promise.race([
+      sandbox.then(() => true),
+      delay(1_000).then(() => false),
+    ]);
+    expect(started).toBe(true);
+    expect(messages).toEqual([
+      `starting: run ${process.ppid} holds memory and waits for this one`,
+    ]);
+    const entry = JSON.parse(
+      readFileSync(path.join(options.dir, `${process.pid}.run`), "utf8"),
+    );
+    expect(entry.settled).toBeUndefined();
+    expect(existsSync(path.join(options.dir, `${process.pid}.wait`))).toBe(
+      false,
+    );
+  });
+
+  it("grants nothing from a process that holds no memory, or to a run that does not wait", async () => {
+    const options = machine(0);
+    void acquire(3.7 * GB, options);
+    await delay(20);
+
+    expect(grantMemory(process.pid, { ...options, env: {} })).toBe(false);
+    expect(
+      grantMemory(process.pid, { ...options, env: { [HELD_ENV]: "1" } }),
+    ).toBe(false);
+    writeEntry(options.dir, ".run", { pid: process.ppid, estimate: 1 * GB });
+    expect(
+      grantMemory(deadPid(), {
+        ...options,
+        env: { [HELD_ENV]: String(process.ppid) },
+      }),
+    ).toBe(false);
+  });
+
+  it("makes a sandbox rebuild wait for memory, then counts its claim again", async () => {
+    let free = 64 * GB;
+    const options = { ...machine(0), freeMemory: () => free };
+    const sandbox = await acquire(0.5 * GB, options);
+    sandbox.settle();
+    writeEntry(options.dir, ".run", { pid: process.ppid, estimate: 2 * GB });
+    free = 5 * GB;
+
+    const rebuild = sandbox.requeue();
+    expect(await settled(rebuild)).toBe(false);
+    expect(waitsForMemory(process.pid, options)).toBe(true);
+
+    rmSync(path.join(options.dir, `${process.ppid}.run`));
+    expect(await settled(rebuild)).toBe(true);
+    const entry = JSON.parse(
+      readFileSync(path.join(options.dir, `${process.pid}.run`), "utf8"),
+    );
+    expect(entry.settled).toBeUndefined();
+  });
+
+  it("lets a sandbox that an e2e run booted rebuild at once while that run lives", async () => {
+    const options = machine(0);
+    await acquire(4.5 * GB, {
+      ...options,
+      pid: process.ppid,
+      freeMemory: plenty,
+    });
+    const sandbox = await acquireMemory(3.7 * GB, {
+      ...options,
+      env: { [HELD_ENV]: String(process.ppid) },
+      outlivesHolder: true,
+    });
+    sandbox.settle();
+
+    expect(await settled(sandbox.requeue())).toBe(true);
+  });
+});
+
+describe("acquireMemory's entry files", () => {
+  it("replaces an entry file whole when it settles, so a reader never sees half of it", async () => {
+    const options = machine(10 * GB);
+    const claim = await acquire(1 * GB, options);
+    const file = path.join(options.dir, `${process.pid}.run`);
+    const before = statSync(file).ino;
+
+    claim.settle();
+
+    expect(statSync(file).ino).not.toBe(before);
+    expect(JSON.parse(readFileSync(file, "utf8")).settled).toBe(true);
+  });
+
+  it("keeps an unreadable entry file that is new, and removes one that is old", async () => {
+    const options = machine(10 * GB);
+    const fresh = path.join(options.dir, `${process.ppid}.wait`);
+    const old = path.join(options.dir, "1.run");
+    writeFileSync(fresh, "{");
+    writeFileSync(old, "{");
+    const past = new Date(Date.now() - 60_000);
+    utimesSync(old, past, past);
+
+    await acquire(1 * GB, options);
+
+    expect(existsSync(fresh)).toBe(true);
+    expect(existsSync(old)).toBe(false);
+  });
+});
+
+describe("the override", () => {
+  it("starts a run at once with EGGFLAME_MEMORY_LIMIT=off and keeps its entry visible", async () => {
+    const options = machine(0);
+    const messages: string[] = [];
+
+    expect(
+      await settled(
+        acquireMemory(2 * GB, {
+          ...options,
+          env: { EGGFLAME_MEMORY_LIMIT: "off" },
+          onStart: (message) => messages.push(message),
+        }),
+      ),
+    ).toBe(true);
+    expect(messages).toEqual(["starting: EGGFLAME_MEMORY_LIMIT=off"]);
+    expect(existsSync(path.join(options.dir, `${process.pid}.run`))).toBe(true);
+  });
+});
+
 describe("settleWhenReady", () => {
   it("settles the claim once the server answers", async () => {
     let ready = false;
@@ -441,6 +611,7 @@ describe("settleWhenReady", () => {
     const claim = {
       release: () => {},
       unsettle: () => {},
+      requeue: async () => {},
       settle: () => {
         settledClaim = true;
       },
@@ -527,7 +698,9 @@ describe("memoryPressure", () => {
     );
 
     expect(levels).toEqual(["normal", "warn", "critical", undefined]);
-    expect(memoryPressure({ os: "linux", read: () => "1" })).toBeUndefined();
+    expect(
+      memoryPressure({ os: "freebsd", read: () => "1", psi: () => "" }),
+    ).toBeUndefined();
     expect(
       memoryPressure({
         os: "darwin",
@@ -536,6 +709,28 @@ describe("memoryPressure", () => {
         },
       }),
     ).toBeUndefined();
+  });
+});
+
+describe("memoryPressure on Linux", () => {
+  const psi = (some: string) => () =>
+    `some avg10=${some} avg60=0.00 avg300=0.00 total=0\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=0\n`;
+
+  it("reads the stall share of /proc/pressure/memory: normal below 5 %, warn above", () => {
+    expect(memoryPressure({ os: "linux", psi: psi("0.42") })).toBe("normal");
+    expect(memoryPressure({ os: "linux", psi: psi("12.50") })).toBe("warn");
+  });
+
+  it("reads nothing when the kernel has no pressure file", () => {
+    expect(
+      memoryPressure({
+        os: "linux",
+        psi: () => {
+          throw new Error("ENOENT");
+        },
+      }),
+    ).toBeUndefined();
+    expect(memoryPressure({ os: "linux", psi: () => "" })).toBeUndefined();
   });
 });
 
@@ -576,5 +771,17 @@ describe("sumTreeRss", () => {
     ].join("\n");
 
     expect(sumTreeRss(ps, 10)).toBe((100 + 200 + 50) * 1024);
+  });
+
+  it("stops at a descendant that holds its own entry, such as a sandbox daemon an e2e run boots", () => {
+    const ps = [
+      " 10     1  100",
+      " 11    10  200",
+      " 13    11   50",
+      " 14    10   25",
+    ].join("\n");
+
+    expect(sumTreeRss(ps, 10, new Set([10, 11]))).toBe((100 + 25) * 1024);
+    expect(sumTreeRss(ps, 11, new Set([10, 11]))).toBe((200 + 50) * 1024);
   });
 });
