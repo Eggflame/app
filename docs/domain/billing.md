@@ -201,7 +201,7 @@ Every Stripe write carries an idempotency key built with `stripeIdempotencyKey`,
 - `taxIds.create`: a save first lists the customer's tax ids and creates only a missing one, and the catch treats Stripe's duplicate refusal as done.
 - `v2.core.accountLinks.create`: see [`./stripe-connect.md`](./stripe-connect.md#creator-onboarding-flow).
 
-`finalizeAndSendStripeInvoice` and `voidStripeInvoice` require a key. A brand's Stripe customer is created before its organization, so it is keyed on the resolved slug: `brand-<slug>-customer`. A retry after a later step failed (an owner email that already has an account) replays the same customer. A retry within 24 hours that changes a billing field sent to Stripe (name, billing email, address, currency, tax id) gets `idempotency_error`, creates nothing and shows "Stripe customer creation failed. Contact support with reference …".
+`finalizeAndSendStripeInvoice` and `voidStripeInvoice` require a key. A brand's Stripe customer is created before its organization, so it is keyed on the resolved slug and a short hash of the details sent to Stripe: `brand-<slug>-customer-<12 hex of the SHA-256 of the create parameters>` (`#1065`, decided 2026-12-17). A retry with the same details (an owner email that already had an account, fixed on the next try) replays the same customer. A retry, or a brand deleted and created again, with changed details within 24 hours gets a new key and a new customer, so Stripe never refuses it; the first customer stays unused in Stripe.
 
 ## Policy decisions
 

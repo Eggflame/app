@@ -15,7 +15,6 @@ import { auth } from "@/lib/auth";
 import { logger } from "@/lib/logger";
 import { ActionError, adminActionClient } from "@/lib/safe-action";
 import { resolveUniqueSlug } from "@/lib/slug";
-import { stripeIdempotencyKey } from "@/lib/stripe-idempotency";
 
 export const adminCreateBrandAction = adminActionClient
   .inputSchema(createBrandSchema)
@@ -42,9 +41,7 @@ export const adminCreateBrandAction = adminActionClient
       let customer: Awaited<ReturnType<typeof createStripeCustomer>>;
       try {
         customer = await createStripeCustomer({
-          idempotencyKey: stripeIdempotencyKey("brand", slug, {
-            step: "customer",
-          }),
+          slug,
           email: billingEmail,
           name,
           billingAddress,

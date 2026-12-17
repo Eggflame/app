@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import Stripe from "stripe";
 import type { z } from "zod";
 import { resolveTaxIdType } from "@/config/tax-id-types";
@@ -5,6 +6,7 @@ import type { addressSchema } from "@/features/brands/schema";
 import { deriveBrandVatTreatment } from "@/features/brands/vat-treatment";
 import { logger } from "@/lib/logger";
 import { stripe } from "@/lib/stripe";
+import { stripeIdempotencyKey } from "@/lib/stripe-idempotency";
 
 type BillingAddress = z.infer<typeof addressSchema>;
 
@@ -35,7 +37,7 @@ export async function updateStripeBillingDetails(
 }
 
 export async function createStripeCustomer(params: {
-  idempotencyKey: string;
+  slug: string;
   email: string;
   name: string;
   billingAddress: BillingAddress;
@@ -44,34 +46,33 @@ export async function createStripeCustomer(params: {
   taxId?: string | null;
   taxIdType?: string | null;
 }): Promise<Stripe.Customer> {
-  const {
-    idempotencyKey,
+  const { slug, email, name, billingAddress, currency, taxId, taxIdType } =
+    params;
+  const type = resolveTaxIdType(billingAddress.country, taxIdType);
+  const customer: Stripe.CustomerCreateParams = {
     email,
     name,
-    billingAddress,
-    currency,
-    taxId,
-    taxIdType,
-  } = params;
-  const type = resolveTaxIdType(billingAddress.country, taxIdType);
-  return await stripe.customers.create(
-    {
-      email,
-      name,
-      address: {
-        line1: billingAddress.line1,
-        line2: billingAddress.line2?.trim() || undefined,
-        city: billingAddress.city,
-        state: billingAddress.state?.trim() || undefined,
-        postal_code: billingAddress.postalCode,
-        country: billingAddress.country,
-      },
-      tax_exempt: taxExemptFor(billingAddress),
-      metadata: { currency },
-      ...(taxId && type ? { tax_id_data: [{ type, value: taxId }] } : {}),
+    address: {
+      line1: billingAddress.line1,
+      line2: billingAddress.line2?.trim() || undefined,
+      city: billingAddress.city,
+      state: billingAddress.state?.trim() || undefined,
+      postal_code: billingAddress.postalCode,
+      country: billingAddress.country,
     },
-    { idempotencyKey },
-  );
+    tax_exempt: taxExemptFor(billingAddress),
+    metadata: { currency },
+    ...(taxId && type ? { tax_id_data: [{ type, value: taxId }] } : {}),
+  };
+  const details = createHash("sha256")
+    .update(JSON.stringify(customer))
+    .digest("hex")
+    .slice(0, 12);
+  return await stripe.customers.create(customer, {
+    idempotencyKey: stripeIdempotencyKey("brand", slug, {
+      step: `customer-${details}`,
+    }),
+  });
 }
 
 /** First tax id on a customer, or null. `customer.updated`/`tax_id.*` payloads don't carry tax ids, so we re-fetch. */

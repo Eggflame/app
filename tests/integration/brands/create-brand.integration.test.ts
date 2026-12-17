@@ -255,29 +255,44 @@ describe("adminCreateBrandAction", () => {
     expect(
       fake.services.requests(CREATE_CUSTOMER).map((r) => r.idempotencyKey),
     ).toEqual([
-      "brand-acme-studios-customer",
-      "brand-other-brand-customer",
-      "brand-other-brand-customer",
+      "brand-acme-studios-customer-708326ab8a42",
+      "brand-other-brand-customer-210c7f0505c3",
+      "brand-other-brand-customer-210c7f0505c3",
     ]);
   });
 
-  it("refuses a retry with other billing details within Stripe's key window, and creates nothing", async () => {
+  it("a brand re-created with changed billing details within 24 hours gets a new Stripe customer and is not refused", async () => {
     await createBrand();
     const other = { ...BRAND_INPUT, name: "Other Brand" };
     await createBrand(other);
-    const organizations = await prisma.organization.count();
 
-    const { result } = await createBrand({
+    const { organizationId, result } = await createBrand({
       ...other,
       ownerEmail: "second-owner@acme.test",
       billingEmail: "changed@acme.test",
     });
 
-    expect(result?.serverError).toMatch(
-      /^Stripe customer creation failed\. Contact support with reference \S+\.$/,
+    expect(result?.serverError).toBeUndefined();
+    expect(organizationId).not.toBeNull();
+    const customer = await stripe.customers.retrieve(
+      (await brandOf(organizationId ?? "")).stripeCustomerId ?? "",
     );
-    expect(await prisma.organization.count()).toBe(organizations);
-    expect(await prisma.brand.count()).toBe(1);
+    expect(customer).toMatchObject({
+      name: "Other Brand",
+      email: "changed@acme.test",
+    });
+    expect(
+      [...fake.services.stripe.store.customers.values()].filter(
+        (c) => c.name === "Other Brand",
+      ),
+    ).toHaveLength(2);
+    expect(
+      fake.services.requests(CREATE_CUSTOMER).map((r) => r.idempotencyKey),
+    ).toEqual([
+      "brand-acme-studios-customer-708326ab8a42",
+      "brand-other-brand-customer-210c7f0505c3",
+      "brand-other-brand-customer-4d36d9a49064",
+    ]);
   });
 
   it("creates nothing and shows Stripe's message when Stripe rejects the customer", async () => {

@@ -135,7 +135,7 @@ describe("createStripeCustomer", () => {
     });
 
     const result = await createStripeCustomer({
-      idempotencyKey: "brand-acme-customer",
+      slug: "acme",
       email: "billing@acme.com",
       name: "Acme",
       billingAddress: address({ line2: "Unit 4", state: "NH" }),
@@ -157,7 +157,7 @@ describe("createStripeCustomer", () => {
         tax_exempt: "none",
         metadata: { currency: "USD" },
       },
-      { idempotencyKey: "brand-acme-customer" },
+      { idempotencyKey: "brand-acme-customer-ad50403a8060" },
     );
     expect(result).toEqual({ id: "cus_new" });
   });
@@ -166,7 +166,7 @@ describe("createStripeCustomer", () => {
     resolve(stripe.customers.create, {});
 
     await createStripeCustomer({
-      idempotencyKey: "brand-acme-customer",
+      slug: "acme",
       email: "billing@acme.de",
       name: "Acme GmbH",
       billingAddress: address({ country: "DE" }),
@@ -175,7 +175,11 @@ describe("createStripeCustomer", () => {
 
     expect(stripe.customers.create).toHaveBeenCalledWith(
       expect.objectContaining({ tax_exempt: "reverse" }),
-      { idempotencyKey: "brand-acme-customer" },
+      {
+        idempotencyKey: expect.stringMatching(
+          /^brand-acme-customer-[0-9a-f]{12}$/,
+        ),
+      },
     );
   });
 
@@ -183,7 +187,7 @@ describe("createStripeCustomer", () => {
     resolve(stripe.customers.create, {});
 
     await createStripeCustomer({
-      idempotencyKey: "brand-acme-customer",
+      slug: "acme",
       email: "billing@acme.com",
       name: "Acme",
       billingAddress: address({ line2: "", state: "   " }),
@@ -197,8 +201,34 @@ describe("createStripeCustomer", () => {
           state: undefined,
         }),
       }),
-      { idempotencyKey: "brand-acme-customer" },
+      {
+        idempotencyKey: expect.stringMatching(
+          /^brand-acme-customer-[0-9a-f]{12}$/,
+        ),
+      },
     );
+  });
+});
+
+describe("the brand customer key", () => {
+  it("is the same for the same details and differs when a detail changes", async () => {
+    const input = {
+      slug: "acme",
+      email: "billing@acme.com",
+      name: "Acme",
+      billingAddress: address(),
+      currency: "EUR",
+    };
+
+    await createStripeCustomer(input);
+    await createStripeCustomer(input);
+    await createStripeCustomer({ ...input, email: "changed@acme.com" });
+
+    const keys = vi
+      .mocked(stripe.customers.create)
+      .mock.calls.map((call) => call[1]?.idempotencyKey);
+    expect(keys[0]).toBe(keys[1]);
+    expect(keys[2]).not.toBe(keys[0]);
   });
 });
 
