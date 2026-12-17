@@ -201,7 +201,7 @@ describe("admin home over its data states", () => {
   });
   afterAll(async () => {
     vi.useRealTimers();
-    await shootStates("admin-home", states);
+    shootStates("admin-home", states);
   });
 
   it("says when the Stripe balance is unavailable", () => {

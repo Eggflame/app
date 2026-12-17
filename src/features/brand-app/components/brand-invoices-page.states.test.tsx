@@ -128,7 +128,7 @@ describe("brand invoices page over every visible invoice state", () => {
   });
   afterAll(async () => {
     vi.useRealTimers();
-    await shootStates("brand-invoices", states, { width: 1100 });
+    shootStates("brand-invoices", states, { width: 1100 });
   });
 
   it("shows brands no Stripe status word, and Pay invoice on each payable invoice", () => {

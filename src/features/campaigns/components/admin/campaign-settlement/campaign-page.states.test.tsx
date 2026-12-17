@@ -525,7 +525,7 @@ describe("admin campaign page over every reachable state", () => {
       if (s.facts.status !== "draft")
         withPayouts.push(await render(s.facts, "payouts"));
     }
-    await shootStates("admin-campaign", withPayouts, {
+    shootStates("admin-campaign", withPayouts, {
       width: 1440,
       key: (s) => s.name,
     });

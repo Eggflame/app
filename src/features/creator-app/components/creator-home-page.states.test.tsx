@@ -226,9 +226,9 @@ describe("creator portal pages over every reachable state", () => {
   });
   afterAll(async () => {
     vi.useRealTimers();
-    await shootStates("creator-home", home, { width: 1100 });
-    await shootStates("creator-campaigns", campaigns, { width: 1100 });
-    await shootStates("creator-payouts", payouts, { width: 1100 });
+    shootStates("creator-home", home, { width: 1100 });
+    shootStates("creator-campaigns", campaigns, { width: 1100 });
+    shootStates("creator-payouts", payouts, { width: 1100 });
   });
 
   it("shows creators no Stripe status word", () => {
