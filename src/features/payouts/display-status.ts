@@ -8,13 +8,16 @@ export type PayoutDisplayStatus =
   | "awaiting_payment"
   | "awaiting_sign_off"
   | "blocked"
+  | "cancelled"
+  | "archived"
   | "pending";
 
 /**
  * "pending" keeps its stored meaning for filters and links: invoice paid, no
  * transfer yet. The display splits it by who has to act next, in the order
  * of the facts an admin can change. A transfer that Stripe reversed shows as
- * reversed, whatever the invoice says.
+ * reversed, whatever the invoice says. An unreleased payout of a locked
+ * campaign reads as the lock, because the admin cannot act on it.
  */
 export function payoutDisplayStatus(facts: {
   stripeTransferId: string | null;
@@ -23,6 +26,7 @@ export function payoutDisplayStatus(facts: {
   invoiceAdjusted: boolean;
   transferAmount: Cents | null;
   transferAmountReversed: Cents | null;
+  campaign: { status: string; archivedAt?: Date | null };
 }): PayoutDisplayStatus {
   if (facts.stripeTransferId) {
     if (
@@ -36,6 +40,8 @@ export function payoutDisplayStatus(facts: {
     if ((facts.transferAmountReversed ?? 0) > 0) return "partly_reversed";
     return "released";
   }
+  if (facts.campaign.status === "cancelled") return "cancelled";
+  if (facts.campaign.archivedAt != null) return "archived";
   if (facts.invoiceStatus !== "paid") return "awaiting_payment";
   if (facts.deliverableStatus !== "approved") return "awaiting_sign_off";
   if (facts.invoiceAdjusted) return "blocked";

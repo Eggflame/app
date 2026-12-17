@@ -135,6 +135,17 @@ export const STATUS_REGISTRY = {
       tone: "failed",
       meaning: "The brand invoice was refunded or credited.",
     },
+    cancelled: {
+      label: "Cancelled",
+      tone: "stopped",
+      meaning: "The campaign is cancelled. This payout is not released.",
+    },
+    archived: {
+      label: "Archived",
+      tone: "stopped",
+      meaning: "The campaign is archived. Unarchive it to release this payout.",
+      icon: "archive",
+    },
     released: {
       label: "Released",
       tone: "done",
