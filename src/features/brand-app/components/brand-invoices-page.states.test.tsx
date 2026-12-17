@@ -153,7 +153,7 @@ describe("brand invoices page over every visible invoice state", () => {
     ).toEqual([]);
   });
 
-  it.fails("#1115: does not say one invoice per campaign when a replacement invoice exists (billing.md, Replacement invoice)", async () => {
+  it("#1115: does not say one invoice per campaign when a replacement invoice exists (billing.md, Replacement invoice)", async () => {
     const closed = invoice("uncollectible", 30, "eur");
     const replacement = {
       ...invoice("open-due-later", 31, "eur"),
