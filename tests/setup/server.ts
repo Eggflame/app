@@ -6,18 +6,21 @@
  * and rebuilds when the code changed. In CI, or with `E2E_APP_IMAGE`, it starts
  * the MongoDB, the build and the proxy itself, as nothing else runs there.
  *
- * Then, on every run: a fresh template database with the schema and the
- * admin, cloned into one database per worker, and per worker a fake Stripe,
+ * Then, on every run: a template database with the schema and the admin,
+ * cloned into a fresh database per worker, and per worker a fake Stripe,
  * a redirect service and an app server, `next start` on the sandbox build or a
  * container of `E2E_APP_IMAGE`. Everything it starts, it stops at exit.
  */
 
 import type { ChildProcess } from "node:child_process";
 import { spawnSync } from "node:child_process";
-import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import type { Server } from "node:http";
+import path from "node:path";
 import { MongoClient } from "mongodb";
 import { type FakeServices, startFakeServices } from "../fakes";
+import { sourceFingerprint } from "../sandbox/fingerprint";
 import { e2eRunPid, start } from "../sandbox/lifecycle";
 import {
   BUILD_DIST_DIR,
@@ -35,7 +38,7 @@ import {
   startRedirect,
 } from "../sandbox/stack";
 import { ensureBuild } from "./build-cache";
-import { cloneDatabase } from "./database";
+import { cloneDatabase, refillDatabase } from "./database";
 import { startProxy } from "./proxy";
 import {
   APP_PORT,
@@ -54,7 +57,7 @@ const STANDALONE = Boolean(process.env.CI || APP_IMAGE);
 
 const env = { ...process.env, ...sandboxEnv };
 const stacks = Array.from({ length: WORKERS }, (_, index) => stackFor(index));
-const TEMPLATE_URL = databaseUrlFor(TEMPLATE_DB_NAME);
+const TEMPLATE_INPUTS = ["tests/helpers/admin.ts", "tests/setup/seed-admin.ts"];
 
 const children: ChildProcess[] = [];
 const fakes: FakeServices[] = [];
@@ -63,22 +66,6 @@ let releaseLease: (() => void) | undefined;
 let shuttingDown = false;
 
 const log = (message: string) => console.log(`[e2e] ${message}`);
-
-const dropDatabases = async () => {
-  const client = new MongoClient(TEMPLATE_URL, {
-    serverSelectionTimeoutMS: 2_000,
-  });
-  try {
-    await Promise.all(
-      [TEMPLATE_DB_NAME, ...stacks.map((stack) => stack.dbName)].map((name) =>
-        client.db(name).dropDatabase(),
-      ),
-    );
-  } catch {
-  } finally {
-    await client.close();
-  }
-};
 
 const shutdown = async (code: number) => {
   if (shuttingDown) return;
@@ -93,7 +80,6 @@ const shutdown = async (code: number) => {
   }
   proxy?.close();
   await Promise.all(fakes.map((fake) => fake.stop()));
-  await dropDatabases();
   releaseLease?.();
   rmSync(E2E_PID_FILE, { force: true });
   process.exit(code);
@@ -115,8 +101,6 @@ const startBase = async () => {
     await start("build", false, true);
     return;
   }
-  releaseLease = acquireLease();
-  await ensureSharedMongo(MONGO_PORT);
   proxy = await startProxy(APP_PORT, {
     workers: stacks.map((stack) => stack.appUrl),
   });
@@ -128,20 +112,74 @@ const startBase = async () => {
   });
 };
 
-const prepareDatabases = async () => {
-  const templateEnv = { ...env, DATABASE_URL: TEMPLATE_URL };
+const templateName = () => {
+  const hash = createHash("sha1").update(sourceFingerprint(ROOT_DIR));
+  for (const file of TEMPLATE_INPUTS) {
+    hash.update(readFileSync(path.join(ROOT_DIR, file)));
+  }
+  return `${TEMPLATE_DB_NAME}_${hash.digest("hex").slice(0, 12)}`;
+};
+
+/**
+ * The schema and the admin, kept on the shared MongoDB between runs until
+ * the code changes, because the schema push and the seed take most of a warm
+ * start.
+ */
+const prepareTemplate = async (client: MongoClient) => {
+  const name = templateName();
+  const ready = client
+    .db(TEMPLATE_DB_NAME)
+    .collection<{ _id: string }>("ready");
+  if (await ready.findOne({ _id: name })) return client.db(name);
+
+  log("pushing the schema and seeding the admin into a new template");
+  await Promise.all([
+    ready.deleteMany({}),
+    client.db(TEMPLATE_DB_NAME).collection("clones").deleteMany({}),
+  ]);
+  const { databases } = await client
+    .db()
+    .admin()
+    .listDatabases({ nameOnly: true });
+  await Promise.all(
+    databases
+      .filter((db) => db.name.startsWith(`${TEMPLATE_DB_NAME}_`))
+      .map((db) => client.db(db.name).dropDatabase()),
+  );
+  const templateEnv = { ...env, DATABASE_URL: databaseUrlFor(name) };
   await prepareDatabase(templateEnv);
   await runTsx("tests/setup/seed-admin.ts", [], { env: templateEnv });
-  const client = await MongoClient.connect(TEMPLATE_URL);
+  await ready.insertOne({ _id: name });
+  return client.db(name);
+};
+
+/**
+ * A worker database cloned from the current template is refilled in place,
+ * which keeps its indexes and is faster than a new clone.
+ */
+const prepareDatabases = async () => {
+  const client = await MongoClient.connect(databaseUrlFor(TEMPLATE_DB_NAME));
   try {
-    const template = client.db(TEMPLATE_DB_NAME);
+    const template = await prepareTemplate(client);
+    const clones = client
+      .db(TEMPLATE_DB_NAME)
+      .collection<{ _id: string; template: string }>("clones");
     await Promise.all(
-      stacks.map((stack) => cloneDatabase(template, client.db(stack.dbName))),
+      stacks.map(async ({ dbName }) => {
+        const clone = await clones.findOneAndDelete({ _id: dbName });
+        await (clone?.template === template.databaseName
+          ? refillDatabase(template, client.db(dbName))
+          : cloneDatabase(template, client.db(dbName)));
+        await clones.insertOne({
+          _id: dbName,
+          template: template.databaseName,
+        });
+      }),
     );
   } finally {
     await client.close();
   }
-  log(`cloned a fresh database for each of ${WORKERS} workers`);
+  log(`gave each of ${WORKERS} workers a fresh database`);
 };
 
 const startStack = async (stack: (typeof stacks)[number]) => {
@@ -167,9 +205,9 @@ const main = async () => {
   mkdirSync(SANDBOX_DIR, { recursive: true });
   writeFileSync(E2E_PID_FILE, String(process.pid));
 
-  await startBase();
-  log("preparing the databases and the redirect service");
-  await Promise.all([prepareDatabases(), installRedirect(env)]);
+  releaseLease = acquireLease();
+  await ensureSharedMongo(MONGO_PORT);
+  await Promise.all([startBase(), prepareDatabases(), installRedirect(env)]);
   await Promise.all(stacks.map(startStack));
   log(`serving ${WORKERS} workers on ${BASE_URL}`);
 };

@@ -32,3 +32,30 @@ export const cloneDatabase = async (from: Db, to: Db) => {
       }),
   );
 };
+
+const collectionNames = async (db: Db) =>
+  (
+    await db
+      .listCollections({ type: "collection" }, { nameOnly: true })
+      .toArray()
+  )
+    .map(({ name }) => name)
+    .filter((name) => !name.startsWith("system."));
+
+/**
+ * Brings a clone of `from` back to its documents. Its indexes stay, so this is
+ * only right when `to` was cloned from the same template.
+ */
+export const refillDatabase = async (from: Db, to: Db) => {
+  await Promise.all(
+    (await collectionNames(to)).map((name) =>
+      to.collection(name).deleteMany({}),
+    ),
+  );
+  await Promise.all(
+    (await collectionNames(from)).map(async (name) => {
+      const documents = await from.collection(name).find().toArray();
+      if (documents.length) await to.collection(name).insertMany(documents);
+    }),
+  );
+};
