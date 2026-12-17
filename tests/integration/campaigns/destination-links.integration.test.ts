@@ -2,7 +2,11 @@ import { describe, expect, it, vi } from "vitest";
 import { adminUpdateCampaignAction } from "@/features/campaigns/actions/admin-campaign";
 import { LOCKED_CAMPAIGN_MESSAGE } from "@/features/campaigns/lock";
 import type { UpdateCampaignInput } from "@/features/campaigns/schema";
-import { mintMissingCampaignTrackedLinks } from "@/features/deliverables/campaign-links";
+import { adminDeleteTrackedLinkAction } from "@/features/deliverables/actions/admin-tracked-link";
+import {
+  mintMissingCampaignTrackedLinks,
+  mintTrackedLinksTo,
+} from "@/features/deliverables/campaign-links";
 import { asCents, toMajor } from "@/lib/money";
 import { major } from "@/test/helpers";
 import { prisma } from "../../helpers/db";
@@ -43,7 +47,6 @@ async function linksOf(campaignId: string) {
   });
 }
 
-/** The draft form as the page submits it, with one more line item. */
 async function formWithNewLine(seeded: Seeded): Promise<UpdateCampaignInput> {
   const rows = await campaignRows(seeded.campaignId);
   return {
@@ -273,13 +276,50 @@ describe("minting is idempotent", () => {
     expect(await linksOf(seeded.campaignId)).toHaveLength(3);
   });
 
-  it("a top-up of a campaign whose deliverables are all linked mints nothing", async () => {
+  it("a mint that finds the deliverable linked since the read keeps that link and goes on", async () => {
     const seeded = await activeCampaign({ amounts: [500, 300] });
-    await save(seeded, { destinationUrl: DESTINATION });
-    const before = await linksOf(seeded.campaignId);
+    const [linkedId, unlinkedId] = await deliverableIds(seeded.campaignId);
+    const own = await prisma.trackedLink.create({
+      data: {
+        deliverableId: linkedId,
+        slug: "bcdf1234",
+        destinationUrl: "https://brand.test/own",
+      },
+    });
 
-    expect(await mintMissingCampaignTrackedLinks(seeded.campaignId)).toBe(0);
-    expect(await linksOf(seeded.campaignId)).toEqual(before);
+    const minted = await mintTrackedLinksTo(
+      [linkedId, unlinkedId],
+      DESTINATION,
+    );
+
+    expect(minted).toBe(1);
+    expect(
+      await prisma.trackedLink.findUniqueOrThrow({
+        where: { deliverableId: linkedId },
+      }),
+    ).toEqual(own);
+    expect(
+      await prisma.trackedLink.findUniqueOrThrow({
+        where: { deliverableId: unlinkedId },
+      }),
+    ).toMatchObject({ destinationUrl: DESTINATION });
+  });
+});
+
+describe("a link deleted by hand on a campaign with a destination", () => {
+  it("comes back with a new slug on the next save", async () => {
+    const seeded = await activeCampaign();
+    await save(seeded, { destinationUrl: DESTINATION });
+    const [deliverableId] = await deliverableIds(seeded.campaignId);
+    const [before] = await linksOf(seeded.campaignId);
+    await adminDeleteTrackedLinkAction({ deliverableId });
+    expect(await linksOf(seeded.campaignId)).toEqual([]);
+
+    await save(seeded, { brief: "New brief" });
+
+    const [after] = await linksOf(seeded.campaignId);
+    expect(after).toMatchObject({ deliverableId, destinationUrl: DESTINATION });
+    expect(after.slug).not.toBe(before.slug);
   });
 });
 

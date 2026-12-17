@@ -17,6 +17,8 @@ Minting from the campaign destination follows the hand-mint rules: the same rand
 
 Two saves at once can both read a deliverable as unlinked. The unique index lets one mint win; the other gets a P2002 on the deliverable index and treats it as done, so a retry or a second save never makes a second link and never fails.
 
+Activation also creates a deliverable for a legacy line item that has none (`ensureDeliverablesForCampaign`). That deliverable gets its link on the next save of the campaign, not during activation, so activation never fails on a mint after the invoice is finalized.
+
 Line item deletion on a draft takes the deliverable, and with it the link, through the cascade on `deliverableId`.
 
 ## Deleting a link removes the row

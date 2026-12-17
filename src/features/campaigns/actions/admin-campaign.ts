@@ -439,11 +439,6 @@ export const adminUpdateCampaignAction = adminActionClient
     return campaign;
   });
 
-/**
- * Every save of an unlocked campaign with a destination tops up the links, not
- * only a save that changes it, so a save after a failed mint heals and a line
- * item added to a draft gets its link in the same save.
- */
 function linksFollowSave(
   existing: DraftInvoiceCampaign,
   data: UpdateCampaignInput,

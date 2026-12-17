@@ -5,17 +5,15 @@ import {
 } from "@/features/deliverables/db";
 
 /**
- * Gives every deliverable of the campaign that has no link one to the campaign
- * destination. Safe to run again: a deliverable linked meanwhile, by a second
- * save or by hand, keeps its link. Returns the number minted.
+ * Mints a link to the destination for each deliverable. A deliverable that has
+ * a link by the time its mint runs keeps it. Returns the number minted.
  */
-export const mintMissingCampaignTrackedLinks = async (campaignId: string) => {
-  const target = await getCampaignUnlinkedDeliverables(campaignId);
-  const destinationUrl = target?.destinationUrl;
-  if (!target || !destinationUrl) return 0;
-
+export const mintTrackedLinksTo = async (
+  deliverableIds: string[],
+  destinationUrl: string,
+) => {
   let minted = 0;
-  for (const deliverableId of target.deliverableIds) {
+  for (const deliverableId of deliverableIds) {
     try {
       await mintTrackedLink(deliverableId, destinationUrl);
       minted += 1;
@@ -24,4 +22,14 @@ export const mintMissingCampaignTrackedLinks = async (campaignId: string) => {
     }
   }
   return minted;
+};
+
+/**
+ * Gives every deliverable of the campaign that has no link one to the campaign
+ * destination. Safe to run again. Returns the number minted.
+ */
+export const mintMissingCampaignTrackedLinks = async (campaignId: string) => {
+  const target = await getCampaignUnlinkedDeliverables(campaignId);
+  if (!target?.destinationUrl) return 0;
+  return await mintTrackedLinksTo(target.deliverableIds, target.destinationUrl);
 };
