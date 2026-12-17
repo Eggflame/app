@@ -241,23 +241,32 @@ describe("acquireMemory", () => {
     expect(await settled(acquire(2 * GB, options))).toBe(false);
   });
 
-  it("says why it waits once, then a short line at each report interval", async () => {
+  it("says why it waits once, then a short line every 30 s", async () => {
     const messages: string[] = [];
+    let clock = 1_000_000;
     const run = acquire(2 * GB, {
       ...machine(4.5 * GB),
-      reportMs: 20,
+      now: () => clock,
       onWait: (message) => messages.push(message),
     });
 
-    await delay(70);
     expect(await settled(run)).toBe(false);
-    expect(messages[0]).toBe(
+    expect(messages).toEqual([
       "waiting for memory: needs 2.0 GB, 0.5 GB free after a 4.0 GB reserve and 0 heavy run(s) already running, pressure warn",
-    );
-    expect(messages.length).toBeGreaterThanOrEqual(3);
-    for (const message of messages.slice(1)) {
-      expect(message).toMatch(/^still waiting for memory after \d+ s$/);
-    }
+    ]);
+
+    clock += 29_000;
+    await delay(30);
+    expect(messages).toHaveLength(1);
+
+    clock += 1_000;
+    await delay(30);
+    clock += 30_000;
+    await delay(30);
+    expect(messages.slice(1)).toEqual([
+      "still waiting for memory after 30 s",
+      "still waiting for memory after 60 s",
+    ]);
   });
 
   it("frees the memory of a holder whose process died", async () => {
