@@ -19,8 +19,9 @@ import {
   LIMIT_DIR,
   type LimitOptions,
   lowPriority,
-  parseVmStat,
+  memoryPressure,
   processStart,
+  RESERVE,
   settleWhenReady,
   sumTreeRss,
   waitsForMemory,
@@ -37,6 +38,7 @@ const machine = (free: number, rss = 0) => ({
   pollMs: 5,
   reserve: 4 * GB,
   freeMemory: () => free,
+  pressure: () => "warn" as const,
   totalMemory: () => 16 * GB,
   treeRss: () => rss,
   startTime: () => STARTED,
@@ -87,7 +89,7 @@ describe("acquireMemory", () => {
 
     expect(await settled(second)).toBe(false);
     expect(messages).toEqual([
-      "waiting for memory: needs 2.6 GB, 1.0 GB free after a 4.0 GB reserve and 1 heavy run(s) already running",
+      "waiting for memory: needs 2.6 GB, 1.0 GB free after a 4.0 GB reserve and 1 heavy run(s) already running, pressure warn",
     ]);
     expect(waitsForMemory(process.ppid, options)).toBe(true);
 
@@ -160,6 +162,102 @@ describe("acquireMemory", () => {
     expect(
       await settled(acquire(5.4 * GB, { ...options, pid: deadPid() })),
     ).toBe(false);
+  });
+
+  it("starts a run with no other holder at once while pressure is normal", async () => {
+    const messages: string[] = [];
+    const options = {
+      ...machine(1 * GB),
+      pressure: () => "normal" as const,
+      onStart: (message: string) => messages.push(message),
+    };
+
+    expect(await settled(acquire(7.8 * GB, options))).toBe(true);
+    expect(messages).toEqual(["starting: no other heavy run, pressure normal"]);
+  });
+
+  it("checks memory for a run with no other holder while pressure is critical or unknown", async () => {
+    for (const pressure of [() => "critical" as const, () => undefined]) {
+      const options = { ...machine(4.5 * GB), pressure };
+      expect(await settled(acquire(2 * GB, options))).toBe(false);
+    }
+  });
+
+  it("makes a lone run wait at normal pressure when free memory cannot be read", async () => {
+    const options = {
+      ...machine(Number.NaN),
+      pressure: () => "normal" as const,
+    };
+
+    expect(await settled(acquire(1 * GB, options))).toBe(false);
+  });
+
+  it("checks memory at normal pressure when two settled sandboxes hold it", async () => {
+    const options = {
+      ...machine(4.5 * GB, 3.6 * GB),
+      pressure: () => "normal" as const,
+    };
+    for (const pid of [process.ppid, process.pid]) {
+      const sandbox = await acquire(3.6 * GB, {
+        ...options,
+        pid,
+        freeMemory: plenty,
+      });
+      sandbox.settle();
+    }
+
+    expect(
+      await settled(acquire(5.4 * GB, { ...options, pid: deadPid() })),
+    ).toBe(false);
+  });
+
+  it("starts a later run that fits while the first in line does not", async () => {
+    const options = machine(7 * GB);
+    writeFileSync(
+      path.join(options.dir, `${process.ppid}.wait`),
+      JSON.stringify({
+        pid: process.ppid,
+        estimate: 7.8 * GB,
+        since: Date.now(),
+        started: STARTED,
+      }),
+    );
+
+    expect(await settled(acquire(2 * GB, options))).toBe(true);
+  });
+
+  it("stops starting later runs once the first in line has waited the backfill time", async () => {
+    const options = { ...machine(7 * GB), backfillMs: 60_000 };
+    writeFileSync(
+      path.join(options.dir, `${process.ppid}.wait`),
+      JSON.stringify({
+        pid: process.ppid,
+        estimate: 7.8 * GB,
+        since: Date.now() - 60_000,
+        started: STARTED,
+      }),
+    );
+
+    expect(await settled(acquire(2 * GB, options))).toBe(false);
+  });
+
+  it("says why it waits once, then a short line at each report interval", async () => {
+    const messages: string[] = [];
+    const run = acquire(2 * GB, {
+      ...machine(4.5 * GB),
+      reportMs: 20,
+      onWait: (message) => messages.push(message),
+    });
+
+    await delay(70);
+    expect(await settled(run)).toBe(false);
+    expect(messages[0]).toBe(
+      "waiting for memory: needs 2.0 GB, 0.5 GB free after a 4.0 GB reserve and 0 heavy run(s) already running, pressure warn",
+    );
+    expect(messages.length).toBeGreaterThanOrEqual(3);
+    for (const message of messages.slice(1)) {
+      expect(message).toMatch(/^still waiting for memory after \d+ s$/);
+    }
   });
 
   it("frees the memory of a holder whose process died", async () => {
@@ -297,16 +395,26 @@ describe("clearStaleLock", () => {
 });
 
 describe("freeMemory", () => {
-  it("falls back to the OS count when vm_stat gives nothing it can read", () => {
-    for (const vmStat of [
+  it("reads the kernel's available percentage of physical memory on macOS", () => {
+    const read = (name: string) =>
+      ({ "kern.memorystatus_level": "65\n", "hw.memsize": `${16 * GB}\n` })[
+        name
+      ] ?? "";
+
+    expect(freeMemory({ os: "darwin", read, fallback: () => 123 })).toBe(
+      0.65 * 16 * GB,
+    );
+  });
+
+  it("falls back to the OS count when sysctl gives nothing it can read", () => {
+    for (const read of [
       () => "garbage",
+      (name: string) => (name === "hw.memsize" ? `${16 * GB}` : "250"),
       () => {
-        throw new Error("vm_stat missing");
+        throw new Error("sysctl missing");
       },
     ]) {
-      expect(freeMemory({ os: "darwin", vmStat, fallback: () => 123 })).toBe(
-        123,
-      );
+      expect(freeMemory({ os: "darwin", read, fallback: () => 123 })).toBe(123);
     }
   });
 
@@ -318,6 +426,31 @@ describe("freeMemory", () => {
         fallback: () => 123,
       }),
     ).toBe(2048 * 1024);
+  });
+});
+
+describe("memoryPressure", () => {
+  it("reads the kernel's pressure level on macOS and nothing elsewhere", () => {
+    const levels = ["1", "2", "4", "7"].map((level) =>
+      memoryPressure({ os: "darwin", read: () => `${level}\n` }),
+    );
+
+    expect(levels).toEqual(["normal", "warn", "critical", undefined]);
+    expect(memoryPressure({ os: "linux", read: () => "1" })).toBeUndefined();
+    expect(
+      memoryPressure({
+        os: "darwin",
+        read: () => {
+          throw new Error("sysctl missing");
+        },
+      }),
+    ).toBeUndefined();
+  });
+});
+
+describe("the reserve", () => {
+  it("keeps 3 GB for macOS and the apps around it", () => {
+    expect(RESERVE).toBe(3 * GB);
   });
 });
 
@@ -338,21 +471,6 @@ describe("processStart", () => {
   it("reads a live process's start time and nothing for a dead one", () => {
     expect(processStart(process.pid)).toMatch(/\d{2}:\d{2}:\d{2} \d{4}$/);
     expect(processStart(deadPid())).toBeUndefined();
-  });
-});
-
-describe("parseVmStat", () => {
-  it("adds free, inactive and speculative pages", () => {
-    const output = [
-      "Mach Virtual Memory Statistics: (page size of 16384 bytes)",
-      "Pages free:                                   224219.",
-      "Pages active:                                 160919.",
-      "Pages inactive:                               218612.",
-      "Pages speculative:                               366.",
-      "Pages wired down:                             141391.",
-    ].join("\n");
-
-    expect(parseVmStat(output)).toBe((224219 + 218612 + 366) * 16384);
   });
 });
 

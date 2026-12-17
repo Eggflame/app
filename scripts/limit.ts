@@ -22,6 +22,7 @@ const serverAnswers = async () => (await fetch(`${BASE_URL}${READY_PATH}`)).ok;
 const main = async () => {
   const claim = await acquireMemory(ESTIMATES[run as HeavyRun], {
     onWait: (message) => console.error(`[limit] ${run}: ${message}`),
+    onStart: (message) => console.error(`[limit] ${run}: ${message}`),
   });
   process.on("exit", claim.release);
   const child = spawn(...lowPriority(command, args), { stdio: "inherit" });

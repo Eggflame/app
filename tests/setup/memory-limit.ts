@@ -29,10 +29,12 @@ export const ESTIMATES = {
 
 export type HeavyRun = keyof typeof ESTIMATES;
 
-export const RESERVE = 4 * GB;
+export const RESERVE = 3 * GB;
 export const HELD_ENV = "EGGFLAME_MEMORY_LIMIT_HELD";
 export const LIMIT_DIR = "/tmp/eggflame-memory-limit";
 const LOCK_STALE_MS = 10_000;
+const BACKFILL_MS = 60_000;
+const REPORT_MS = 30_000;
 const NICE = "/usr/bin/nice";
 
 type Entry = {
@@ -52,11 +54,18 @@ export type LimitOptions = {
   reserve?: number;
   env?: Env;
   freeMemory?: () => number;
+  pressure?: () => Pressure;
   totalMemory?: () => number;
   treeRss?: (pid: number) => number;
   startTime?: (pid: number) => string | undefined;
   onWait?: (message: string) => void;
+  onStart?: (message: string) => void;
+  now?: () => number;
+  backfillMs?: number;
+  reportMs?: number;
 };
+
+export type Pressure = "normal" | "warn" | "critical" | undefined;
 
 export type Claim = {
   release: () => void;
@@ -64,12 +73,8 @@ export type Claim = {
   unsettle: () => void;
 };
 
-export const parseVmStat = (output: string) => {
-  const pageSize = Number(/page size of (\d+) bytes/.exec(output)?.[1]);
-  const pages = (label: string) =>
-    Number(new RegExp(`Pages ${label}:\\s+(\\d+)`).exec(output)?.[1]);
-  return (pages("free") + pages("inactive") + pages("speculative")) * pageSize;
-};
+const sysctl = (name: string) =>
+  execFileSync("/usr/sbin/sysctl", ["-n", name], { encoding: "utf8" }).trim();
 
 export const parseMemAvailable = (meminfo: string) =>
   Number(/MemAvailable:\s+(\d+) kB/.exec(meminfo)?.[1]) * 1024;
@@ -83,20 +88,50 @@ const reading = (read: () => number) => {
   }
 };
 
+/**
+ * On macOS this is the kernel's own count of memory it can hand out, the
+ * "free percentage" of `memory_pressure`: it includes what compression can
+ * reclaim, which free and inactive pages miss.
+ */
 export const freeMemory = ({
   os = platform(),
-  vmStat = () => execFileSync("/usr/bin/vm_stat", { encoding: "utf8" }),
+  read = sysctl,
   meminfo = () => readFileSync("/proc/meminfo", "utf8"),
   fallback = freemem,
 }: {
   os?: NodeJS.Platform;
-  vmStat?: () => string;
+  read?: (name: string) => string;
   meminfo?: () => string;
   fallback?: () => number;
 } = {}) =>
   (os === "darwin"
-    ? reading(() => parseVmStat(vmStat()))
+    ? reading(() => {
+        const level = Number(read("kern.memorystatus_level"));
+        if (!(level >= 0 && level <= 100)) return Number.NaN;
+        return (level / 100) * Number(read("hw.memsize"));
+      })
     : reading(() => parseMemAvailable(meminfo()))) ?? fallback();
+
+const PRESSURE_LEVELS: Record<string, Pressure> = {
+  "1": "normal",
+  "2": "warn",
+  "4": "critical",
+};
+
+export const memoryPressure = ({
+  os = platform(),
+  read = sysctl,
+}: {
+  os?: NodeJS.Platform;
+  read?: (name: string) => string;
+} = {}): Pressure => {
+  if (os !== "darwin") return undefined;
+  try {
+    return PRESSURE_LEVELS[read("kern.memorystatus_vm_pressure_level").trim()];
+  } catch {
+    return undefined;
+  }
+};
 
 export const sumTreeRss = (psOutput: string, root: number) => {
   const children = new Map<number, number[]>();
@@ -216,8 +251,6 @@ const withLock = <T>(dir: string, action: () => T) => {
   }
 };
 
-const ADMITTED = Symbol("admitted");
-
 const gb = (bytes: number) => `${(bytes / GB).toFixed(1)} GB`;
 
 export const waitsForMemory = (
@@ -251,11 +284,13 @@ const PASS_THROUGH: Claim = {
 /**
  * Waits until free memory, less a reserve for macOS and the apps around it,
  * covers `estimate` and what the runs already admitted have yet to claim.
- * No run needs more than the machine can ever free: its total less twice the
- * reserve. Runs start in the order they asked. A holder settles its claim
- * once its processes use the memory: it stays visible but adds no pending
- * memory. In CI, and inside a run that holds memory already, it admits at
- * once.
+ * A run with no other holder starts at once while the kernel reports normal
+ * pressure. No run needs more than the machine can ever free: its total less
+ * twice the reserve. Runs start in the order they asked, but while the first
+ * does not fit, a later run that fits may start, until the first has waited
+ * `backfillMs`. A holder settles its claim once its processes use the memory:
+ * it stays visible but adds no pending memory. In CI, and inside a run that
+ * holds memory already, it admits at once.
  */
 export const acquireMemory = async (
   estimate: number,
@@ -266,10 +301,15 @@ export const acquireMemory = async (
     reserve = RESERVE,
     env = process.env,
     freeMemory: free = freeMemory,
+    pressure = memoryPressure,
     totalMemory = totalmem,
     treeRss: rssOf = treeRss,
     startTime = processStart,
     onWait,
+    onStart,
+    now = Date.now,
+    backfillMs = BACKFILL_MS,
+    reportMs = REPORT_MS,
   }: LimitOptions = {},
 ): Promise<Claim> => {
   if (inCI(env) || heldBy(env, dir, startTime)) return PASS_THROUGH;
@@ -277,41 +317,66 @@ export const acquireMemory = async (
   const entry: Entry = {
     pid,
     estimate,
-    since: Date.now(),
+    since: now(),
     started: startTime(pid),
   };
   writeFileSync(waitFile(dir, pid), JSON.stringify(entry));
-  const need = Math.min(estimate, totalMemory() - 2 * reserve);
+  const needOf = (bytes: number) =>
+    Math.min(bytes, totalMemory() - 2 * reserve);
 
   const admit = () => {
-    const first = readEntries(dir, ".wait", startTime).sort(
-      (a, b) => a.since - b.since || a.pid - b.pid,
-    )[0];
-    if (first && first.pid !== pid) return "an earlier run is waiting";
     const others = readEntries(dir, ".run", startTime).filter(
       (run) => run.pid !== pid,
     );
+    const level = pressure();
     const pending = others.reduce(
       (sum, run) =>
         sum + (run.settled ? 0 : Math.max(0, run.estimate - rssOf(run.pid))),
       0,
     );
-    const available = free() - reserve - pending;
-    if (!(available >= need)) {
-      return `needs ${gb(need)}, ${gb(Math.max(0, available) || 0)} free after a ${gb(reserve)} reserve and ${others.length} heavy run(s) already running`;
+    const freeNow = free();
+    const available = freeNow - reserve - pending;
+    const fits = (bytes: number) =>
+      Number.isFinite(freeNow) &&
+      ((others.length === 0 && level === "normal") ||
+        available >= needOf(bytes));
+    const first = readEntries(dir, ".wait", startTime).sort(
+      (a, b) => a.since - b.since || a.pid - b.pid,
+    )[0];
+    if (first && first.pid !== pid) {
+      if (fits(first.estimate)) return "an earlier run is starting";
+      if (now() - first.since >= backfillMs) {
+        return `an earlier run has waited over ${backfillMs / 1000} s and goes first`;
+      }
+    }
+    if (!fits(estimate)) {
+      return `needs ${gb(needOf(estimate))}, ${gb(Math.max(0, available) || 0)} free after a ${gb(reserve)} reserve and ${others.length} heavy run(s) already running, pressure ${level ?? "unknown"}`;
     }
     writeFileSync(runFile(dir, pid), JSON.stringify(entry));
     rmSync(waitFile(dir, pid), { force: true });
-    return ADMITTED;
+    return {
+      started:
+        others.length === 0 && level === "normal"
+          ? "no other heavy run, pressure normal"
+          : `${gb(available)} free after a ${gb(reserve)} reserve and ${others.length} heavy run(s) already running`,
+    };
   };
 
-  let waiting = false;
+  let reported: number | undefined;
   for (;;) {
-    const blocked = withLock(dir, admit);
-    if (blocked === ADMITTED) break;
-    if (!waiting && blocked) {
-      onWait?.(`waiting for memory: ${blocked}`);
-      waiting = true;
+    const result = withLock(dir, admit);
+    if (typeof result === "object") {
+      onStart?.(`starting: ${result.started}`);
+      break;
+    }
+    if (result && reported === undefined) {
+      onWait?.(`waiting for memory: ${result}`);
+      reported = now();
+    } else if (reported !== undefined && now() - reported >= reportMs) {
+      onWait?.(
+        `still waiting for memory after ${Math.round((now() - entry.since) / 1000)} s`,
+      );
+      reported = now();
     }
     await delay(pollMs);
   }

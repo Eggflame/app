@@ -221,7 +221,10 @@ const main = async () => {
     generation,
     ready: false,
   });
-  claim = await acquireMemory(ESTIMATES.sandbox, { onWait: log });
+  claim = await acquireMemory(ESTIMATES.sandbox, {
+    onWait: log,
+    onStart: log,
+  });
   process.on("exit", claim.release);
 
   const startedAt = Date.now();
