@@ -401,6 +401,7 @@ export const getCampaignForDraftInvoice = async (id: string) => {
       archivedAt: true,
       activationStartedAt: true,
       invoiceWriteStartedAt: true,
+      destinationUrl: true,
       brand: {
         select: {
           stripeCustomerId: true,
@@ -537,6 +538,7 @@ const changesMoreThanNotes = (
     brief: string | null;
     brandId: string;
     targetDate?: Date | null;
+    destinationUrl?: string | null;
   },
   brandId: string,
   data: UpdateCampaignInput,
@@ -550,7 +552,9 @@ const changesMoreThanNotes = (
   data.platformFeeAmount !== undefined ||
   data.platformFeePercent !== undefined ||
   data.paymentTermsDays !== undefined ||
-  changesDate(data.targetDate, existing.targetDate);
+  changesDate(data.targetDate, existing.targetDate) ||
+  (data.destinationUrl !== undefined &&
+    data.destinationUrl !== (existing.destinationUrl ?? null));
 
 export const getCampaignLineItemIds = async (campaignId: string) => {
   // biome-ignore lint/plugin/no-unbounded-find-many: line items of one campaign
@@ -657,6 +661,9 @@ export const updateCampaign = async (
   }
   if (data.targetDate !== undefined) {
     scalarData.targetDate = parseCampaignDate(data.targetDate);
+  }
+  if (data.destinationUrl !== undefined) {
+    scalarData.destinationUrl = data.destinationUrl;
   }
   if (Object.keys(scalarData).length > 0) {
     operations.push(db.campaign.update({ where: { id }, data: scalarData }));

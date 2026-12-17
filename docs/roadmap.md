@@ -37,7 +37,7 @@ the product in [PRODUCT.md](PRODUCT.md) and the words in [GLOSSARY.md](GLOSSARY.
       one general link for the campaign, or a link of its own for a
       deliverable when the brand wants to track that one separately. A
       deliverable without a destination stays "not tracked"
-      ([tracked-links.md](domain/tracked-links.md#one-link-per-deliverable-minted-by-entering-a-destination)
+      ([tracked-links.md](domain/tracked-links.md#one-link-per-deliverable-minted-from-a-destination)
       says why an empty link can't exist).
 - [ ] **Creators see their links.** The short link to use for each
       deliverable, with its filtered clicks, in the creator's Campaigns.

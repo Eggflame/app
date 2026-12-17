@@ -9,11 +9,19 @@ import { RichTextContent } from "@/components/rich-text/rich-text-content";
 import { RichTextEditor } from "@/components/rich-text/rich-text-editor";
 import { DatePicker } from "@/components/shared/date-picker";
 import { FormShell } from "@/components/shared/form-shell";
-import { Field, FieldError, FieldLabel } from "@/components/ui/field";
+import {
+  Field,
+  FieldDescription,
+  FieldError,
+  FieldLabel,
+} from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
 import { adminUpdateCampaignAction } from "@/features/campaigns/actions";
 import { formatCampaignDateInput } from "@/features/campaigns/schema";
 import { useEditFormShell } from "@/hooks/use-edit-form-shell";
+import { cn } from "@/lib/utils";
 import {
+  CAMPAIGN_DESTINATION_HELP,
   type CampaignEditorValues,
   campaignEditorPayload,
   campaignEditorSchema,
@@ -48,6 +56,7 @@ export function CampaignEditor({
   brief,
   internalNotes,
   targetDate,
+  destinationUrl,
   locked,
   children,
 }: {
@@ -56,6 +65,7 @@ export function CampaignEditor({
   brief: string | null;
   internalNotes: string | null;
   targetDate: Date | null;
+  destinationUrl: string | null;
   locked: boolean;
   children: ReactNode;
 }) {
@@ -63,6 +73,7 @@ export function CampaignEditor({
     brief: brief ?? "",
     internalNotes: internalNotes ?? "",
     targetDate: formatCampaignDateInput(targetDate),
+    destinationUrl: destinationUrl ?? "",
   };
 
   const form = useForm<CampaignEditorValues>({
@@ -190,6 +201,43 @@ export function CampaignTargetDateField() {
                 onBlur={field.onBlur}
                 aria-invalid={fieldState.invalid || undefined}
               />
+              {fieldState.error?.message ? (
+                <FieldError>{fieldState.error.message}</FieldError>
+              ) : null}
+            </Field>
+          )}
+        />
+      </div>
+    </section>
+  );
+}
+
+export function CampaignDestinationField() {
+  const { control, locked } = useCampaignEditor();
+  if (locked) return null;
+
+  return (
+    <section>
+      <SectionLabel>Campaign destination</SectionLabel>
+      <div className="mt-2">
+        <Controller
+          control={control}
+          name="destinationUrl"
+          render={({ field, fieldState }) => (
+            <Field data-invalid={fieldState.invalid || undefined}>
+              <FieldLabel htmlFor="campaign-destination" className="sr-only">
+                Campaign destination
+              </FieldLabel>
+              <Input
+                {...field}
+                id="campaign-destination"
+                type="text"
+                inputMode="url"
+                placeholder="https://brand.com/launch"
+                className={cn("max-w-md", EDITOR_CONTAINER_CLASS)}
+                aria-invalid={fieldState.invalid || undefined}
+              />
+              <FieldDescription>{CAMPAIGN_DESTINATION_HELP}</FieldDescription>
               {fieldState.error?.message ? (
                 <FieldError>{fieldState.error.message}</FieldError>
               ) : null}

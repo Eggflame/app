@@ -272,6 +272,7 @@ model Campaign {
   cancelledAt         DateTime? // set on active → cancelled flip
   archivedAt          DateTime? // null or missing means current
   targetDate          DateTime? // target go-live date, UTC day
+  destinationUrl      String? // campaign destination; every deliverable without a link gets one to it. Null means none
 
   brandId String @db.ObjectId
   brand   Brand  @relation(fields: [brandId], references: [id])
