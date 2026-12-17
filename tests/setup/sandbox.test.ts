@@ -5,7 +5,6 @@ import { describe, expect, it } from "vitest";
 import {
   SANDBOX_APP_PORT,
   SANDBOX_FAKE_PORT,
-  SANDBOX_MONGO_PORT,
   SANDBOX_SHORT_LINK_PORT,
 } from "../sandbox/env";
 import {
@@ -20,6 +19,7 @@ import {
   portBlockFor,
   SHORT_LINK_PORT,
   stackFor,
+  worktreeHash,
 } from "./sandbox";
 
 const paths = Array.from(
@@ -73,19 +73,19 @@ describe("stackFor", () => {
     stack.shortLinkPort,
   ];
 
-  it("gives every worker its own ports, apart from the proxy, MongoDB and the sandbox", () => {
+  it("gives every worker and the sandbox app their own ports, apart from the proxy", () => {
     const stacks = Array.from({ length: MAX_WORKERS }, (_, index) =>
       stackFor(index),
     );
-    const ports = [MONGO_PORT, APP_PORT, ...stacks.flatMap(portsOf)];
-    expect(new Set(ports).size).toBe(ports.length);
-    const sandbox = [
-      SANDBOX_MONGO_PORT,
+    const ports = [
+      APP_PORT,
+      ...stacks.flatMap(portsOf),
       SANDBOX_APP_PORT,
       SANDBOX_FAKE_PORT,
       SANDBOX_SHORT_LINK_PORT,
     ];
-    expect(ports.filter((port) => sandbox.includes(port))).toEqual([]);
+    expect(new Set(ports).size).toBe(ports.length);
+    expect(ports).not.toContain(MONGO_PORT);
     if (PORT_BLOCK) {
       for (const port of ports) {
         expect(port - PORT_BLOCK).toBeGreaterThanOrEqual(0);
@@ -103,11 +103,14 @@ describe("stackFor", () => {
     });
   });
 
-  it("gives every worker its own database", () => {
+  it("gives every worker its own database, apart from other worktrees on the shared MongoDB", () => {
     const names = Array.from(
       { length: MAX_WORKERS },
       (_, index) => stackFor(index).dbName,
     );
     expect(new Set(names).size).toBe(MAX_WORKERS);
+    for (const name of names) {
+      expect(name).toContain(worktreeHash(path.resolve(__dirname, "../..")));
+    }
   });
 });

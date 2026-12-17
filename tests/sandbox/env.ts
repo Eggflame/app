@@ -1,22 +1,25 @@
-import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { parse } from "dotenv";
 import {
   APP_PORT,
+  BASE_URL,
+  databaseUrlFor,
   FAKE_PORT,
-  MONGO_REPLICA_SET,
+  MONGO_PORT,
   PORT_BLOCK,
   portFromEnv,
   SHORT_LINK_PORT,
   sandboxEnv,
+  worktreeHash,
 } from "../setup/sandbox";
 import { ROOT_DIR } from "./paths";
 
 const OFFSET = PORT_BLOCK ? 10 : 100;
 
-/** One MongoDB per machine, below the first port block of every worktree. */
-export const SANDBOX_MONGO_PORT = portFromEnv("SANDBOX_MONGO_PORT", 19027);
+export const SANDBOX_MONGO_PORT = MONGO_PORT;
+
+/** The sandbox's own app, behind the proxy on `APP_PORT` in build mode. */
 export const SANDBOX_APP_PORT = portFromEnv(
   "SANDBOX_APP_PORT",
   APP_PORT + OFFSET,
@@ -31,14 +34,15 @@ export const SANDBOX_SHORT_LINK_PORT = portFromEnv(
 );
 
 export const sandboxDbNameFor = (root: string) =>
-  `eggflame_sandbox_${createHash("sha1").update(root).digest("hex").slice(0, 12)}`;
+  `eggflame_sandbox_${worktreeHash(root)}`;
 
 export const SANDBOX_DB_NAME = sandboxDbNameFor(ROOT_DIR);
 
-export const SANDBOX_BASE_URL = `http://127.0.0.1:${SANDBOX_APP_PORT}`;
+export const SANDBOX_BASE_URL = BASE_URL;
+export const SANDBOX_APP_URL = `http://127.0.0.1:${SANDBOX_APP_PORT}`;
 export const SANDBOX_FAKE_SERVICES_URL = `http://127.0.0.1:${SANDBOX_FAKE_PORT}`;
 export const SANDBOX_SHORT_LINK_BASE_URL = `http://127.0.0.1:${SANDBOX_SHORT_LINK_PORT}`;
-export const SANDBOX_DATABASE_URL = `mongodb://127.0.0.1:${SANDBOX_MONGO_PORT}/${SANDBOX_DB_NAME}?replicaSet=${MONGO_REPLICA_SET}`;
+export const SANDBOX_DATABASE_URL = databaseUrlFor(SANDBOX_DB_NAME);
 
 export const sandboxAppEnv: Record<string, string> = {
   ...sandboxEnv,
@@ -54,9 +58,7 @@ export const sandboxAppEnv: Record<string, string> = {
 // The fixture layer reads its targets from the E2E_* overrides at import time,
 // so a seed process started with these values talks to the sandbox instead.
 const fixtureEnv: Record<string, string> = {
-  E2E_MONGO_PORT: String(SANDBOX_MONGO_PORT),
   E2E_MONGO_DB_NAME: SANDBOX_DB_NAME,
-  E2E_APP_PORT: String(SANDBOX_APP_PORT),
   E2E_FAKE_PORT: String(SANDBOX_FAKE_PORT),
   E2E_SHORT_LINK_PORT: String(SANDBOX_SHORT_LINK_PORT),
 };

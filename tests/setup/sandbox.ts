@@ -1,11 +1,11 @@
 /**
- * Single source of truth for the end-to-end sandbox.
+ * Single source of truth for the ports, databases and env of the sandbox and
+ * the e2e suite.
  *
- * Both the Playwright process and the web-server wrapper (a separate process,
- * see `tests/setup/server.ts`) import this module, so the MongoDB port and the
- * database name are derivable on both sides without passing state between
- * processes. The main checkout uses fixed ports. A linked worktree derives its
- * ports from its path.
+ * The Playwright process, the e2e web server (`tests/setup/server.ts`) and the
+ * sandbox daemon all import this module, so every process derives the same
+ * ports and database names without passing state. The main checkout uses fixed
+ * ports. A linked worktree derives its ports from its path.
  */
 
 import { createHash } from "node:crypto";
@@ -36,18 +36,36 @@ export const linkedWorktreeBlock = (root: string): number | undefined => {
 
 export const PORT_BLOCK = linkedWorktreeBlock(ROOT_DIR);
 
-/** Deliberately not 27017 so a locally running mongod is never touched. */
-export const MONGO_PORT = portFromEnv("E2E_MONGO_PORT", PORT_BLOCK ?? 27031);
+/**
+ * The MongoDB every sandbox and e2e run on the machine shares, below the first
+ * port block. Deliberately not 27017 so a locally running mongod is never
+ * touched.
+ */
+export const MONGO_PORT = portFromEnv(
+  "E2E_MONGO_PORT",
+  portFromEnv("SANDBOX_MONGO_PORT", 19027),
+);
 
 export const MONGO_REPLICA_SET = "rs0";
 
-const BASE_DB_NAME = process.env.E2E_MONGO_DB_NAME ?? "eggflame_e2e";
+export const worktreeHash = (root: string) =>
+  createHash("sha1").update(root).digest("hex").slice(0, 12);
+
+const BASE_DB_NAME =
+  process.env.E2E_MONGO_DB_NAME ?? `eggflame_e2e_${worktreeHash(ROOT_DIR)}`;
+
+export const databaseUrlFor = (dbName: string) =>
+  `mongodb://127.0.0.1:${MONGO_PORT}/${dbName}?replicaSet=${MONGO_REPLICA_SET}`;
+
+/** Seeded once per run and cloned into the database of every worker. */
+export const TEMPLATE_DB_NAME = `${BASE_DB_NAME}_template`;
 
 /**
- * The public origin every worker's browser talks to. `NEXT_PUBLIC_APP_URL` is
- * inlined at build time, so one build cannot serve several origins. A proxy
- * on this port routes each request to its worker's app by `WORKER_HEADER`.
- * Away from `pnpm dev` on 3000 and the b2b-portal sandbox on 3100.
+ * The public origin of the sandbox and of every e2e worker.
+ * `NEXT_PUBLIC_APP_URL` is inlined at build time, so one build serves one
+ * origin. The sandbox's proxy on this port routes a request with
+ * `WORKER_HEADER` to that worker's app and any other request to the sandbox's
+ * own app. Away from `pnpm dev` on 3000 and the b2b-portal sandbox on 3100.
  */
 export const APP_PORT = portFromEnv(
   "E2E_APP_PORT",
@@ -58,7 +76,7 @@ export const BASE_URL = `http://127.0.0.1:${APP_PORT}`;
 
 export const WORKER_HEADER = "x-e2e-worker";
 
-/** A linked worktree has 20 ports, and the sandbox takes block+10 to +13. */
+/** A linked worktree has 20 ports, and the sandbox app takes block+11 to +13. */
 export const MAX_WORKERS = 4;
 
 export const WORKERS = portFromEnv("E2E_WORKERS", MAX_WORKERS);
@@ -97,17 +115,16 @@ export const stackFor = (index: number) => {
     shortLinkPort,
     shortLinkBaseUrl: `http://127.0.0.1:${shortLinkPort}`,
     dbName,
-    databaseUrl: `mongodb://127.0.0.1:${MONGO_PORT}/${dbName}?replicaSet=${MONGO_REPLICA_SET}`,
+    databaseUrl: databaseUrlFor(dbName),
   };
 };
 
 export type Stack = ReturnType<typeof stackFor>;
 
 /** Playwright sets this in each worker. Every other process is worker 0. */
-export const WORKER_INDEX = Number.parseInt(
-  process.env.TEST_PARALLEL_INDEX ?? "0",
-  10,
-);
+const PARALLEL_INDEX = process.env.TEST_PARALLEL_INDEX;
+
+export const WORKER_INDEX = Number.parseInt(PARALLEL_INDEX ?? "0", 10);
 
 if (WORKER_INDEX >= WORKERS) {
   throw new Error(
@@ -117,7 +134,12 @@ if (WORKER_INDEX >= WORKERS) {
 
 const stack = stackFor(WORKER_INDEX);
 
-export const WORKER_HEADERS = { [WORKER_HEADER]: String(WORKER_INDEX) };
+/**
+ * Outside a Playwright worker there is no header, so the sandbox seed reaches
+ * the sandbox's own app through the proxy.
+ */
+export const WORKER_HEADERS: Record<string, string> =
+  PARALLEL_INDEX === undefined ? {} : { [WORKER_HEADER]: String(WORKER_INDEX) };
 
 export const MONGO_DB_NAME = stack.dbName;
 
@@ -152,7 +174,7 @@ export const ADMIN_PASSWORD = "HelloWorld123!";
  * Dummy values for every variable the app reads. Nothing here reaches a real
  * service: all SCW_* variables stay unset so `src/lib/email.ts` falls back to
  * the logger provider, and STRIPE_API_BASE_URL redirects the Stripe SDK to the
- * fake server started by `tests/setup/server.ts`.
+ * fake server of the stack.
  *
  * Better Auth's rate limiter is off in the sandbox. Specs sign in and verify
  * magic links many times per minute from one IP. That trips the 5-per-minute
