@@ -43,7 +43,7 @@ export async function handleInvoicePaid(stripeInvoiceId: string) {
   );
 
   const { campaignId } = invoice;
-  afterReply("invoice.paid reconcile", () => reconcileCampaign(campaignId));
+  await reconcileCampaign(campaignId);
 }
 
 /**
