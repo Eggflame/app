@@ -36,6 +36,7 @@ export const buildEnv = (distDir: string): Record<string, string> => ({
   SANDBOX_DEV_ORIGIN: "",
   NEXT_DIST_DIR: distDir,
   NEXT_TELEMETRY_DISABLED: "1",
+  BUILD_CPUS: "2",
 });
 
 const NOT_STORED = new Set([
