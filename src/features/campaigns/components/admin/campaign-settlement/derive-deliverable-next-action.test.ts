@@ -14,6 +14,7 @@ const ctx = {
 } as const;
 
 const pending = { id: "del_1", status: "pending" } as const;
+const approved = { id: "del_1", status: "approved" } as const;
 
 describe("deriveDeliverableNextAction", () => {
   it("asks for approval first and explains what happens next", () => {
@@ -248,6 +249,13 @@ describe("deriveDeliverableNextAction", () => {
       context: { campaignStatus: "draft" },
       step: "approved",
       description: "Sign-off opens once the campaign is activated.",
+    },
+    {
+      rule: "drops the draft sentence once the deliverable is approved",
+      row: { deliverable: approved },
+      context: { campaignStatus: "draft" },
+      step: "approved",
+      description: null,
     },
     {
       rule: "adds no sentence while waiting on the brand invoice",

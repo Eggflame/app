@@ -323,7 +323,9 @@ export default async function CampaignDetailPage({
 
   const locked = isCampaignLocked(campaign);
 
-  const payoutCount = rows.filter((r) => r.payout).length;
+  const payoutCount = rows.filter(
+    (r) => r.eligible && !r.payout?.transferId,
+  ).length;
 
   const hasUnreleasedPayout = rows.some(
     (r) => r.payout && !r.payout.transferId,

@@ -554,7 +554,7 @@ describe("admin campaign page over every reachable state", () => {
     ).toEqual([]);
   });
 
-  it.fails("#1120: shows the releasable count on the Payouts tab, as docs/domain/campaigns.md says", () => {
+  it("#1120: shows the releasable count on the Payouts tab, as docs/domain/campaigns.md says", () => {
     const counted = states.filter(
       (s) =>
         s.name === "active inv:open rows:pending,approved [deliverables]" &&
