@@ -354,7 +354,7 @@ describe("acquireMemory", () => {
     );
   });
 
-  it("gives a nested run that outlives its holder its own settled entry at once", async () => {
+  it("gives a nested run that outlives its holder its own entry at once", async () => {
     const options = machine(0);
     await acquire(4 * GB, {
       ...options,
@@ -371,10 +371,11 @@ describe("acquireMemory", () => {
       env: { [HELD_ENV]: String(process.ppid) },
       outlivesHolder: true,
     });
-    expect(entry()).toMatchObject({ estimate: 3.6 * GB, settled: true });
+    expect(entry()).toMatchObject({ estimate: 3.6 * GB });
+    expect(entry().settled).toBeUndefined();
 
-    daemon.unsettle();
-    expect(entry().settled).toBe(false);
+    daemon.settle();
+    expect(entry().settled).toBe(true);
     daemon.release();
     expect(existsSync(path.join(options.dir, `${process.pid}.run`))).toBe(
       false,

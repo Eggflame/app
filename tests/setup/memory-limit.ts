@@ -19,12 +19,12 @@ import { setTimeout as delay } from "node:timers/promises";
 const GB = 1024 ** 3;
 
 export const ESTIMATES = {
-  verify: 3.6 * GB,
-  integration: 1.1 * GB,
-  e2e: 5.4 * GB,
-  "e2e-ui": 5.4 * GB,
-  sandbox: 3.6 * GB,
-  "shots-states": 7.8 * GB,
+  verify: 3.0 * GB,
+  integration: 1.3 * GB,
+  e2e: 4.5 * GB,
+  "e2e-ui": 4.5 * GB,
+  sandbox: 3.7 * GB,
+  "shots-states": 2.9 * GB,
 } as const;
 
 export type HeavyRun = keyof typeof ESTIMATES;
@@ -293,9 +293,10 @@ const PASS_THROUGH: Claim = {
  * fit beside the settled holders, such as a long-lived sandbox, never blocks
  * later runs. A holder settles its claim once its processes use the memory:
  * it stays visible but adds no pending memory. In CI, and inside a run that
- * holds memory already, it admits at once; a nested run that outlives its
- * holder, such as a sandbox daemon an e2e run boots, keeps its own settled
- * entry, because the holder's estimate covers its boot.
+ * holds memory already, it admits at once. A nested run that outlives its
+ * holder, such as a sandbox daemon an e2e run boots, takes its own entry
+ * without waiting: waiting there would deadlock with the holder that waits
+ * for it.
  */
 export const acquireMemory = async (
   estimate: number,
@@ -342,10 +343,7 @@ export const acquireMemory = async (
     unsettle: () => mark(false),
   };
   if (nested) {
-    writeFileSync(
-      runFile(dir, pid),
-      JSON.stringify({ ...entry, settled: true }),
-    );
+    writeFileSync(runFile(dir, pid), JSON.stringify(entry));
     return claim;
   }
   writeFileSync(waitFile(dir, pid), JSON.stringify(entry));
