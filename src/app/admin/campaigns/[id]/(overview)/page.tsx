@@ -111,6 +111,7 @@ export default async function CampaignDetailPage({
   };
 
   const header = (
+    hasReleasedPayout: boolean,
     invoice: {
       id: string;
       stripeInvoiceStatus: string | null;
@@ -139,6 +140,7 @@ export default async function CampaignDetailPage({
           campaignStatus={campaign.status}
           brandId={campaign.brandId}
           archived={isArchived}
+          hasReleasedPayout={hasReleasedPayout}
           stripeInvoiceUrl={invoice?.stripeDashboardUrl ?? null}
           invoice={
             invoice
@@ -202,7 +204,7 @@ export default async function CampaignDetailPage({
     return (
       <div className="container mx-auto space-y-6">
         <BreadcrumbOverride segment={id} label={campaign.name} />
-        {header(draftInvoice)}
+        {header(false, draftInvoice)}
         <EditCampaignForm
           initialData={campaign}
           brands={brands}
@@ -341,7 +343,10 @@ export default async function CampaignDetailPage({
   return (
     <div className="container mx-auto space-y-6">
       <BreadcrumbOverride segment={id} label={campaign.name} />
-      {header(invoice)}
+      {header(
+        payouts.some((p) => p.stripeTransferId != null),
+        invoice,
+      )}
       <SettlementActionsProvider>
         <CampaignEditor
           campaignId={campaign.id}

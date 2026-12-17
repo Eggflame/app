@@ -159,25 +159,40 @@ describe("projectInvoiceForDisplay", () => {
 
 describe("invoiceActionAvailability", () => {
   it("draft: void is not available", () => {
-    expect(invoiceActionAvailability("draft")).toEqual({
+    expect(invoiceActionAvailability("draft", false)).toEqual({
       voidInvoice: false,
     });
   });
 
   it.each(["open", "uncollectible"])("%s: void is available", (status) => {
-    expect(invoiceActionAvailability(status)).toEqual({ voidInvoice: true });
+    expect(invoiceActionAvailability(status, false)).toEqual({
+      voidInvoice: true,
+    });
   });
 
+  it.each(["open", "uncollectible"])(
+    "%s with a released payout: void is not available",
+    (status) => {
+      expect(invoiceActionAvailability(status, true)).toEqual({
+        voidInvoice: false,
+      });
+    },
+  );
+
   it("paid: no action is available", () => {
-    expect(invoiceActionAvailability("paid")).toEqual({ voidInvoice: false });
+    expect(invoiceActionAvailability("paid", false)).toEqual({
+      voidInvoice: false,
+    });
   });
 
   it("void: no action is available", () => {
-    expect(invoiceActionAvailability("void")).toEqual({ voidInvoice: false });
+    expect(invoiceActionAvailability("void", false)).toEqual({
+      voidInvoice: false,
+    });
   });
 
   it("unrecognised status: nothing is available", () => {
-    expect(invoiceActionAvailability("garbage")).toEqual({
+    expect(invoiceActionAvailability("garbage", false)).toEqual({
       voidInvoice: false,
     });
   });

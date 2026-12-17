@@ -29,6 +29,18 @@ describe("campaignHeaderActionAvailability", () => {
     expect(availability.voidInvoice).toBe(false);
   });
 
+  it("active campaign with an open invoice and a released payout: no void, since the action refuses it", () => {
+    const availability = campaignHeaderActionAvailability(
+      "active",
+      "https://dashboard.stripe.com/invoices/in_123",
+      "open",
+      false,
+      true,
+    );
+    expect(availability.voidInvoice).toBe(false);
+    expect(availability.cancelCampaign).toBe(true);
+  });
+
   it("active campaign with no invoice yet: duplicate and copy link only", () => {
     const availability = campaignHeaderActionAvailability("active", null);
     expect(availability).toEqual({
