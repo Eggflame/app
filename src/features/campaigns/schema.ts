@@ -14,6 +14,7 @@ import {
   ZERO_MAJOR,
 } from "@/lib/money";
 import { NAME_MAX_LENGTH, NAME_TOO_LONG_MESSAGE } from "@/lib/name-length";
+import { webUrlSchema } from "@/lib/web-url";
 
 export const CAMPAIGN_STATUSES = [
   "draft",
@@ -132,6 +133,10 @@ export function formatCampaignDateInput(
   return value.toISOString().slice(0, 10);
 }
 
+export const campaignDestinationSchema = webUrlSchema(
+  "Enter a valid destination URL",
+);
+
 export const getCampaignsSchema = z.object({
   cursor: z.string().nullable().optional(),
   order: z.literal("asc").or(z.literal("desc")).nullable().optional(),
@@ -183,6 +188,7 @@ export const updateCampaignSchema = z
     platformFeePercent: platformFeePercentSchema.nullable().optional(),
     paymentTermsDays: paymentTermsDaysSchema.nullable().optional(),
     targetDate: campaignDateSchema.nullable().optional(),
+    destinationUrl: campaignDestinationSchema.nullable().optional(),
   })
   .superRefine(limitPlatformFee);
 

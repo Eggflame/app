@@ -17,6 +17,7 @@ import { buildSettlementRow } from "@/features/campaigns/components/admin/campai
 import { CampaignDetailTabs } from "@/features/campaigns/components/admin/campaign-settlement/campaign-detail-tabs";
 import {
   CampaignBriefField,
+  CampaignDestinationField,
   CampaignEditor,
   CampaignNotesField,
   CampaignTargetDateField,
@@ -356,6 +357,7 @@ export default async function CampaignDetailPage({
           brief={campaign.brief}
           internalNotes={campaign.internalNotes}
           targetDate={campaign.targetDate}
+          destinationUrl={campaign.destinationUrl}
           locked={locked}
         >
           <div className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_19rem] xl:items-start">
@@ -411,6 +413,7 @@ export default async function CampaignDetailPage({
                 deliverables={
                   <div className="space-y-6">
                     <CampaignTargetDateField />
+                    <CampaignDestinationField />
                     <CampaignBriefField />
                     <DeliverablesTable
                       rows={rows}

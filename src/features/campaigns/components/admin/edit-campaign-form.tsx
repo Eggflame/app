@@ -25,6 +25,7 @@ import { NameInput } from "@/components/shared/name-input";
 import { Button } from "@/components/ui/button";
 import {
   Field,
+  FieldDescription,
   FieldError,
   FieldGroup,
   FieldLabel,
@@ -53,11 +54,13 @@ import {
   CampaignLineItemsTableEditable,
   type CampaignTableCreator,
 } from "@/features/campaigns/components/admin/campaign-line-items-table";
+import { CAMPAIGN_DESTINATION_HELP } from "@/features/campaigns/components/admin/campaign-settlement/campaign-editor-values";
 import { DeleteDraftDialog } from "@/features/campaigns/components/admin/delete-draft-dialog";
 import { PaymentTermsField } from "@/features/campaigns/components/admin/payment-terms-field";
 import {
   amountLimitMessage,
   campaignDateSchema,
+  campaignDestinationSchema,
   formatCampaignDateInput,
   paymentTermsDaysSchema,
   updateCampaignSchema,
@@ -81,6 +84,7 @@ const schema = updateCampaignSchema.safeExtend({
   id: z.string(),
   paymentTermsDays: paymentTermsDaysSchema.nullable(),
   targetDate: campaignDateSchema.nullable().or(z.literal("")),
+  destinationUrl: campaignDestinationSchema.or(z.literal("")),
 });
 
 type FormValues = z.infer<typeof schema>;
@@ -129,6 +133,7 @@ export function EditCampaignForm({
       platformFeePercent: initialData.platformFeePercent,
       paymentTermsDays: initialData.paymentTermsDays,
       targetDate: formatCampaignDateInput(initialData.targetDate),
+      destinationUrl: initialData.destinationUrl ?? "",
       lineItems: lineItems.map((li) => ({
         id: li.id,
         description: li.description,
@@ -196,7 +201,7 @@ export function EditCampaignForm({
   });
 
   function onSubmit(values: FormValues) {
-    const { id, brandId, targetDate, ...data } = values;
+    const { id, brandId, targetDate, destinationUrl, ...data } = values;
     void whenSucceeded(
       executeAsync({
         id,
@@ -204,6 +209,7 @@ export function EditCampaignForm({
         data: {
           ...data,
           targetDate: targetDate || null,
+          destinationUrl: destinationUrl || null,
         },
       }),
       () => toast.success("Campaign updated successfully"),
@@ -351,6 +357,32 @@ export function EditCampaignForm({
                       onBlur={field.onBlur}
                       aria-invalid={fieldState.invalid || undefined}
                     />
+                    <FieldError errors={[fieldState.error]} />
+                  </Field>
+                )}
+              />
+
+              <Controller
+                control={form.control}
+                name="destinationUrl"
+                render={({ field, fieldState }) => (
+                  <Field data-invalid={fieldState.invalid}>
+                    <FieldLabel htmlFor="destinationUrl">
+                      Campaign destination
+                    </FieldLabel>
+                    <Input
+                      {...field}
+                      id="destinationUrl"
+                      type="text"
+                      inputMode="url"
+                      value={field.value ?? ""}
+                      placeholder="https://brand.com/launch"
+                      className="max-w-md"
+                      aria-invalid={fieldState.invalid || undefined}
+                    />
+                    <FieldDescription>
+                      {CAMPAIGN_DESTINATION_HELP}
+                    </FieldDescription>
                     <FieldError errors={[fieldState.error]} />
                   </Field>
                 )}

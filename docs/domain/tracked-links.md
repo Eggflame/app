@@ -2,11 +2,24 @@
 
 Decisions behind the short links minted per deliverable. The app mints and repoints them; a separate service in `services/redirect/` resolves them.
 
-## One link per deliverable, minted by entering a destination
+## One link per deliverable, minted from a destination
 
-The grain is the deliverable, enforced by a unique index on `TrackedLink.deliverableId`. A deliverable gets at most one link, ever.
+The grain is the deliverable, enforced by a unique index on `TrackedLink.deliverableId`. A deliverable gets at most one link at any time.
 
-Entering the destination URL **is** the minting act: there is no create-then-fill flow, so an empty-destination link cannot exist and the redirect service never has to decide what to do with one. The consequence for reporting is deliberate: a deliverable with no link row means "not tracked", which is a different statement from a link with zero clicks. Anything that aggregates click data must keep those two apart rather than coalescing a missing link to 0.
+A link is minted only together with its destination: there is no create-then-fill flow, so an empty-destination link cannot exist and the redirect service never has to decide what to do with one. The consequence for reporting is deliberate: a deliverable with no link row means "not tracked", which is a different statement from a link with zero clicks. Anything that aggregates click data must keep those two apart rather than coalescing a missing link to 0.
+
+A destination comes from one of two places:
+
+- **The campaign destination** (`Campaign.destinationUrl`, optional). An admin sets it on the campaign edit form (the draft form, or the field above the brief on a non-draft campaign). Every save of a campaign that has a destination mints a link to it for each deliverable of the campaign that has none (`mintMissingCampaignTrackedLinks` in `src/features/deliverables/campaign-links.ts`). So setting the destination links every deliverable at once, and a deliverable added later, by a line item added to a draft, gets its link in the save that adds it. A campaign with no destination mints nothing.
+- **A hand mint.** An admin enters a destination on one deliverable's tracked link card. This is how a deliverable of a campaign without a destination gets a link, and it still works on any campaign.
+
+Minting from the campaign destination follows the hand-mint rules: the same random slug and collision retry, the base URL checked before the campaign is written, and nothing minted while the campaign is cancelled or archived. A deliverable that already has a link keeps it, with its slug, destination and clicks. Changing or clearing the campaign destination later changes no existing link: links keep the destination they were minted with, and only a deliverable with no link gets the new one. Because every save tops up, a link an admin deletes on a campaign with a destination comes back, with a new slug, on the next save of the campaign. A campaign with a destination tracks every deliverable.
+
+Two saves at once can both read a deliverable as unlinked. The unique index lets one mint win; the other gets a P2002 on the deliverable index and treats it as done, so a retry or a second save never makes a second link and never fails.
+
+Activation also creates a deliverable for a legacy line item that has none (`ensureDeliverablesForCampaign`). That deliverable gets its link on the next save of the campaign, not during activation, so activation never fails on a mint after the invoice is finalized.
+
+Line item deletion on a draft takes the deliverable, and with it the link, through the cascade on `deliverableId`.
 
 ## Deleting a link removes the row
 

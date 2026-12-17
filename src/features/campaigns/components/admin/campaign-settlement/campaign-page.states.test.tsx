@@ -214,6 +214,7 @@ function campaign(f: Facts): Campaign {
     cancelledAt: f.status === "cancelled" ? day : null,
     archivedAt: f.archived ? day : null,
     targetDate: null,
+    destinationUrl: null,
     brandId: "64e000000000000000000001",
     brand: {
       id: "64e000000000000000000001",
