@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { MISSING_EU_VAT_ID_MESSAGE } from "@/features/brands/vat-treatment";
 import { adminUpdateCampaignAction } from "@/features/campaigns/actions/admin-campaign";
 import { STRIPE_ROUTES } from "../../fakes";
@@ -364,5 +364,86 @@ describe("the activation claim", () => {
     expect(failed?.serverError).toBeDefined();
     expect((await campaign(draft.campaignId)).activationStartedAt).toBeNull();
     expect((await activate(draft.campaignId))?.data?.status).toBe("active");
+  });
+
+  it("a retried campaign activation finalizes and sends the invoice once, with the exact keys", async () => {
+    const draft = await draftCampaign();
+    const invoiceRow = await latestInvoice(draft.campaignId);
+    const firstTry = new Date("2026-12-17T10:00:00.000Z");
+    const secondTry = new Date("2026-12-17T10:05:00.000Z");
+    const keyOf = (at: Date) =>
+      `invoice-${invoiceRow.id}-finalize-${at.getTime()}`;
+    fake.services.clearTraffic();
+
+    vi.useFakeTimers({ toFake: ["Date"] });
+    let results: (string | undefined)[];
+    try {
+      vi.setSystemTime(firstTry);
+      fake.services.failNext(STRIPE_ROUTES.finalizeInvoice, { status: 500 });
+      const failed = await activate(draft.campaignId);
+      vi.setSystemTime(secondTry);
+      const retried = await activate(draft.campaignId);
+      const repeated = await activate(draft.campaignId);
+      results = [
+        failed?.serverError === undefined ? "ok" : "failed",
+        retried?.data?.status,
+        repeated?.serverError === undefined ? "ok" : "refused",
+      ];
+    } finally {
+      vi.useRealTimers();
+    }
+
+    expect(results).toEqual(["failed", "active", "refused"]);
+    expect(
+      fake.services
+        .requests()
+        .filter((r) =>
+          r.idempotencyKey?.startsWith(`invoice-${invoiceRow.id}-`),
+        )
+        .map((r) => [r.route, r.idempotencyKey, r.injectedFailure]),
+    ).toEqual([
+      [STRIPE_ROUTES.updateInvoice, `${keyOf(firstTry)}-due-date`, false],
+      [STRIPE_ROUTES.finalizeInvoice, `${keyOf(firstTry)}-finalize`, true],
+      [STRIPE_ROUTES.updateInvoice, `${keyOf(secondTry)}-due-date`, false],
+      [STRIPE_ROUTES.finalizeInvoice, `${keyOf(secondTry)}-finalize`, false],
+      [STRIPE_ROUTES.sendInvoice, `${keyOf(secondTry)}-send`, false],
+    ]);
+    expect(stripeInvoices(draft.customerId)).toEqual([
+      expect.objectContaining({
+        id: invoiceRow.stripeInvoiceId,
+        status: "open",
+        sent_at: expect.any(Number),
+      }),
+    ]);
+  });
+
+  it("a retried activation after Stripe finalized the invoice finalizes and sends nothing again", async () => {
+    const draft = await draftCampaign();
+    const invoiceRow = await latestInvoice(draft.campaignId);
+    fake.services.failNext(STRIPE_ROUTES.sendInvoice, { status: 500 });
+    expect((await activate(draft.campaignId))?.serverError).toBeDefined();
+    fake.services.clearTraffic();
+
+    const retried = await activate(draft.campaignId);
+
+    expect(retried?.serverError).toBe(
+      "The brand invoice in Stripe is no longer a draft (status: open). Void it in Stripe or create a new draft before activating.",
+    );
+    expect(
+      fake.services
+        .requests()
+        .filter(
+          (r) =>
+            r.route === STRIPE_ROUTES.finalizeInvoice ||
+            r.route === STRIPE_ROUTES.sendInvoice,
+        ),
+    ).toEqual([]);
+    expect(stripeInvoices(draft.customerId)).toEqual([
+      expect.objectContaining({
+        id: invoiceRow.stripeInvoiceId,
+        status: "open",
+        sent_at: null,
+      }),
+    ]);
   });
 });

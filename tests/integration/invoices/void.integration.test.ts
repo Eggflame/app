@@ -180,6 +180,28 @@ describe("voiding a brand invoice", () => {
       new Set([`invoice-${scenario.invoiceId}-admin-void`]),
     );
   });
+  it("a retried void sends the same key and voids once", async () => {
+    const scenario = await openInvoice();
+    const held = fake.services.holdNext(STRIPE_ROUTES.voidInvoice);
+
+    const first = voidInvoice(scenario.invoiceId);
+    await held.arrived;
+    const second = await voidInvoice(scenario.invoiceId);
+    held.release();
+    const retried = await first;
+
+    expect(second).toEqual({ data: { ok: true, reverted: true } });
+    expect(retried?.serverError).toBeUndefined();
+    expect(retried?.data?.ok).toBe(true);
+    expect(voidRequests().map((r) => [r.idempotencyKey, r.status])).toEqual([
+      [`invoice-${scenario.invoiceId}-admin-void`, 200],
+      [`invoice-${scenario.invoiceId}-admin-void`, 200],
+    ]);
+    expect(stripeInvoice(scenario.stripeInvoiceId).status).toBe("void");
+    expect(await invoiceRow(scenario.stripeInvoiceId)).toMatchObject({
+      stripeInvoiceStatus: "void",
+    });
+  });
 });
 
 describe("invariant: an invoice cannot be voided after a payout transfer", () => {

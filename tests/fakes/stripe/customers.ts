@@ -7,6 +7,7 @@ import {
 } from "../encoding";
 import { STRIPE_ROUTES } from "../routes";
 import type { RouteHandlers } from "../service";
+import { idempotentPosts } from "./idempotency";
 import {
   invalidRequest,
   list,
@@ -219,7 +220,7 @@ function taxIdsUrl(customerId: string): string {
 }
 
 export function customerRoutes(store: StripeStore): CustomerRoutes {
-  return {
+  return idempotentPosts(store.idempotency, {
     [STRIPE_ROUTES.createCustomer]: (request) => {
       const id = store.nextId("cus");
       const customer: CustomerRecord = {
@@ -318,5 +319,5 @@ export function customerRoutes(store: StripeStore): CustomerRoutes {
 
         return ok({ id: taxId.id, object: "tax_id", deleted: true });
       }),
-  };
+  });
 }

@@ -232,6 +232,69 @@ describe("adminCreateBrandAction", () => {
     expect(organization.slug).toBe("acme-studios-3");
   });
 
+  it("a retried brand creation makes one Stripe customer", async () => {
+    await createBrand();
+    const other = { ...BRAND_INPUT, name: "Other Brand" };
+
+    const failed = await createBrand(other);
+    const { organizationId } = await createBrand({
+      ...other,
+      ownerEmail: "second-owner@acme.test",
+    });
+
+    expect(failed.result).toEqual({
+      serverError: "A user with this email already exists",
+    });
+    const customers = [...fake.services.stripe.store.customers.values()].filter(
+      (customer) => customer.name === "Other Brand",
+    );
+    expect(customers).toHaveLength(1);
+    expect((await brandOf(organizationId ?? "")).stripeCustomerId).toBe(
+      customers[0].id,
+    );
+    expect(
+      fake.services.requests(CREATE_CUSTOMER).map((r) => r.idempotencyKey),
+    ).toEqual([
+      "brand-acme-studios-customer-708326ab8a42",
+      "brand-other-brand-customer-210c7f0505c3",
+      "brand-other-brand-customer-210c7f0505c3",
+    ]);
+  });
+
+  it("a brand re-created with changed billing details within 24 hours gets a new Stripe customer and is not refused", async () => {
+    await createBrand();
+    const other = { ...BRAND_INPUT, name: "Other Brand" };
+    await createBrand(other);
+
+    const { organizationId, result } = await createBrand({
+      ...other,
+      ownerEmail: "second-owner@acme.test",
+      billingEmail: "changed@acme.test",
+    });
+
+    expect(result?.serverError).toBeUndefined();
+    expect(organizationId).not.toBeNull();
+    const customer = await stripe.customers.retrieve(
+      (await brandOf(organizationId ?? "")).stripeCustomerId ?? "",
+    );
+    expect(customer).toMatchObject({
+      name: "Other Brand",
+      email: "changed@acme.test",
+    });
+    expect(
+      [...fake.services.stripe.store.customers.values()].filter(
+        (c) => c.name === "Other Brand",
+      ),
+    ).toHaveLength(2);
+    expect(
+      fake.services.requests(CREATE_CUSTOMER).map((r) => r.idempotencyKey),
+    ).toEqual([
+      "brand-acme-studios-customer-708326ab8a42",
+      "brand-other-brand-customer-210c7f0505c3",
+      "brand-other-brand-customer-4d36d9a49064",
+    ]);
+  });
+
   it("creates nothing and shows Stripe's message when Stripe rejects the customer", async () => {
     fake.services.failNext(CREATE_CUSTOMER, { status: 400 });
 

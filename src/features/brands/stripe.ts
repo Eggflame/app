@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import Stripe from "stripe";
 import type { z } from "zod";
 import { resolveTaxIdType } from "@/config/tax-id-types";
@@ -5,6 +6,7 @@ import type { addressSchema } from "@/features/brands/schema";
 import { deriveBrandVatTreatment } from "@/features/brands/vat-treatment";
 import { logger } from "@/lib/logger";
 import { stripe } from "@/lib/stripe";
+import { stripeIdempotencyKey } from "@/lib/stripe-idempotency";
 
 type BillingAddress = z.infer<typeof addressSchema>;
 
@@ -19,7 +21,7 @@ export async function updateStripeBillingDetails(
   billingAddress: BillingAddress,
   email?: string | null,
 ) {
-  // biome-ignore lint/plugin: existing case, see #1065
+  // biome-ignore lint/plugin/stripe-write-needs-idempotency-key: sets absolute values, so a repeat converges, see #1065
   return stripe.customers.update(stripeCustomerId, {
     address: {
       line1: billingAddress.line1,
@@ -35,6 +37,7 @@ export async function updateStripeBillingDetails(
 }
 
 export async function createStripeCustomer(params: {
+  slug: string;
   email: string;
   name: string;
   billingAddress: BillingAddress;
@@ -43,10 +46,10 @@ export async function createStripeCustomer(params: {
   taxId?: string | null;
   taxIdType?: string | null;
 }): Promise<Stripe.Customer> {
-  const { email, name, billingAddress, currency, taxId, taxIdType } = params;
+  const { slug, email, name, billingAddress, currency, taxId, taxIdType } =
+    params;
   const type = resolveTaxIdType(billingAddress.country, taxIdType);
-  // biome-ignore lint/plugin: existing case, see #1065
-  return await stripe.customers.create({
+  const customer: Stripe.CustomerCreateParams = {
     email,
     name,
     address: {
@@ -60,6 +63,15 @@ export async function createStripeCustomer(params: {
     tax_exempt: taxExemptFor(billingAddress),
     metadata: { currency },
     ...(taxId && type ? { tax_id_data: [{ type, value: taxId }] } : {}),
+  };
+  const details = createHash("sha256")
+    .update(JSON.stringify(customer))
+    .digest("hex")
+    .slice(0, 12);
+  return await stripe.customers.create(customer, {
+    idempotencyKey: stripeIdempotencyKey("brand", slug, {
+      step: `customer-${details}`,
+    }),
   });
 }
 
@@ -90,7 +102,7 @@ export async function createStripeTaxId(
   }
 
   try {
-    // biome-ignore lint/plugin: existing case, see #1065
+    // biome-ignore lint/plugin/stripe-write-needs-idempotency-key: the billing sync creates only a tax id the customer lacks, and the catch below treats a duplicate refusal as done, see #1065
     return await stripe.taxIds.create({
       type: resolvedType,
       value: taxId,

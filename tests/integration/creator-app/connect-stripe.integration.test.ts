@@ -66,6 +66,49 @@ describe("connectStripeAction", () => {
     });
   });
 
+  it("a retried Stripe connect makes one connected account per creator", async () => {
+    const own = await signedInCreator({
+      taxCountry: "NL",
+      stripeAccountId: null,
+    });
+    await connectStripeAction();
+    const first = (await creatorRow(own.creatorId)).stripeAccountId;
+    await prisma.creator.update({
+      where: { id: own.creatorId },
+      data: { stripeAccountId: null },
+    });
+
+    const result = await connectStripeAction();
+
+    expect(result).toEqual({
+      data: { url: `https://fake.stripe.local/setup/e/${first}` },
+    });
+    expect((await creatorRow(own.creatorId)).stripeAccountId).toBe(first);
+    expect(fake.services.stripe.store.accounts.size).toBe(1);
+    expect(
+      fake.services.requests(CREATE_ACCOUNT).map((r) => r.idempotencyKey),
+    ).toEqual([
+      `creator-${own.creatorId}-account`,
+      `creator-${own.creatorId}-account`,
+    ]);
+  });
+
+  it("a second Connect start gets a fresh onboarding link", async () => {
+    const own = await signedInCreator({
+      taxCountry: "NL",
+      stripeAccountId: null,
+    });
+
+    await connectStripeAction();
+    await connectStripeAction();
+
+    const links = fake.services.requests(CREATE_LINK);
+    expect(links.map((r) => r.status)).toEqual([200, 200]);
+    const keys = links.map((r) => r.idempotencyKey);
+    expect(keys[0]).not.toBe(keys[1]);
+    expect(keys).not.toContainEqual(expect.stringContaining(own.creatorId));
+  });
+
   it("mints a link for an account that already exists without creating one", async () => {
     const stripeAccountId = await fake.client.seedConnectAccount({});
     await signedInCreator({ stripeAccountId });

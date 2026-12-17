@@ -199,6 +199,18 @@ Run it by hand, never on a schedule. Run it after a billing fix, before a releas
 - A live key (`sk_live_`, `rk_live_`) needs `--confirm-live`. Pass it only with explicit operator approval.
 - Code: `src/features/money-reconciler/`. `readStripeState` reads Stripe. `compareCampaign` is pure. The contract test `tests/contract/reconciler.contract.test.ts` checks both against the sandbox.
 
+## Idempotency keys on Stripe writes
+
+Every Stripe write carries an idempotency key built with `stripeIdempotencyKey`, so a retry after a lost response replays the first result instead of running the write again. The `stripe-write-needs-idempotency-key` lint rule enforces it. A write may go without a key only when a key would make a retry wrong, and then its `biome-ignore lint/plugin/stripe-write-needs-idempotency-key:` comment says why it is safe and names `#1065`; `lint/rules.test.ts` fails on a bare or reasonless one. The exceptions (`#1065`):
+
+- The keyless draft `invoices.create` and `invoiceItems.create`: a replayed key would hand back a draft deleted since (see [`./campaigns.md`](./campaigns.md)).
+- The draft sync's `invoiceItems.create`, `invoiceItems.update` and `invoices.update`: the update calls set absolute values. The create is not idempotent: it runs only after a fresh read found no item on the draft, and two syncs of one draft never overlap, because a save holds `Campaign.invoiceWriteStartedAt`, activation holds `activationStartedAt` and refuses saves, and void-revert syncs only a campaign with no live invoice, so it creates a draft instead. A key would refuse a later save with another amount.
+- `customers.update` (brand billing details, the creator's buyer email) and both `transfers.update` metadata tags: each sets absolute values.
+- `taxIds.create`: a save first lists the customer's tax ids and creates only a missing one, and the catch treats Stripe's duplicate refusal as done.
+- `v2.core.accountLinks.create`: see [`./stripe-connect.md`](./stripe-connect.md#creator-onboarding-flow).
+
+`finalizeAndSendStripeInvoice` and `voidStripeInvoice` require a key. A brand's Stripe customer is created before its organization, so it is keyed on the resolved slug and a short hash of the details sent to Stripe: `brand-<slug>-customer-<12 hex of the SHA-256 of the create parameters>` (`#1065`, decided 2026-12-17). A retry with the same details (an owner email that already had an account, fixed on the next try) replays the same customer. A retry, or a brand deleted and created again, with changed details within 24 hours gets a new key and a new customer, so Stripe never refuses it; the first customer stays unused in Stripe.
+
 ## Policy decisions
 
 ### Replacement invoice

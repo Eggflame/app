@@ -41,6 +41,7 @@ export const adminCreateBrandAction = adminActionClient
       let customer: Awaited<ReturnType<typeof createStripeCustomer>>;
       try {
         customer = await createStripeCustomer({
+          slug,
           email: billingEmail,
           name,
           billingAddress,

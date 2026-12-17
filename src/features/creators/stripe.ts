@@ -1,5 +1,6 @@
 import type Stripe from "stripe";
 import { stripe } from "@/lib/stripe";
+import { stripeIdempotencyKey } from "@/lib/stripe-idempotency";
 import { buildCreatorAccountCreateParams } from "./stripe-account-params";
 
 export type BuyerCustomerProfile = {
@@ -26,7 +27,7 @@ export async function updateBuyerCustomerEmail({
   customerId: string;
   email: string;
 }): Promise<void> {
-  // biome-ignore lint/plugin: existing case, see #1065
+  // biome-ignore lint/plugin/stripe-write-needs-idempotency-key: sets an absolute value, so a repeat converges, see #1065
   await stripe.customers.update(
     customerId,
     { email },
@@ -79,17 +80,18 @@ export async function createBuyerCustomer({
 }
 
 export const createStripeAccount = async ({
+  creatorId,
   country,
   email,
   organizationId,
   organizationName,
 }: {
+  creatorId: string;
   country: string;
   email: string;
   organizationId: string;
   organizationName: string;
 }) => {
-  // biome-ignore lint/plugin: existing case, see #1065
   return stripe.v2.core.accounts.create(
     buildCreatorAccountCreateParams({
       country,
@@ -97,6 +99,11 @@ export const createStripeAccount = async ({
       organizationId,
       organizationName,
     }),
+    {
+      idempotencyKey: stripeIdempotencyKey("creator", creatorId, {
+        step: "account",
+      }),
+    },
   );
 };
 
@@ -126,7 +133,7 @@ export const createStripeAccountOnboardingLink = async ({
   returnUrl: string;
   refreshUrl: string;
 }) => {
-  // biome-ignore lint/plugin: existing case, see #1065
+  // biome-ignore lint/plugin/stripe-write-needs-idempotency-key: a link works once, so a replay would hand back a used link, see #1065
   return stripe.v2.core.accountLinks.create({
     account: stripeAccountId,
     use_case: {

@@ -46,6 +46,18 @@ describe("authentication", () => {
 });
 
 describe("customers and tax ids", () => {
+  it("replays a customer create for the same key and refuses the key with other parameters", async () => {
+    const key = { idempotencyKey: "brand-acme-customer" };
+
+    const created = await stripe.customers.create({ name: "Acme" }, key);
+    const replayed = await stripe.customers.create({ name: "Acme" }, key);
+
+    expect(replayed.id).toBe(created.id);
+    expect(replayed.lastResponse.headers["idempotent-replayed"]).toBe("true");
+    await expect(
+      stripe.customers.create({ name: "Other" }, key),
+    ).rejects.toMatchObject({ type: "StripeIdempotencyError" });
+  });
   it("creates, retrieves and updates customers", async () => {
     const customer = await stripe.customers.create({
       name: "Acme GmbH",
@@ -1073,6 +1085,41 @@ describe("refunds and credit notes", () => {
 
 describe("v2 core accounts", () => {
   const include = ACCOUNT_SECTIONS;
+
+  it("replays an account create for the same key and refuses the key with other parameters", async () => {
+    const params = (email: string) => ({
+      contact_email: email,
+      identity: { country: "nl" },
+    });
+    const key = { idempotencyKey: "creator-1-account" };
+
+    const created = await stripe.v2.core.accounts.create(
+      params("a@test.dev"),
+      key,
+    );
+    const replayed = await stripe.v2.core.accounts.create(
+      params("a@test.dev"),
+      key,
+    );
+
+    expect(replayed.id).toBe(created.id);
+    expect(services.stripe.store.accounts.size).toBe(1);
+    await expect(
+      stripe.v2.core.accounts.create(params("b@test.dev"), key),
+    ).rejects.toBeDefined();
+    expect(services.stripe.store.accounts.size).toBe(1);
+  });
+
+  it("runs a v2 account create again after Stripe refused it", async () => {
+    const key = { idempotencyKey: "creator-2-account" };
+
+    await expect(
+      stripe.v2.core.accounts.create({ contact_email: "c@test.dev" }, key),
+    ).rejects.toBeDefined();
+    expect(services.stripe.store.idempotency.has("creator-2-account")).toBe(
+      false,
+    );
+  });
 
   it("creates pending accounts and verifies them via the control plane", async () => {
     const created = await stripe.v2.core.accounts.create({
