@@ -416,4 +416,34 @@ describe("the activation claim", () => {
       }),
     ]);
   });
+
+  it("a retried activation after Stripe finalized the invoice finalizes and sends nothing again", async () => {
+    const draft = await draftCampaign();
+    const invoiceRow = await latestInvoice(draft.campaignId);
+    fake.services.failNext(STRIPE_ROUTES.sendInvoice, { status: 500 });
+    expect((await activate(draft.campaignId))?.serverError).toBeDefined();
+    fake.services.clearTraffic();
+
+    const retried = await activate(draft.campaignId);
+
+    expect(retried?.serverError).toBe(
+      "The brand invoice in Stripe is no longer a draft (status: open). Void it in Stripe or create a new draft before activating.",
+    );
+    expect(
+      fake.services
+        .requests()
+        .filter(
+          (r) =>
+            r.route === STRIPE_ROUTES.finalizeInvoice ||
+            r.route === STRIPE_ROUTES.sendInvoice,
+        ),
+    ).toEqual([]);
+    expect(stripeInvoices(draft.customerId)).toEqual([
+      expect.objectContaining({
+        id: invoiceRow.stripeInvoiceId,
+        status: "open",
+        sent_at: null,
+      }),
+    ]);
+  });
 });

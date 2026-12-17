@@ -273,7 +273,9 @@ describe("adminCreateBrandAction", () => {
       billingEmail: "changed@acme.test",
     });
 
-    expect(result?.serverError).toMatch(/^Stripe customer creation failed/);
+    expect(result?.serverError).toMatch(
+      /^Stripe customer creation failed\. Contact support with reference \S+\.$/,
+    );
     expect(await prisma.organization.count()).toBe(organizations);
     expect(await prisma.brand.count()).toBe(1);
   });

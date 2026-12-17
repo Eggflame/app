@@ -109,7 +109,7 @@ export async function syncStripeDraftInvoice(
   const [firstItemId, ...extraItemIds] = itemIds;
 
   if (!firstItemId) {
-    // biome-ignore lint/plugin/stripe-write-needs-idempotency-key: runs under the campaign's invoice write claim after a read found no item, and a key would refuse a later save with another amount, see #1065
+    // biome-ignore lint/plugin/stripe-write-needs-idempotency-key: runs only after a read found no item, the save and activation claims keep two syncs of one draft apart, and a key would refuse a later save with another amount, see #1065
     await stripe.invoiceItems.create({
       customer: spec.stripeCustomerId,
       invoice: stripeInvoiceId,
