@@ -66,7 +66,7 @@ describe("acquireMemory", () => {
 
     expect(await settled(second)).toBe(false);
     expect(messages).toEqual([
-      "waiting for memory: needs 2.6 GB, 0.0 GB free after a 4.0 GB reserve and 1 running heavy runs",
+      "waiting for memory: needs 2.6 GB, 0.0 GB free after a 4.0 GB reserve and 1 heavy run(s) already running",
     ]);
     expect(waitsForMemory(process.ppid, options)).toBe(true);
 

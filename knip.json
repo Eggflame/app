@@ -18,7 +18,7 @@
   ],
   "vitest": { "config": ["vitest.config.ts", "vitest.integration.config.ts"] },
   "ignore": ["services/**"],
-  "ignoreBinaries": ["agent-browser", "vm_stat"],
+  "ignoreBinaries": ["agent-browser"],
   "ignoreDependencies": ["pino-pretty"],
   "ignoreExportsUsedInFile": true
 }

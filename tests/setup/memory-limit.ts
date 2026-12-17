@@ -15,11 +15,9 @@ import { setTimeout as delay } from "node:timers/promises";
 const GB = 1024 ** 3;
 
 export const ESTIMATES = {
-  verify: 2.7 * GB,
-  "integration-file": 0.9 * GB,
-  "integration-folder": 2.6 * GB,
-  integration: 3.4 * GB,
-  e2e: 4.3 * GB,
+  verify: 3.6 * GB,
+  integration: 1.1 * GB,
+  e2e: 5.4 * GB,
   sandbox: 3.6 * GB,
   "shots-states": 7.8 * GB,
 } as const;
@@ -54,7 +52,7 @@ export const parseVmStat = (output: string) => {
 
 export const freeMemory = () => {
   if (platform() === "darwin") {
-    return parseVmStat(execFileSync("vm_stat", { encoding: "utf8" }));
+    return parseVmStat(execFileSync("/usr/bin/vm_stat", { encoding: "utf8" }));
   }
   try {
     const available = /MemAvailable:\s+(\d+) kB/.exec(
@@ -85,7 +83,7 @@ export const sumTreeRss = (psOutput: string, root: number) => {
 
 export const treeRss = (pid: number) => {
   try {
-    const output = execFileSync("ps", ["-A", "-o", "pid=,ppid=,rss="], {
+    const output = execFileSync("/bin/ps", ["-A", "-o", "pid=,ppid=,rss="], {
       encoding: "utf8",
     });
     return sumTreeRss(output, pid);
@@ -183,7 +181,7 @@ export const acquireMemory = async (
       );
       const available = free() - reserve - pending;
       if (available < estimate) {
-        return `needs ${gb(estimate)}, ${gb(Math.max(0, available))} free after a ${gb(reserve)} reserve and ${others.length} running heavy runs`;
+        return `needs ${gb(estimate)}, ${gb(Math.max(0, available))} free after a ${gb(reserve)} reserve and ${others.length} heavy run(s) already running`;
       }
     }
     writeFileSync(runFile(dir, pid), JSON.stringify(entry));
