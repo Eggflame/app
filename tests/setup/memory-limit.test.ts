@@ -28,6 +28,7 @@ import {
 
 const GB = 1024 ** 3;
 const newDir = () => mkdtempSync(path.join(tmpdir(), "memory-limit-test-"));
+const STARTED = "Mon Dec 14 09:00:00 2026";
 const plenty = () => 64 * GB;
 const deadPid = () => spawnSync("true").pid as number;
 
@@ -38,6 +39,7 @@ const machine = (free: number, rss = 0) => ({
   freeMemory: () => free,
   totalMemory: () => 16 * GB,
   treeRss: () => rss,
+  startTime: () => STARTED,
 });
 
 const writeEntry = (
@@ -47,7 +49,7 @@ const writeEntry = (
 ) =>
   writeFileSync(
     path.join(dir, `${entry.pid}${suffix}`),
-    JSON.stringify({ since: 0, started: processStart(entry.pid), ...entry }),
+    JSON.stringify({ since: 0, started: STARTED, ...entry }),
   );
 
 const acquire = (estimate: number, options: LimitOptions) =>
@@ -329,6 +331,13 @@ describe("lowPriority", () => {
       "pnpm",
       ["test"],
     ]);
+  });
+});
+
+describe("processStart", () => {
+  it("reads a live process's start time and nothing for a dead one", () => {
+    expect(processStart(process.pid)).toMatch(/\d{2}:\d{2}:\d{2} \d{4}$/);
+    expect(processStart(deadPid())).toBeUndefined();
   });
 });
 
