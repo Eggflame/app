@@ -121,6 +121,24 @@ describe("deriveWaitingOn", () => {
         amountCredited: null,
       },
     ],
+    [
+      "void",
+      {
+        stripeInvoiceStatus: "void",
+        fundsAvailableAt: null,
+        amountRefunded: null,
+        amountCredited: null,
+      },
+    ],
+    [
+      "uncollectible",
+      {
+        stripeInvoiceStatus: "uncollectible",
+        fundsAvailableAt: null,
+        amountRefunded: null,
+        amountCredited: null,
+      },
+    ],
   ])(
     "is null for an archived campaign with a %s invoice",
     (_label, invoice) => {
