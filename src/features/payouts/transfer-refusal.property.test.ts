@@ -3,7 +3,9 @@ import { describe, expect, it } from "vitest";
 import { stripeIdempotencyKey } from "@/lib/stripe-idempotency";
 import {
   isDeterministicRefusal,
+  isReplayedServerError,
   transferIdempotencyKey,
+  transferKeyExpiresAfter,
 } from "./transfer-refusal";
 
 const payoutId = fc.stringMatching(/^[0-9a-f]{24}$/);
@@ -168,5 +170,64 @@ describe("isDeterministicRefusal", () => {
       ),
       { numRuns: 300 },
     );
+  });
+});
+
+describe("isReplayedServerError", () => {
+  it("is true only for a 5xx that Stripe replayed from the key", () => {
+    fc.assert(
+      fc.property(
+        fc.integer({ min: 100, max: 599 }),
+        fc.option(fc.constantFrom("true", "false"), { nil: undefined }),
+        (statusCode, replayed) => {
+          expect(
+            isReplayedServerError({
+              statusCode,
+              headers: { "idempotent-replayed": replayed },
+            }),
+          ).toBe(statusCode >= 500 && replayed === "true");
+        },
+      ),
+    );
+  });
+
+  it("is false without a status or headers", () => {
+    expect(isReplayedServerError({})).toBe(false);
+    expect(isReplayedServerError({ statusCode: 500 })).toBe(false);
+  });
+});
+
+describe("transferKeyExpiresAfter", () => {
+  const DAY_MS = 24 * 60 * 60 * 1000;
+  const at = (ms: number) => new Date(Date.UTC(2026, 0, 1) + ms);
+
+  it("is one day after the first use of the current key", () => {
+    expect(
+      transferKeyExpiresAfter({
+        keyUsedAt: at(5_000),
+        attemptedAt: at(0),
+        refusals: 2,
+        now: at(9_000),
+      }),
+    ).toEqual(at(5_000 + DAY_MS));
+  });
+
+  it("falls back to the first attempt only while the key never moved", () => {
+    expect(
+      transferKeyExpiresAfter({
+        keyUsedAt: null,
+        attemptedAt: at(0),
+        refusals: 0,
+        now: at(9_000),
+      }),
+    ).toEqual(at(DAY_MS));
+    expect(
+      transferKeyExpiresAfter({
+        keyUsedAt: null,
+        attemptedAt: at(0),
+        refusals: 1,
+        now: at(9_000),
+      }),
+    ).toEqual(at(9_000 + DAY_MS));
   });
 });

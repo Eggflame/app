@@ -213,6 +213,8 @@ function deliverable(f: Facts): Deliverable {
                 transferRefusals: null,
                 transferAttemptedAt:
                   released || f.payout === "attempted" ? day : null,
+                transferKeyUsedAt:
+                  released || f.payout === "attempted" ? day : null,
                 selfBilledInvoice:
                   f.payout === "released"
                     ? {

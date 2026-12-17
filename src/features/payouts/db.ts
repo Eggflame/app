@@ -647,6 +647,16 @@ export async function recordPayoutTransferAttempt(
     },
     data: { transferAttemptedAt: new Date() },
   });
+  await db.payout.updateMany({
+    where: {
+      id: payoutId,
+      OR: [
+        { transferKeyUsedAt: null },
+        { transferKeyUsedAt: { isSet: false } },
+      ],
+    },
+    data: { transferKeyUsedAt: new Date() },
+  });
 }
 
 export async function recordPayoutTransferRefusal(
@@ -665,7 +675,7 @@ export async function recordPayoutTransferRefusal(
           }
         : { transferRefusals: seenRefusals }),
     },
-    data: { transferRefusals: seenRefusals + 1 },
+    data: { transferRefusals: seenRefusals + 1, transferKeyUsedAt: null },
   });
 }
 

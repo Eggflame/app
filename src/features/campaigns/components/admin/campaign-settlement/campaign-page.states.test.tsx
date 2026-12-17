@@ -329,6 +329,7 @@ function payouts(f: Facts): PayoutRow[] {
             selfBillingStartedAt: null,
             transferRefusals: null,
             transferAttemptedAt: released(k) ? day : null,
+            transferKeyUsedAt: released(k) ? day : null,
             campaign: {
               id: campaignId,
               name: "Spring Launch",

@@ -405,21 +405,37 @@ describe("ensurePayoutRecords", () => {
 });
 
 describe("recordPayoutTransferAttempt", () => {
-  it("sets the time only while no attempt is recorded", async () => {
+  it("sets each time only while it is not recorded", async () => {
     resolve(db.payout.updateMany, { count: 1 });
 
     await recordPayoutTransferAttempt("po_1");
 
-    expect(db.payout.updateMany).toHaveBeenCalledExactlyOnceWith({
-      where: {
-        id: "po_1",
-        OR: [
-          { transferAttemptedAt: null },
-          { transferAttemptedAt: { isSet: false } },
-        ],
-      },
-      data: { transferAttemptedAt: expect.any(Date) },
-    });
+    expect(vi.mocked(db.payout.updateMany).mock.calls).toEqual([
+      [
+        {
+          where: {
+            id: "po_1",
+            OR: [
+              { transferAttemptedAt: null },
+              { transferAttemptedAt: { isSet: false } },
+            ],
+          },
+          data: { transferAttemptedAt: expect.any(Date) },
+        },
+      ],
+      [
+        {
+          where: {
+            id: "po_1",
+            OR: [
+              { transferKeyUsedAt: null },
+              { transferKeyUsedAt: { isSet: false } },
+            ],
+          },
+          data: { transferKeyUsedAt: expect.any(Date) },
+        },
+      ],
+    ]);
   });
 });
 
@@ -440,7 +456,7 @@ describe("recordPayoutTransferRefusal", () => {
           { transferRefusals: { isSet: false } },
         ],
       },
-      data: { transferRefusals: 1 },
+      data: { transferRefusals: 1, transferKeyUsedAt: null },
     });
   });
 
@@ -449,7 +465,7 @@ describe("recordPayoutTransferRefusal", () => {
 
     expect(db.payout.updateMany).toHaveBeenCalledExactlyOnceWith({
       where: { id: "po_1", transferRefusals: 2 },
-      data: { transferRefusals: 3 },
+      data: { transferRefusals: 3, transferKeyUsedAt: null },
     });
   });
 });

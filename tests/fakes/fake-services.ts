@@ -11,7 +11,7 @@ import { parseFormEncoded, toFormValue } from "./encoding";
 import type { RouteKey } from "./routes";
 import type { FakeReply, FakeRequest } from "./service";
 import { splitRouteKey } from "./service";
-import { StripeFake } from "./stripe";
+import { keepReply, StripeFake } from "./stripe";
 
 /**
  * The transport around the Stripe fake: a plain node:http server (Hono is not
@@ -48,12 +48,21 @@ export interface FaultOptions {
   times?: number;
   /** Requests to let through before the fault fires. Defaults to 0. */
   skip?: number;
+  /**
+   * Stripe stores the failure under the request's idempotency key and replays
+   * it, as it does for a 5xx once the request started executing.
+   */
+  storedUnderKey?: boolean;
+  /** The request runs, so its effect exists, and then the failure answers. */
+  afterExecution?: boolean;
 }
 
 interface ArmedFault {
   /** Requests to let through before this fault fires. */
   skip: number;
   status: number;
+  storedUnderKey: boolean;
+  afterExecution: boolean;
 }
 
 interface CompiledRoute {
@@ -232,6 +241,8 @@ export class FakeServices {
       queue.push({
         skip: index === 0 ? (options.skip ?? 0) : 0,
         status: options.status ?? 500,
+        storedUnderKey: options.storedUnderKey ?? false,
+        afterExecution: options.afterExecution ?? false,
       });
     }
     this.faults.set(route, queue);
@@ -337,12 +348,8 @@ export class FakeServices {
     const fault = this.takeFault(match.key);
     const reply =
       fault !== null
-        ? this.stripe.errorEnvelope(
-            fault.status,
-            `Injected failure for ${match.key}.`,
-          )
-        : (this.stripe.authenticate(request) ??
-          this.stripe.routes[match.key](request));
+        ? this.injectFault(match.key, fault, request)
+        : this.answer(match.key, request);
 
     this.recorded.push({
       route: match.key,
@@ -358,6 +365,30 @@ export class FakeServices {
     });
 
     send(response, reply);
+  }
+
+  private answer(route: RouteKey, request: FakeRequest): FakeReply {
+    return (
+      this.stripe.authenticate(request) ?? this.stripe.routes[route](request)
+    );
+  }
+
+  private injectFault(
+    route: RouteKey,
+    fault: ArmedFault,
+    request: FakeRequest,
+  ): FakeReply {
+    if (fault.afterExecution) {
+      this.answer(route, request);
+    }
+    const reply = this.stripe.errorEnvelope(
+      fault.status,
+      `Injected failure for ${route}.`,
+    );
+    if (fault.storedUnderKey) {
+      keepReply(this.stripe.store.idempotency, request, reply);
+    }
+    return reply;
   }
 
   private runControl(pathname: string, rawBody: string): FakeReply {

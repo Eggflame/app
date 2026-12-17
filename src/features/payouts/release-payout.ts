@@ -33,7 +33,9 @@ import {
 } from "@/features/payouts/stripe";
 import {
   isDeterministicRefusal,
+  isReplayedServerError,
   transferIdempotencyKey,
+  transferKeyExpiresAfter,
 } from "@/features/payouts/transfer-refusal";
 import { SelfBilledInvoiceExistsError } from "@/features/self-billed-invoices/db";
 import {
@@ -42,6 +44,7 @@ import {
 } from "@/features/self-billed-invoices/issue-for-payout";
 import { deriveVatTreatment } from "@/features/self-billed-invoices/vat-treatment";
 import { describeStripeFailureOrRef, isStripeError } from "@/lib/action-errors";
+import { formatDateTime } from "@/lib/format";
 import { logger } from "@/lib/logger";
 import { asCents, type Cents, MAX_AMOUNT_CENTS, toMajor } from "@/lib/money";
 
@@ -474,6 +477,9 @@ async function executeTransfer(
     });
   } catch (error) {
     if (!isStripeError(error)) throw error;
+    if (isReplayedServerError(error)) {
+      return await waitForStripeKey(payout, refusals, error);
+    }
     const refused = isDeterministicRefusal(error);
     if (refused) {
       await recordPayoutTransferRefusal(payout.id, refusals);
@@ -543,6 +549,29 @@ async function executeTransfer(
   }
 
   return await recordTransfer({ payout, transfer, amountCents });
+}
+
+async function waitForStripeKey(
+  payout: ValidatedPayout,
+  refusals: number,
+  error: unknown,
+): Promise<Extract<ReleasePayoutResult, { kind: "deferred" }>> {
+  const stored = await getPayoutForRelease(payout.id);
+  const retryAfter = transferKeyExpiresAfter({
+    keyUsedAt: stored?.transferKeyUsedAt ?? payout.transferKeyUsedAt,
+    attemptedAt: stored?.transferAttemptedAt ?? payout.transferAttemptedAt,
+    refusals,
+    now: new Date(),
+  });
+  logger.warn(
+    { error, payoutId: payout.id, retryAfter },
+    "Stripe Transfer waiting: Stripe replays a server error on this idempotency key",
+  );
+  return {
+    kind: "deferred",
+    payoutId: payout.id,
+    reason: `The transfer is waiting for Stripe. Stripe answered it with a server error and gives the same answer until ${formatDateTime(retryAfter, { timeZoneName: "short" })}. Retry the release after that time. No transfer is sent twice.`,
+  };
 }
 
 async function recordTransfer({

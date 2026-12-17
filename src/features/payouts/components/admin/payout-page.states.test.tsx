@@ -117,6 +117,7 @@ function payout(f: Facts): Payout {
     selfBillingStartedAt: null,
     transferRefusals: null,
     transferAttemptedAt: f.transfer === "none" ? null : day,
+    transferKeyUsedAt: f.transfer === "none" ? null : day,
     campaign: {
       id: "64c000000000000000000001",
       name: "Spring Launch",
