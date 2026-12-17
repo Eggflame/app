@@ -72,7 +72,7 @@ Because approval, payment, and release can land in any order, `reconcileCampaign
 The two webhook triggers run `reconcileCampaign` after the reply (`afterReply`, `src/lib/after-reply.ts`, which uses `after` from `next/server`), so a campaign with many payouts cannot hold the reply past Stripe's timeout. The rule:
 
 - Before the reply, the webhook stores what Stripe changed: `invoice.paid` syncs the invoice and stores its funds date. A failure there answers 500, and Stripe retries.
-- After the reply, the releases run through the same gate and the same idempotency keys. A failure there is logged and answers nothing to Stripe. The payout stays unreleased, and the next trigger releases it: a `balance.available` sweep, an approval, an admin release or an unarchive. A release whose Transfer create had an unknown outcome retries on the same key, or adopts the Transfer through `transferAttemptedAt`, so the retry never transfers twice.
+- After the reply, the releases run through the same gate and the same idempotency keys. A failure there is logged and answers nothing to Stripe. In the `balance.available` sweep, a campaign that fails is logged and the sweep goes on with the next campaign. The payout stays unreleased, and the next trigger releases it: a `balance.available` sweep, an approval, an admin release or an unarchive. A release whose Transfer create had an unknown outcome retries on the same key, or adopts the Transfer through `transferAttemptedAt`, so the retry never transfers twice.
 - Work after the reply is best effort. A server that stops before the work ends loses it, and the next trigger repeats it.
 
 ## Brand currency

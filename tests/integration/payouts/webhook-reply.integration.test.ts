@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { STRIPE_ROUTES } from "../../fakes";
 import { prisma } from "../../helpers/db";
 import { afterReplySettled } from "../after-reply";
+import { withMongo } from "../env";
 import { fake } from "../stripe";
 import {
   activeCampaign,
@@ -143,5 +144,40 @@ describe("invariant: a release that fails after the reply is retried and never t
         createdTransfers(payoutId)[0].id,
       );
     }
+  });
+});
+
+describe("invariant: one failing campaign does not stop the balance sweep", () => {
+  it("a balance.available sweep releases the other campaigns when one campaign fails", async () => {
+    await fake.client.setBalance([{ amount: 0, currency: "eur" }]);
+    const broken = await autoPayoutCampaign([10_000]);
+    const healthy = await autoPayoutCampaign([20_000]);
+    await deliverWebhook(
+      "invoice.paid",
+      await payInStripe(broken.stripeInvoiceId),
+    );
+    await deliverWebhook(
+      "invoice.paid",
+      await payInStripe(healthy.stripeInvoiceId),
+    );
+    await withMongo(async (client) => {
+      const { ObjectId } = await import("mongodb");
+      await client
+        .db()
+        .collection("campaign")
+        .updateOne(
+          { _id: new ObjectId(broken.campaign.campaignId) },
+          { $set: { status: "unreadable" } },
+        );
+    });
+    await fake.client.setBalance([{ amount: 1_000_000, currency: "eur" }]);
+
+    const reply = await deliverWebhook("balance.available", {
+      object: "balance",
+    });
+
+    expect(reply.status).toBe(200);
+    expect(createdTransfers(broken.payoutIds[0])).toHaveLength(0);
+    expect(createdTransfers(healthy.payoutIds[0])).toHaveLength(1);
   });
 });
