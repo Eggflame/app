@@ -7,8 +7,6 @@ import {
 } from "node:http";
 import { WORKER_HEADER } from "./sandbox";
 
-export const READY_PATH = "/__e2e/ready";
-
 const HOP_BY_HOP = new Set(["connection", "keep-alive"]);
 
 const endToEnd = (rawHeaders: string[]): string[] =>
@@ -19,14 +17,16 @@ const endToEnd = (rawHeaders: string[]): string[] =>
   );
 
 /**
- * Picks the worker a request belongs to. A request without the header fails
- * loudly instead of reaching another worker's database.
+ * Picks the target of a request: the worker its header names, or the
+ * fallback when it has no header. A header that names no worker fails loudly
+ * instead of reaching another database.
  */
 export const workerFor = (
   headers: IncomingMessage["headers"],
   workers: number,
-): number | undefined => {
+): number | "fallback" | undefined => {
   const raw = headers[WORKER_HEADER];
+  if (raw === undefined) return "fallback";
   const value = Array.isArray(raw) ? raw[0] : raw;
   if (!value || !/^\d+$/.test(value)) return undefined;
   const index = Number(value);
@@ -34,23 +34,25 @@ export const workerFor = (
 };
 
 /**
- * The public origin of the e2e app. It keeps the Host header, so each app
- * sees the origin it was built for.
+ * The public origin of the sandbox and the e2e workers. It keeps the Host
+ * header, so each app sees the origin it was built for. Without a `fallback`,
+ * a request with no worker header fails too.
  */
 export const startProxy = (
   port: number,
-  targets: readonly string[],
+  { workers, fallback }: { workers: readonly string[]; fallback?: string },
 ): Promise<Server> => {
   const agent = new Agent({ keepAlive: false });
 
   const server = createServer((incoming, outgoing) => {
-    if (incoming.url === READY_PATH) {
-      outgoing.writeHead(200).end();
-      return;
-    }
-
-    const index = workerFor(incoming.headers, targets.length);
-    if (index === undefined) {
+    const index = workerFor(incoming.headers, workers.length);
+    const target =
+      index === "fallback"
+        ? fallback
+        : index !== undefined
+          ? workers[index]
+          : undefined;
+    if (target === undefined) {
       outgoing
         .writeHead(421)
         .end(
@@ -60,7 +62,7 @@ export const startProxy = (
     }
 
     const upstream = request(
-      `${targets[index]}${incoming.url}`,
+      `${target}${incoming.url}`,
       {
         method: incoming.method,
         headers: { ...incoming.headers, connection: "close" },
@@ -69,8 +71,7 @@ export const startProxy = (
       (response) => {
         outgoing.writeHead(response.statusCode ?? 502, [
           ...endToEnd(response.rawHeaders),
-          WORKER_HEADER,
-          String(index),
+          ...(index === "fallback" ? [] : [WORKER_HEADER, String(index)]),
         ]);
         response.pipe(outgoing);
       },

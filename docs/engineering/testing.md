@@ -191,7 +191,8 @@ To read a surviving mutant, download the `mutation-report` artifact of the run (
 
 | Path               | Purpose                                                            |
 | ------------------ | ------------------------------------------------------------------ |
-| `tests/setup/`     | Sandbox provisioning: env, server bootstrap, admin seed            |
+| `tests/setup/`     | Ports and env, the e2e web server, proxy, build store, admin seed  |
+| `tests/sandbox/`   | The sandbox daemon the e2e run boots or reuses (§ Sandbox)         |
 | `tests/fixtures.ts`| The `test`/`expect` every browser spec imports (worker-scoped login, auto `stripe` fixture) |
 | `tests/helpers/`   | Spec-side utilities: login, Prisma handle, seeding, UI recipes, webhook delivery |
 | `tests/e2e/`       | Browser specs (`browser` project, Desktop Chrome)                  |
@@ -200,36 +201,34 @@ To read a surviving mutant, download the `mutation-report` artifact of the run (
 
 ### Sandbox architecture
 
-[`tests/setup/sandbox.ts`](../../tests/setup/sandbox.ts) is the single source of truth for the sandbox: ports, database URL, admin credentials, and the dummy env the app boots with. Both the Playwright process and the web-server wrapper import it, which is why the ports are derived rather than random: the connection string must be derivable in both processes without passing state between them.
+The e2e suite runs on the sandbox (§ Sandbox): locally, a run boots this worktree's sandbox or reuses the one that is up, and uses its build, its proxy and the shared MongoDB. A sandbox that is up for screenshots serves e2e with no extra build. [`tests/setup/sandbox.ts`](../../tests/setup/sandbox.ts) holds the ports, database names, admin credentials and the dummy env, so every process derives them without passing state.
 
-The main checkout and CI use the fixed ports below. A linked git worktree (where `.git` is a file) gets its own block of 20 ports, picked from a hash of its path. The block starts at a multiple of 20 between 20000 and 33980, below the macOS ephemeral range. b2b-portal uses 34000 to 47980, so a worktree of each never shares a block. The e2e suite uses block+0 to block+3, in the order of the table, and block+4 to block+9 and block+14 to block+19 for the apps and services of its workers. The sandbox uses block+11 to block+13. An `E2E_*` variable still overrides a port.
+Playwright's `webServer.command` runs [`tests/setup/server.ts`](../../tests/setup/server.ts). On every run it:
 
-| Port (main checkout) | What                                        | Override        |
-| -------------------- | ------------------------------------------- | --------------- |
-| 27031 | In-memory MongoDB (not 27017, so a local `mongod` is never touched) | `E2E_MONGO_PORT` |
-| 3110  | Proxy to the app of each worker             | `E2E_APP_PORT`  |
-| 3112  | Fake external services (Stripe) of worker 0 | `E2E_FAKE_PORT` |
-| 3114  | Redirect service (`services/redirect`) of worker 0 | `E2E_SHORT_LINK_PORT` |
-| 3120 to 3129 | The app of each worker, and the fakes and redirect service of workers 1 to 3 | |
+1. Boots or reuses the sandbox in build mode, without `--keys`. It rebuilds when the code changed. In CI, or with `E2E_APP_IMAGE`, nothing else runs, so it starts the shared MongoDB, the build and the proxy itself. `E2E_MONGO_DB_PATH` puts the MongoDB on a tmpfs in CI.
+2. Keeps a template database per worktree with the schema, the two payout indexes the schema cannot express, and the admin from [`tests/setup/seed-admin.ts`](../../tests/setup/seed-admin.ts) (`admin@eggflame.com` / `HelloWorld123!`). It makes a new template only when the code or the admin seed changed.
+3. Gives each worker a fresh database from the template: a clone, or an in-place refill when the worker's database came from the same template.
+4. Per worker, starts a fake Stripe, the redirect service (`services/redirect`, against the real database, because the thing under test is that a slug minted by the app resolves) and `next start` on the sandbox build. With `E2E_APP_IMAGE`, as in CI, it runs a container of that image on the host network instead.
 
-Playwright's `webServer.command` runs [`tests/setup/server.ts`](../../tests/setup/server.ts), which provisions everything in strict order:
+It stops what it started at exit. The sandbox stays up and does not stop itself, rebuild or restart while the run lives. The run holds `.sandbox/e2e.pid` (its pid and start time, so a new process with a killed run's pid does not count), and only that run removes it. The sandbox keeps the e2e databases when it stops during a run. The build skips the TypeScript pass (`SKIP_BUILD_TYPECHECK`), because `pnpm typecheck` is the gate for types.
 
-1. Boot an in-memory **MongoDB single-node replica set** (`mongodb-memory-server`, replica set `rs0`). A replica set is required because Prisma's MongoDB connector uses transactions.
-2. Into worker 0's database `eggflame_e2e`: `prisma db push --skip-generate`, the two payout indexes the schema cannot express, and the admin from [`tests/setup/seed-admin.ts`](../../tests/setup/seed-admin.ts) (`admin@eggflame.com` / `HelloWorld123!`, plus the Eggflame organization and `Platform` row, marked `emailVerified` because sign-in enforces verification).
-3. Clone that database with its indexes into `eggflame_e2e_1` and up, one per worker.
-4. Per worker, start a fake Stripe and the **redirect service** on that worker's database. The redirect service is a standalone package with its own lockfile, so the wrapper runs `pnpm install --frozen-lockfile` inside `services/redirect` first; it runs against the real database rather than faked, because the thing under test is that a slug minted by the app resolves.
-5. `next build` once through [`tests/setup/build.ts`](../../tests/setup/build.ts), then one `next start` per worker. The build skips the TypeScript pass (`SKIP_BUILD_TYPECHECK`), because `pnpm typecheck` is the gate for types. With `E2E_APP_IMAGE` set, as in CI, it runs one container of that Docker image per worker on the host network instead.
-6. Start the proxy ([`tests/setup/proxy.ts`](../../tests/setup/proxy.ts)) on port 3110.
+**One stack per worker:** `fullyParallel` is on, and `E2E_WORKERS` (default 4) sets the worker count; `--workers` does not start more stacks. `NEXT_PUBLIC_APP_URL` is inlined at build time, so the sandbox and every worker share one public origin, the proxy on `APP_PORT`. Playwright sends the `x-e2e-worker` header from every context, and the proxy routes on it. A request without the header reaches the sandbox's own app, so `tests/setup/worker-header.test.ts` fails on a `fetch`, `newContext` or `browser.newPage` in the specs and helpers that does not pass `WORKER_HEADERS` or `CONTEXT_OPTIONS`. `tests/e2e/worker-isolation.spec.ts` proves each route reaches its own worker.
 
-There is **no `globalSetup`**: Playwright starts and awaits `webServer` before global setup runs, and the app needs its database to boot, so the wrapper owns the whole sandbox. `reuseExistingServer` is on outside CI, so a warm sandbox is reused across runs; the webServer timeout is generous (10 minutes) to cover the first MongoDB binary download plus a cold `next build`.
+A linked git worktree (where `.git` is a file) gets its own block of 20 ports, picked from a hash of its path, at a multiple of 20 between 20000 and 33980, below the macOS ephemeral range. b2b-portal uses 34000 to 47980. An `E2E_*` variable still overrides a port.
 
-**One stack per worker:** `fullyParallel` is on, and `E2E_WORKERS` (default 4) sets the worker count; `--workers` does not start more stacks. `NEXT_PUBLIC_APP_URL` is inlined at build time, so every worker's app shares one public origin. Playwright sends the `x-e2e-worker` header from every context, and the proxy routes on it; a request without it fails with 421. A context you create with `browser.newContext()` does not read the config's `use`, so pass it `CONTEXT_OPTIONS`, and a raw `fetch` to the app sends `WORKER_HEADERS`. `tests/e2e/worker-isolation.spec.ts` proves each route reaches its own worker.
+| Port (main checkout) | Worktree | What | Override |
+| --- | --- | --- | --- |
+| 19027 | 19027 | Shared MongoDB of every sandbox and e2e run | `SANDBOX_MONGO_PORT` |
+| 3110 | block+1 | Proxy: the public origin | `E2E_APP_PORT` |
+| 3112, 3114 | block+2, +3 | Fake Stripe and redirect service of worker 0 | `E2E_FAKE_PORT`, `E2E_SHORT_LINK_PORT` |
+| 3120 to 3129 | block+4 to +7, +14 to +19 | The app of each worker, and the fakes and redirect service of workers 1 to 3 | |
+| 3210 to 3214 | block+11 to +13 | The sandbox's own app, fake Stripe and redirect service | `SANDBOX_APP_PORT`, `SANDBOX_FAKE_PORT`, `SANDBOX_SHORT_LINK_PORT` |
 
 ### No external services
 
 Everything runs with dummy secrets from `sandboxEnv`:
 
-- **Stripe:** `STRIPE_API_BASE_URL` points the real Stripe SDK at the fake-services port (3112). `src/lib/stripe.ts` applies the override as SDK `host`/`port`/`protocol` options and guards production by **key prefix, not `NODE_ENV`**: the sandbox runs a real `next build` + `next start`, both of which force `NODE_ENV=production`, so the only reliable tripwire is refusing the override when `STRIPE_API_KEY` starts with `sk_live_`. `tests/setup/server.ts` starts the fake before the app, so the override is live for every request the app ever makes.
+- **Stripe:** `STRIPE_API_BASE_URL` points the real Stripe SDK at the worker's fake-services port. `src/lib/stripe.ts` applies the override as SDK `host`/`port`/`protocol` options and guards production by **key prefix, not `NODE_ENV`**: the sandbox runs a real `next build` + `next start`, both of which force `NODE_ENV=production`, so the only reliable tripwire is refusing the override when `STRIPE_API_KEY` starts with `sk_live_`. `tests/setup/server.ts` starts the fake before the app, so the override is live for every request the app ever makes.
 - **Email:** all `SCW_*` variables stay unset, so `src/lib/email.ts` falls back to the logger provider and no mail leaves the machine.
 - **Rate limiting:** Better Auth's limiter is **off** in the sandbox (`DISABLE_RATE_LIMIT=true` in [`tests/setup/sandbox.ts`](../../tests/setup/sandbox.ts)). Specs sign in and verify magic links many times per minute from one IP, which trips the 5-per-minute rule for `/magic-link/verify`.
 
@@ -238,7 +237,7 @@ Everything runs with dummy secrets from `sandboxEnv`:
 Browser specs import `test` / `expect` from [`tests/fixtures.ts`](../../tests/fixtures.ts), never from `@playwright/test` directly. It provides:
 
 - **`adminCookies`, worker-scoped.** Sign-in happens once per worker and the cookies are applied to every browser context, so specs skip the sign-in flow.
-- **`stripe`, an auto fixture.** Every test gets a `FakeStripeClient` and the fake's recorded traffic *and* armed faults are cleared before the test body runs. That is why specs can assert on `lastRequest` / `requestCount` without filtering by payload, and why an unconsumed fault cannot leak into the next test. It is `clearTraffic()`, not `reset()`: seeded Stripe records survive the whole run, matching the shared database.
+- **`stripe`, an auto fixture.** Every test gets a `FakeStripeClient` and the fake's recorded traffic *and* armed faults are cleared before the test body runs. That is why specs can assert on `lastRequest` / `requestCount` without filtering by payload, and why an unconsumed fault cannot leak into the next test. It is `clearTraffic()`, not `reset()`: seeded Stripe records survive the whole run, matching the shared database. Work the app runs after a webhook's reply (`afterReply`) is not part of the test that sent the webhook, so that test waits for the work's last write, as `seedAutoPayoutWithPendingFunds` in `tests/e2e/payouts.spec.ts` waits for the campaign to complete. Otherwise its Stripe calls land in the next test's traffic.
 
 ### Spec-side helpers
 
@@ -250,9 +249,9 @@ Browser specs import `test` / `expect` from [`tests/fixtures.ts`](../../tests/fi
 
 ## Conventions for new tests
 
-- **Uniqueness over cleanup.** The database lives for the whole run and specs share it. Seed rows with unique identifiers (slugs, emails) per spec instead of truncating between tests; assertions should scope to what the spec created.
+- **Uniqueness over cleanup.** A worker's database is fresh at the start of a run, then lives for the whole run and its specs share it. Seed rows with unique identifiers (slugs, emails) per spec instead of truncating between tests; assertions should scope to what the spec created.
 - **No time mocking in e2e.** Fake timers stop at the unit layer. When a spec needs "an invoice from last month", backdate the row through the test-side Prisma client rather than bending the app's clock.
-- **Tests never hit external services.** Unit tests mock the `src/lib` seam; e2e specs go through the fakes on port 3112. If a new integration is added, it gets a fake or a logger fallback before it gets a spec.
+- **Tests never hit external services.** Unit tests mock the `src/lib` seam; e2e specs go through each worker's fakes. If a new integration is added, it gets a fake or a logger fallback before it gets a spec.
 
 ### Selector conventions (browser specs)
 
@@ -283,19 +282,19 @@ pnpm sandbox stop             # stop everything and remove demo.json
 pnpm sandbox status           # print demo.json, or "not running" with exit 1
 ```
 
-`start` spawns one detached daemon. It runs the fake services, the redirect service and the app, and uses the machine's shared MongoDB (below). The app, the database and the redirect service boot at the same time. The daemon pid is in `.sandbox/daemon.pid`, its mode and build state in `.sandbox/daemon.json`, and its output in `.sandbox/sandbox.log`.
+`start` spawns one detached daemon. It runs the fake services, the redirect service, the app and, in build mode, the proxy on the public port (`APP_PORT`), and uses the machine's shared MongoDB (below). The app, the database and the redirect service boot at the same time. The proxy sends a request without the `x-e2e-worker` header to the sandbox's app, so the e2e suite runs its workers behind the same origin (§ Sandbox architecture). The daemon pid is in `.sandbox/daemon.pid`, its mode and build state in `.sandbox/daemon.json`, and its output in `.sandbox/sandbox.log`.
 
-By default the app is a production build: `next build` into `.sandbox/next`, then `next start`. Several worktrees run sandboxes at once, and `next dev` keeps compiling and holds over 1 GB per sandbox, while `next start` needs about 350 MB after one build of about 20 seconds. The build has its own `distDir` (`NEXT_DIST_DIR` in `next.config.ts`), because `next build` for the e2e suite writes `.next` with other ports inlined. `tsconfig.json` lists the type globs of that `distDir`, or every build rewrites it.
+By default the app is a production build: `next build` into `.sandbox/next`, then `next start`. Several worktrees run sandboxes at once, and `next dev` keeps compiling and holds over 1 GB per sandbox, while `next start` needs about 350 MB after one build of about 20 seconds. The e2e workers run on the same build. It has its own `distDir` (`NEXT_DIST_DIR` in `next.config.ts`), so `pnpm build` and `next dev` in `.next` never overwrite it. `tsconfig.json` lists the type globs of that `distDir`, or every build rewrites it.
 
 `start`, `open`, `shots` and `flow` rebuild when the code changed. [`tests/sandbox/fingerprint.ts`](../../tests/sandbox/fingerprint.ts) hashes the working tree (tracked and untracked files, without docs, tests and Markdown). A rebuild restarts only the app, so the database and its seeded ids stay.
 
 The sandbox and the e2e suite share production builds across worktrees through a store in `~/.cache/eggflame-builds` ([`tests/setup/build-cache.ts`](../../tests/setup/build-cache.ts)). A build is stored under a key from everything that changes its output: the source fingerprint, the dist dir, the build env, the `.env*` files, the generated Prisma client, the installed packages and the Node version. Every worktree builds with the same env, with `NEXT_PUBLIC_APP_URL` set to a placeholder origin. A worktree that finds its key copies the build (a copy-on-write clone on APFS) and writes its own origin and path into the few files that hold them. The least recently used builds go when the store passes 3000 MB. `BUILD_CACHE_DIR` and `BUILD_CACHE_MAX_MB` change the place and the limit; CI does not use the store.
 
-`start --dev` runs `next dev` instead, so file changes hot reload. Use it when a person watches a page while you edit. A running build sandbox restarts in dev mode, and reseeds its database.
+`start --dev` runs `next dev` instead, on the public port with no proxy, so file changes hot reload. Use it when a person watches a page while you edit. A running build sandbox restarts in dev mode, and reseeds its database. An e2e run restarts a dev sandbox in build mode.
 
 `start --keys` adds the values in `.env.local`, for example a Stripe test key, so the sandbox talks to real Stripe test mode instead of the fake. The sandbox keeps its own database, port and origin, whatever `.env.local` sets for them, because seeding and stopping empty that database. It refuses a live Stripe key. The other commands keep the running sandbox's keys; a plain `start` restarts it without them. Data seeded in the fake Stripe has no match in real Stripe.
 
-The sandbox stops itself after 5 minutes without use: no sandbox command and no `next dev` output. Set `SANDBOX_IDLE_MINUTES` to change that. `shots --stop` stops it after the screenshots.
+The sandbox stops itself after 5 minutes without use: no sandbox command, no `next dev` output and no e2e run. Set `SANDBOX_IDLE_MINUTES` to change that. `shots --stop` stops it after the screenshots.
 
 `shots` writes a full-page PNG per route, size (desktop 1440x900, phone 375x667) and theme (light, dark), named `<route>--<size>--<theme>.png`, into `.sandbox/shots/<time>/` unless `--out` names a folder. It waits until each page is ready. It exits with 1 and names the element when a page or a scroll container scrolls sideways. `--record` adds a scroll-through `.webm` per route and size.
 
@@ -303,18 +302,9 @@ For a click-through, write a file in the git-ignored `.sandbox/flows/` that defa
 
 `open` needs the external `agent-browser` CLI. It signs in as the persona, opens the route, waits until the page is ready and prints the snapshot. It uses one browser session per sandbox.
 
-A sandbox in the main checkout uses the e2e ports plus 100 for the app, the fake services and the redirect service. A linked worktree uses block+11 to block+13 of its own block, so two worktrees run at the same time with no setup.
+The sandbox's URL is the e2e public origin, `APP_PORT` (§ Sandbox architecture has the ports), so two worktrees run at the same time with no setup.
 
-All sandboxes on a machine share one in-memory MongoDB replica set on port 19027, below the first port block. Each sandbox has its own database, `eggflame_sandbox_<hash of the worktree path>`, so `reset` and seeding touch only that sandbox. The MongoDB runs as its own detached process ([`tests/sandbox/mongo-daemon.ts`](../../tests/sandbox/mongo-daemon.ts)), started by the first sandbox that needs it, so stopping any sandbox leaves it for the others. Each running sandbox holds a lease file in `~/.cache/eggflame-sandbox-mongo/leases/` named after its pid. A lease of a dead pid does not count. The MongoDB stops after 5 minutes with no live lease (`SANDBOX_MONGO_IDLE_MINUTES`). A sandbox drops its database when it stops. [`tests/sandbox/shared-mongo.ts`](../../tests/sandbox/shared-mongo.ts) holds the lease and start logic.
-
-| Port (main checkout) | What                         |
-| -------------------- | ---------------------------- |
-| 19027                | Shared MongoDB (every sandbox) |
-| 3210                 | App                          |
-| 3212                 | Fake external services       |
-| 3214                 | Redirect service             |
-
-In a worktree the order is block+11 app, block+12 fake services and block+13 redirect service. The `SANDBOX_MONGO_PORT`, `SANDBOX_APP_PORT`, `SANDBOX_FAKE_PORT` and `SANDBOX_SHORT_LINK_PORT` variables still override a port.
+All sandboxes on a machine share one in-memory MongoDB replica set on port 19027, below the first port block. Each sandbox has its own database, `eggflame_sandbox_<hash of the worktree path>`, so `reset` and seeding touch only that sandbox. The e2e databases of a worktree are `eggflame_e2e_<hash>` and up. The MongoDB runs as its own detached process ([`tests/sandbox/mongo-daemon.ts`](../../tests/sandbox/mongo-daemon.ts)), started by the first sandbox that needs it, so stopping any sandbox leaves it for the others. Each running sandbox and e2e run holds a lease file in `~/.cache/eggflame-sandbox-mongo/leases/` named after its pid. A lease of a dead pid does not count. The MongoDB stops after 5 minutes with no live lease (`SANDBOX_MONGO_IDLE_MINUTES`). A sandbox drops its database when it stops. [`tests/sandbox/shared-mongo.ts`](../../tests/sandbox/shared-mongo.ts) holds the lease and start logic.
 
 The URLs use `127.0.0.1`, the same host the e2e fixtures sign in on. `next dev` blocks its dev resources for any host but `localhost`, so the sandbox sets `SANDBOX_DEV_ORIGIN=127.0.0.1` and `next.config.ts` passes it to `allowedDevOrigins`. Without it the page never hydrates. The e2e production build never sets it.
 

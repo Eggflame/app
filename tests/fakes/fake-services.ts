@@ -179,6 +179,10 @@ export class FakeServices {
     RouteKey,
     { arrive: () => void; released: Promise<void> }[]
   >();
+  private readonly remoteHolds = new Map<
+    RouteKey,
+    { held: boolean; release: () => void }
+  >();
   private recorded: RecordedRequest[] = [];
 
   constructor() {
@@ -231,6 +235,7 @@ export class FakeServices {
   clearTraffic(): void {
     this.faults.clear();
     this.holds.clear();
+    for (const route of [...this.remoteHolds.keys()]) this.release(route);
     this.recorded = [];
   }
 
@@ -265,6 +270,25 @@ export class FakeServices {
     const hold = { arrive, released };
     this.holds.set(route, [...(this.holds.get(route) ?? []), hold]);
     return { arrived, release };
+  }
+
+  /** `holdNext` for a test in another process, which polls `isHeld`. */
+  hold(route: RouteKey): void {
+    const { arrived, release } = this.holdNext(route);
+    const entry = { held: false, release };
+    void arrived.then(() => {
+      entry.held = true;
+    });
+    this.remoteHolds.set(route, entry);
+  }
+
+  isHeld(route: RouteKey): boolean {
+    return this.remoteHolds.get(route)?.held ?? false;
+  }
+
+  release(route: RouteKey): void {
+    this.remoteHolds.get(route)?.release();
+    this.remoteHolds.delete(route);
   }
 
   requests(route?: RouteKey): RecordedRequest[] {

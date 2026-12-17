@@ -9,8 +9,11 @@ describe("workerFor", () => {
     expect(workerFor({ [WORKER_HEADER]: "2" }, 4)).toBe(2);
   });
 
+  it("sends a request without the header to the fallback", () => {
+    expect(workerFor({}, 4)).toBe("fallback");
+  });
+
   it.each([
-    ["no header", {}],
     ["a worker the sandbox did not start", { [WORKER_HEADER]: "4" }],
     ["a header that is not a number", { [WORKER_HEADER]: "one" }],
     ["an empty header", { [WORKER_HEADER]: "" }],
@@ -46,7 +49,9 @@ describe("startProxy", () => {
     });
     await new Promise<void>((resolve) => app.listen(0, "127.0.0.1", resolve));
     servers.push(app);
-    const proxy = await startProxy(0, [`http://127.0.0.1:${portOf(app)}`]);
+    const proxy = await startProxy(0, {
+      workers: [`http://127.0.0.1:${portOf(app)}`],
+    });
     servers.push(proxy);
 
     for (const _ of [1, 2, 3]) {
@@ -60,11 +65,44 @@ describe("startProxy", () => {
     expect(connections).toBe(3);
   });
 
+  const listen = async (body: string) => {
+    const app = createServer((_, response) => response.end(body));
+    await new Promise<void>((resolve) => app.listen(0, "127.0.0.1", resolve));
+    servers.push(app);
+    return `http://127.0.0.1:${portOf(app)}`;
+  };
+
+  it("sends a request without the header to the sandbox's own app, and one with it to the worker", async () => {
+    const proxy = await startProxy(0, {
+      workers: [await listen("worker")],
+      fallback: await listen("sandbox"),
+    });
+    servers.push(proxy);
+    const url = `http://127.0.0.1:${portOf(proxy)}/`;
+
+    const plain = await fetch(url);
+    expect(await plain.text()).toBe("sandbox");
+    expect(plain.headers.get(WORKER_HEADER)).toBeNull();
+    const worker = await fetch(url, { headers: { [WORKER_HEADER]: "0" } });
+    expect(await worker.text()).toBe("worker");
+  });
+
+  it("refuses a request without the header when there is no fallback", async () => {
+    const proxy = await startProxy(0, { workers: [await listen("worker")] });
+    servers.push(proxy);
+
+    const response = await fetch(`http://127.0.0.1:${portOf(proxy)}/`);
+
+    expect(response.status).toBe(421);
+  });
+
   it("keeps the browser connection open when it closes the upstream one", async () => {
     const app = createServer((_, response) => response.end("ok"));
     await new Promise<void>((resolve) => app.listen(0, "127.0.0.1", resolve));
     servers.push(app);
-    const proxy = await startProxy(0, [`http://127.0.0.1:${portOf(app)}`]);
+    const proxy = await startProxy(0, {
+      workers: [`http://127.0.0.1:${portOf(app)}`],
+    });
     servers.push(proxy);
 
     const connection = await new Promise<string | undefined>(
