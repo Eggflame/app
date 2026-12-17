@@ -61,6 +61,8 @@ export function DeliverableDetail({
   deadline,
   publishedUrl,
   row,
+  transferAttempted,
+  releaseClaimed,
   currency,
   campaignStatus,
   cancelledAt,
@@ -81,6 +83,8 @@ export function DeliverableDetail({
   deadline: Date | null;
   publishedUrl: string | null;
   row: SettlementRow;
+  transferAttempted: boolean;
+  releaseClaimed: boolean;
   currency: string;
   campaignStatus: CampaignStatus;
   cancelledAt: Date | null;
@@ -198,7 +202,13 @@ export function DeliverableDetail({
     whenSucceeded(approve.executeAsync({ deliverableId }), () =>
       toast.success(`Approved ${row.creatorName}'s deliverable`),
     );
-  const showUndo = active && !locked && approved && !released;
+  const showUndo =
+    active &&
+    !locked &&
+    approved &&
+    !released &&
+    !transferAttempted &&
+    !releaseClaimed;
 
   const cta =
     next.cta === "approve" ? (

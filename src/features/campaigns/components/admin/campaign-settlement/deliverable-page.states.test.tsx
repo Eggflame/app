@@ -343,7 +343,7 @@ describe("admin deliverable page over every reachable state", () => {
     expect(checkStates(states, { refusals })).toEqual([]);
   });
 
-  it.fails("#1119: offers no Undo approval once a release was attempted or claimed", () => {
+  it("#1119: offers no Undo approval once a release was attempted or claimed", () => {
     expect(
       refusedOffers(states, [
         { action: "Undo approval", refuses: undoRefusal },
