@@ -5,6 +5,7 @@ const values = {
   brief: " Launch brief ",
   internalNotes: "",
   targetDate: "2026-11-01",
+  destinationUrl: "https://brand.test/launch",
 };
 
 describe("campaignEditorPayload", () => {
@@ -13,7 +14,14 @@ describe("campaignEditorPayload", () => {
       brief: "Launch brief",
       internalNotes: null,
       targetDate: "2026-11-01",
+      destinationUrl: "https://brand.test/launch",
     });
+  });
+
+  it("clears the campaign destination when emptied", () => {
+    expect(
+      campaignEditorPayload({ ...values, destinationUrl: "" }, false),
+    ).toMatchObject({ destinationUrl: null });
   });
 
   it("clears the target date when emptied", () => {

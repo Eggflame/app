@@ -67,12 +67,14 @@ export function campaignHeaderActionAvailability(
   stripeInvoiceUrl: string | null,
   invoiceStatus: string | null = null,
   archived = false,
+  hasReleasedPayout = false,
 ): CampaignHeaderActionAvailability {
   return {
     duplicate: true,
     viewStripeInvoice: stripeInvoiceUrl != null,
     copyLink: true,
-    voidInvoice: status === "active" && invoiceStatus === "open",
+    voidInvoice:
+      status === "active" && invoiceStatus === "open" && !hasReleasedPayout,
     cancelCampaign: status === "active",
     deleteDraft: status === "draft",
     archive: status !== "draft" && !archived,
@@ -87,6 +89,7 @@ export function CampaignHeaderActions({
   stripeInvoiceUrl = null,
   invoice = null,
   archived = false,
+  hasReleasedPayout = false,
 }: {
   campaignId: string;
   campaignStatus: CampaignStatus;
@@ -94,6 +97,7 @@ export function CampaignHeaderActions({
   stripeInvoiceUrl?: string | null;
   invoice?: { id: string; status: string | null } | null;
   archived?: boolean;
+  hasReleasedPayout?: boolean;
 }) {
   const [voidOpen, setVoidOpen] = useState(false);
   const [cancelOpen, setCancelOpen] = useState(false);
@@ -131,6 +135,7 @@ export function CampaignHeaderActions({
     stripeInvoiceUrl,
     invoice?.status ?? null,
     archived,
+    hasReleasedPayout,
   );
 
   return (

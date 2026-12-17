@@ -103,7 +103,11 @@ export function deriveDeliverableNextAction(
     };
   }
   if (campaignStatus !== "active") {
-    return { ...INACTIVE[campaignStatus], cta: null };
+    const inactive = { ...INACTIVE[campaignStatus], cta: null };
+    if (campaignStatus === "draft" && row.deliverable?.status === "approved") {
+      return { ...inactive, description: null };
+    }
+    return inactive;
   }
   if (row.deliverable?.status !== "approved" && locked) {
     return {

@@ -33,6 +33,7 @@ import { invoiceActionAvailability } from "@/features/invoices/display";
 import { whenSucceeded } from "@/lib/when-succeeded";
 
 interface InvoiceDetailActionsProps {
+  hasReleasedPayout: boolean;
   invoiceId: string;
   status: string;
   stripeUrl: string;
@@ -44,6 +45,7 @@ export function InvoiceDetailActions({
   status,
   stripeUrl,
   invoicePdf,
+  hasReleasedPayout,
 }: InvoiceDetailActionsProps) {
   const [confirmVoid, setConfirmVoid] = useState(false);
 
@@ -53,7 +55,7 @@ export function InvoiceDetailActions({
       toast.error(error.serverError ?? "Failed to void invoice"),
   });
 
-  const availability = invoiceActionAvailability(status);
+  const availability = invoiceActionAvailability(status, hasReleasedPayout);
   const hasOverflowItems = Boolean(invoicePdf) || availability.voidInvoice;
 
   return (

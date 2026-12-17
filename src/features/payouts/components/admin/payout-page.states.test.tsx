@@ -117,6 +117,7 @@ function payout(f: Facts): Payout {
     selfBillingStartedAt: null,
     transferRefusals: null,
     transferAttemptedAt: f.transfer === "none" ? null : day,
+    transferKeyUsedAt: f.transfer === "none" ? null : day,
     campaign: {
       id: "64c000000000000000000001",
       name: "Spring Launch",
@@ -262,11 +263,11 @@ describe("admin payout page over every reachable state", () => {
     ).toEqual([]);
   });
 
-  it.fails("#1112: offers no Link a transfer form on a locked campaign", () => {
+  it("#1112: offers no Link a transfer form on a locked campaign", () => {
     expect(refusedOffers(states, [linkTransfer])).toEqual([]);
   });
 
-  it.fails("#1113: a locked campaign's payout reads neither Awaiting payment nor Ready to release", () => {
+  it("#1113: a locked campaign's payout reads neither Awaiting payment nor Ready to release", () => {
     const misread = states.filter(
       (s) =>
         isLocked(s.facts) &&

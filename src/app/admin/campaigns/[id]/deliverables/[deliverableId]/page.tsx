@@ -215,6 +215,8 @@ export default async function AdminDeliverableDetailPage({
         deadline={deliverable.deadline}
         publishedUrl={deliverable.publishedUrl}
         row={row}
+        transferAttempted={lineItem.payouts.some((p) => p.transferAttemptedAt)}
+        releaseClaimed={Boolean(deliverable.releaseClaimedAt)}
         currency={campaign.currency}
         campaignStatus={campaign.status}
         cancelledAt={campaign.cancelledAt}

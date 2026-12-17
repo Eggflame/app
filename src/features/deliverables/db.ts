@@ -307,6 +307,30 @@ export const mintTrackedLink = async (
   );
 };
 
+/** The campaign destination and the deliverables of the campaign with no link. */
+export const getCampaignUnlinkedDeliverables = async (campaignId: string) => {
+  const campaign = await db.campaign.findUnique({
+    where: { id: campaignId },
+    select: {
+      destinationUrl: true,
+      lineItems: {
+        select: {
+          deliverable: {
+            select: { id: true, trackedLink: { select: { id: true } } },
+          },
+        },
+      },
+    },
+  });
+  if (!campaign) return null;
+  return {
+    destinationUrl: campaign.destinationUrl,
+    deliverableIds: campaign.lineItems.flatMap(({ deliverable }) =>
+      deliverable && !deliverable.trackedLink ? [deliverable.id] : [],
+    ),
+  };
+};
+
 export const updateTrackedLinkDestination = async (
   deliverableId: string,
   destinationUrl: string,

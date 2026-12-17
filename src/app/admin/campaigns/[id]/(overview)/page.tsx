@@ -17,6 +17,7 @@ import { buildSettlementRow } from "@/features/campaigns/components/admin/campai
 import { CampaignDetailTabs } from "@/features/campaigns/components/admin/campaign-settlement/campaign-detail-tabs";
 import {
   CampaignBriefField,
+  CampaignDestinationField,
   CampaignEditor,
   CampaignNotesField,
   CampaignTargetDateField,
@@ -111,6 +112,7 @@ export default async function CampaignDetailPage({
   };
 
   const header = (
+    hasReleasedPayout: boolean,
     invoice: {
       id: string;
       stripeInvoiceStatus: string | null;
@@ -139,6 +141,7 @@ export default async function CampaignDetailPage({
           campaignStatus={campaign.status}
           brandId={campaign.brandId}
           archived={isArchived}
+          hasReleasedPayout={hasReleasedPayout}
           stripeInvoiceUrl={invoice?.stripeDashboardUrl ?? null}
           invoice={
             invoice
@@ -202,7 +205,7 @@ export default async function CampaignDetailPage({
     return (
       <div className="container mx-auto space-y-6">
         <BreadcrumbOverride segment={id} label={campaign.name} />
-        {header(draftInvoice)}
+        {header(false, draftInvoice)}
         <EditCampaignForm
           initialData={campaign}
           brands={brands}
@@ -323,7 +326,9 @@ export default async function CampaignDetailPage({
 
   const locked = isCampaignLocked(campaign);
 
-  const payoutCount = rows.filter((r) => r.payout).length;
+  const payoutCount = rows.filter(
+    (r) => r.eligible && !r.payout?.transferId,
+  ).length;
 
   const hasUnreleasedPayout = rows.some(
     (r) => r.payout && !r.payout.transferId,
@@ -341,7 +346,10 @@ export default async function CampaignDetailPage({
   return (
     <div className="container mx-auto space-y-6">
       <BreadcrumbOverride segment={id} label={campaign.name} />
-      {header(invoice)}
+      {header(
+        payouts.some((p) => p.stripeTransferId != null),
+        invoice,
+      )}
       <SettlementActionsProvider>
         <CampaignEditor
           campaignId={campaign.id}
@@ -349,6 +357,7 @@ export default async function CampaignDetailPage({
           brief={campaign.brief}
           internalNotes={campaign.internalNotes}
           targetDate={campaign.targetDate}
+          destinationUrl={campaign.destinationUrl}
           locked={locked}
         >
           <div className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_19rem] xl:items-start">
@@ -404,6 +413,7 @@ export default async function CampaignDetailPage({
                 deliverables={
                   <div className="space-y-6">
                     <CampaignTargetDateField />
+                    <CampaignDestinationField />
                     <CampaignBriefField />
                     <DeliverablesTable
                       rows={rows}

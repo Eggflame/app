@@ -93,9 +93,7 @@ export default async function CreatorDetailPage({
   if (creator.stripeAccountId) {
     try {
       stripeStatus = await getCreatorStripeAccount(creator.stripeAccountId);
-    } catch {
-      // stripeStatus remains null; section will show degraded state
-    }
+    } catch {}
   }
 
   return (

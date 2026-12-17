@@ -214,6 +214,7 @@ function campaign(f: Facts): Campaign {
     cancelledAt: f.status === "cancelled" ? day : null,
     archivedAt: f.archived ? day : null,
     targetDate: null,
+    destinationUrl: null,
     brandId: "64e000000000000000000001",
     brand: {
       id: "64e000000000000000000001",
@@ -329,6 +330,7 @@ function payouts(f: Facts): PayoutRow[] {
             selfBillingStartedAt: null,
             transferRefusals: null,
             transferAttemptedAt: released(k) ? day : null,
+            transferKeyUsedAt: released(k) ? day : null,
             campaign: {
               id: campaignId,
               name: "Spring Launch",
@@ -554,7 +556,7 @@ describe("admin campaign page over every reachable state", () => {
     ).toEqual([]);
   });
 
-  it.fails("#1120: shows the releasable count on the Payouts tab, as docs/domain/campaigns.md says", () => {
+  it("#1120: shows the releasable count on the Payouts tab, as docs/domain/campaigns.md says", () => {
     const counted = states.filter(
       (s) =>
         s.name === "active inv:open rows:pending,approved [deliverables]" &&

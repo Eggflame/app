@@ -263,7 +263,7 @@ describe("admin creator page over every reachable state", () => {
     ).toEqual([]);
   });
 
-  it.fails("#1114: a failed Stripe read never says Onboarding incomplete", () => {
+  it("#1114: a failed Stripe read never says Onboarding incomplete", () => {
     const misread = states.filter(
       (s) =>
         s.facts.account === "unreachable" &&

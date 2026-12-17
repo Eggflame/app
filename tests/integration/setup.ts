@@ -1,6 +1,7 @@
 import { afterAll, beforeEach, vi } from "vitest";
 import { resetActor } from "@/test/actor";
 import { startFakeServices } from "../fakes";
+import { afterReplySettled } from "./after-reply";
 import {
   createDatabase,
   dropDatabase,
@@ -18,6 +19,11 @@ vi.mock("next/headers", async () => {
   };
 });
 
+vi.mock("next/server", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("next/server")>()),
+  after: (await import("./after-reply")).after,
+}));
+
 vi.mock("next/cache", async (importOriginal) => ({
   ...(await importOriginal<typeof import("next/cache")>()),
   revalidatePath: () => undefined,
@@ -33,6 +39,7 @@ Object.assign(process.env, integrationEnv(services.url));
 await createDatabase();
 
 beforeEach(async () => {
+  await afterReplySettled();
   resetActor();
   forgetSessions();
   services.reset();

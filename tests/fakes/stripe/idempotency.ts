@@ -35,6 +35,18 @@ function fingerprint(request: FakeRequest): string {
   );
 }
 
+/** Stores `reply` as the outcome of the request's idempotency key, if it has one. */
+export function keepReply(
+  kept: Map<string, IdempotentOutcome>,
+  request: FakeRequest,
+  reply: FakeReply,
+): void {
+  const key = request.headers["idempotency-key"];
+  if (key) {
+    kept.set(key, { fingerprint: fingerprint(request), reply });
+  }
+}
+
 /**
  * Stripe keeps the reply of a request that started executing under its
  * idempotency key, replays it for the same parameters and refuses the key with

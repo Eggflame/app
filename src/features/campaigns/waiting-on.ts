@@ -57,7 +57,7 @@ export function deriveWaitingOn(input: DeriveWaitingOnInput): WaitingOn {
   }
 
   if (isUnresolvableInvoiceStatus(invoiceStatus)) {
-    return { kind: "fix-invoice" };
+    return input.archived ? null : { kind: "fix-invoice" };
   }
 
   const pendingReview = input.lineItems.filter(

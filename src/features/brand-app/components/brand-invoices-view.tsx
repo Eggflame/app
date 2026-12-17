@@ -64,7 +64,7 @@ export function BrandInvoicesView({
         <div className="space-y-1.5">
           <PageTitle>Invoices</PageTitle>
           <p className="text-sm text-muted-foreground">
-            Each campaign has one invoice. Payment runs through Stripe.
+            Pay each invoice on its Stripe page.
           </p>
         </div>
 

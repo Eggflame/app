@@ -34,11 +34,18 @@ export function StripeConnectSection({
   const isMerchantActive = !!stripeStatus?.isMerchantActive;
   const isVerified = stripeStatus?.isVerified ?? false;
 
+  const isUnreadable = isConnected && stripeStatus === null;
+
   const overall = !isConnected
     ? { label: "Not connected", tone: "muted" as const }
-    : isVerified
-      ? { label: "Active", tone: "success" as const }
-      : { label: "Onboarding incomplete", tone: "warning" as const };
+    : isUnreadable
+      ? {
+          label: "Could not load the Stripe account status",
+          tone: "muted" as const,
+        }
+      : isVerified
+        ? { label: "Active", tone: "success" as const }
+        : { label: "Onboarding incomplete", tone: "warning" as const };
 
   return (
     <SectionShell
@@ -63,24 +70,26 @@ export function StripeConnectSection({
             </a>
           ) : null}
         </div>
-        <ul className="divide-y divide-border">
-          <Stage label="Account created" complete={isConnected} />
-          <Stage
-            label="Onboarding details submitted"
-            complete={isOnboarded}
-            disabled={!isConnected}
-          />
-          <Stage
-            label="Payouts enabled"
-            complete={isRecipientActive}
-            disabled={!isConnected}
-          />
-          <Stage
-            label="Invoicing enabled"
-            complete={isMerchantActive}
-            disabled={!isConnected}
-          />
-        </ul>
+        {isUnreadable ? null : (
+          <ul className="divide-y divide-border">
+            <Stage label="Account created" complete={isConnected} />
+            <Stage
+              label="Onboarding details submitted"
+              complete={isOnboarded}
+              disabled={!isConnected}
+            />
+            <Stage
+              label="Payouts enabled"
+              complete={isRecipientActive}
+              disabled={!isConnected}
+            />
+            <Stage
+              label="Invoicing enabled"
+              complete={isMerchantActive}
+              disabled={!isConnected}
+            />
+          </ul>
+        )}
         {taxIdTypes.length > 0 ? (
           <div className="flex flex-wrap items-center gap-2 border-t border-border px-4 py-3 text-sm">
             <span className="text-muted-foreground">

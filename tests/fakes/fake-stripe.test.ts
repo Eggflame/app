@@ -895,6 +895,71 @@ describe("transfers and balance", () => {
       expect(services.stripe.store.transfers.size).toBe(1);
     });
 
+    it("replays a 500 stored under the key until the key expires", async () => {
+      const account = await verifiedAccount();
+      await client.setBalance([{ amount: 10000, currency: "eur" }]);
+      await client.failNext(STRIPE_ROUTES.createTransfer, {
+        status: 500,
+        storedUnderKey: true,
+      });
+      await expect(
+        stripe.transfers.create(params(account), { idempotencyKey: "key-1" }),
+      ).rejects.toMatchObject({ statusCode: 500 });
+
+      await expect(
+        stripe.transfers.create(params(account), { idempotencyKey: "key-1" }),
+      ).rejects.toMatchObject({
+        statusCode: 500,
+        type: "StripeAPIError",
+        headers: expect.objectContaining({ "idempotent-replayed": "true" }),
+      });
+      expect(services.stripe.store.transfers.size).toBe(0);
+
+      await client.expireIdempotencyKey("key-1");
+      const transfer = await stripe.transfers.create(params(account), {
+        idempotencyKey: "key-1",
+      });
+      expect(
+        transfer.lastResponse.headers["idempotent-replayed"],
+      ).toBeUndefined();
+      expect(services.stripe.store.transfers.size).toBe(1);
+    });
+
+    it("creates the transfer and replays the 500 when the failure comes after execution", async () => {
+      const account = await verifiedAccount();
+      await client.setBalance([{ amount: 10000, currency: "eur" }]);
+      await client.failNext(STRIPE_ROUTES.createTransfer, {
+        status: 500,
+        storedUnderKey: true,
+        afterExecution: true,
+      });
+      await expect(
+        stripe.transfers.create(params(account), { idempotencyKey: "key-1" }),
+      ).rejects.toMatchObject({ statusCode: 500 });
+
+      await expect(
+        stripe.transfers.create(params(account), { idempotencyKey: "key-1" }),
+      ).rejects.toMatchObject({
+        statusCode: 500,
+        headers: expect.objectContaining({ "idempotent-replayed": "true" }),
+      });
+      expect(services.stripe.store.transfers.size).toBe(1);
+    });
+
+    it("runs the request again on the same key after a 500 that was not stored", async () => {
+      const account = await verifiedAccount();
+      await client.setBalance([{ amount: 10000, currency: "eur" }]);
+      await client.failNext(STRIPE_ROUTES.createTransfer, { status: 500 });
+      await expect(
+        stripe.transfers.create(params(account), { idempotencyKey: "key-1" }),
+      ).rejects.toMatchObject({ statusCode: 500 });
+
+      const transfer = await stripe.transfers.create(params(account), {
+        idempotencyKey: "key-1",
+      });
+      expect(transfer.id).toMatch(/^tr_/);
+    });
+
     it("rejects the same key with other parameters as an idempotency_error", async () => {
       const account = await verifiedAccount();
       await client.setBalance([{ amount: 1000, currency: "eur" }]);

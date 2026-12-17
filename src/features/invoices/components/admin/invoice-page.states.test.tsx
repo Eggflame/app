@@ -156,6 +156,7 @@ function payouts(f: Facts): PayoutRow[] {
       selfBillingStartedAt: null,
       transferRefusals: null,
       transferAttemptedAt: released ? day : null,
+      transferKeyUsedAt: released ? day : null,
       campaign: {
         id: id(1, "6c"),
         name: "Spring Launch",
@@ -230,7 +231,7 @@ describe("admin invoice page over every reachable state", () => {
     ).toEqual([]);
   });
 
-  it.fails("#1116: offers no Void invoice once a payout of the campaign was released", () => {
+  it("#1116: offers no Void invoice once a payout of the campaign was released", () => {
     expect(
       refusedOffers(states, [
         {

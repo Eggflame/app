@@ -221,6 +221,18 @@ describe("workflows", () => {
   const production = jobsOf("production.yaml");
   const devserver = jobsOf("devserver.yaml");
 
+  it("The production app keeps its CPU outside requests, so the payout releases that run after a webhook reply do not stall (docs/domain/billing.md).", () => {
+    const deploys = Object.values(production).filter(
+      (job) =>
+        job.uses?.endsWith("deploy-cloud-run.yaml") &&
+        job.with?.service === "production",
+    );
+    expect(deploys).not.toHaveLength(0);
+    for (const job of deploys) {
+      expect(job.with?.flags.split(/\s+/)).toContain("--no-cpu-throttling");
+    }
+  });
+
   describe("release flow", () => {
     type Step = { id?: string; run?: string; uses?: string };
     type FlowJob = CallerJob & {

@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { requireShortLinkBaseUrl } from "@/config/app";
 import {
   getBrandForDraftInvoice,
   getBrandPaymentSettings,
@@ -37,7 +38,10 @@ import {
   invoiceTotalLimitMessage,
   lineItemsSubtotalCents,
 } from "@/features/campaigns/invoice-totals";
-import { LOCKED_CAMPAIGN_MESSAGE } from "@/features/campaigns/lock";
+import {
+  isCampaignLocked,
+  LOCKED_CAMPAIGN_MESSAGE,
+} from "@/features/campaigns/lock";
 import { withPlatformFeeFromPercent } from "@/features/campaigns/platform-fee";
 import {
   createCampaignSchema,
@@ -54,6 +58,7 @@ import {
   brandHasStripeCustomer,
 } from "@/features/campaigns/stripe-customer-gate";
 import { getCreatorsVatByIds } from "@/features/creators/db";
+import { mintMissingCampaignTrackedLinks } from "@/features/deliverables/campaign-links";
 import {
   deleteInvoiceById,
   deleteInvoicesByCampaignId,
@@ -417,16 +422,34 @@ export const adminUpdateCampaignAction = adminActionClient
     });
 
     const update = { brandId: parsedInput.brandId, data };
+    const mintsLinks = linksFollowSave(existing, data);
+    if (mintsLinks) requireShortLinkBaseUrl();
+
     const claimedAt = draftInvoiceSyncNeeded(existing, update)
       ? await claimDraftSave(existing.id)
       : null;
+    let campaign: Awaited<ReturnType<typeof saveCampaign>>;
     try {
       if (claimedAt) await syncDraftInvoiceForUpdate(existing, update);
-      return await saveCampaign(parsedInput.id, update);
+      campaign = await saveCampaign(parsedInput.id, update);
     } finally {
       if (claimedAt) await releaseCampaignInvoiceWrite(existing.id, claimedAt);
     }
+    if (mintsLinks) await mintMissingCampaignTrackedLinks(campaign.id);
+    return campaign;
   });
+
+function linksFollowSave(
+  existing: DraftInvoiceCampaign,
+  data: UpdateCampaignInput,
+): boolean {
+  if (isCampaignLocked(existing)) return false;
+  const destination =
+    data.destinationUrl === undefined
+      ? existing.destinationUrl
+      : data.destinationUrl;
+  return Boolean(destination);
+}
 
 async function saveCampaign(
   id: string,
