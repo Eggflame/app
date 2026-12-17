@@ -19,7 +19,9 @@ const main = async () => {
     onWait: (message) => console.error(`[limit] ${run}: ${message}`),
   });
   process.on("exit", release);
-  const child = spawn(...lowPriority(command, args), { stdio: "inherit" });
+  const [bin, argv] =
+    run === "verify" ? [command, args] : lowPriority(command, args);
+  const child = spawn(bin, argv, { stdio: "inherit" });
   process.on("SIGINT", () => {});
   for (const signal of ["SIGTERM", "SIGHUP"] as const) {
     process.on(signal, () => child.kill(signal));
