@@ -265,7 +265,7 @@ Hard-won rules from flake-hunting. [`tests/helpers/ui.ts`](../../tests/helpers/u
 - **`confirm(page, { trigger, title, confirm })` for destructive actions**, which runs the trigger → alertdialog → confirm dance in one call.
 - **`selectComboboxOption(page, placeholder, query, optionName)` for comboboxes.** The listbox is portalled out of any scope, so only the input honours it. Anchor the option pattern: `/United States/` matches three countries, `/United States \(US\)/` matches one.
 - **Blur before asserting submit state.** Edit forms validate `onBlur` and gate the submit button on `isValid`. Playwright's `fill()` never blurs, so call `.blur()` on the last filled input before expecting the submit button to be enabled.
-- **The fake keeps idempotency keys for `POST /v1/transfers` only.** As on Stripe, the same key and parameters replay the first outcome with `idempotent-replayed: true`, a `balance_insufficient` refusal included, and the same key with other parameters is an `idempotency_error`. A request that fails parameter validation and an injected fault keep nothing. No other route models keys yet. Recorded requests carry `idempotencyKey`, so a spec can assert the key.
+- **The fake keeps idempotency keys on every POST of transfers, invoices, invoice items, customers, tax ids and v2 accounts.** As on Stripe, the same key and parameters replay the first outcome with `idempotent-replayed: true`, a `balance_insufficient` refusal included, and the same key with other parameters is an `idempotency_error`. A v2 account create keeps only a success, because the v2 API runs a failed request again. A transfer that fails parameter validation and an injected fault keep nothing. Recorded requests carry `idempotencyKey`, so a spec can assert the key.
 - **Injected Stripe faults are consumed one per SDK call.** The fake replies with `stripe-should-retry: false`, so the SDK does not retry an injected failure, and `failNext(route, { times: n })` arms exactly `n` failing calls.
 
 ## Sandbox
@@ -364,6 +364,7 @@ The Stripe account needs Connect enabled with Custom connected accounts in test 
 |---|---|
 | `auto-advance.contract.test.ts` | A draft with `auto_advance: false` has no `automatically_finalizes_at`. With `true` it has one ([billing.md](../domain/billing.md)). |
 | `transfer-source-transaction.contract.test.ts` | A transfer with `source_transaction` above the charge is refused. The same amount without it succeeds. |
+| `account-idempotency.contract.test.ts` | A v2 account create replays the same account for the same key and parameters, and refuses the key with other parameters (#1065). |
 | `transfer-idempotency.contract.test.ts` | A refused transfer replays on the same key (`idempotent-replayed`). Other parameters on that key give `idempotency_error`. |
 | `transfer-retry.contract.test.ts` | `findTransferForPayout` finds a transfer by `metadata.payout_id` and ignores other payouts. A transfer to a missing destination is a deterministic refusal, and a retry on a new key to the right destination succeeds (#568). |
 | `pending-invoice-items.contract.test.ts` | `pending_invoice_items_behavior: "include"` sweeps every pending item of the customer (#570). An item created with `invoice` stays on that draft. |
