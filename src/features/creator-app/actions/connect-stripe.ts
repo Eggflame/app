@@ -24,6 +24,7 @@ export const connectStripeAction = creatorContextClient.action(
 
       try {
         const account = await createStripeAccount({
+          creatorId: creator.id,
           country: creator.taxCountry,
           email: user.email,
           organizationId: organization.id,

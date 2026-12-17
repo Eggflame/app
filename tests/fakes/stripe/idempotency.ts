@@ -27,19 +27,25 @@ function fingerprint(request: FakeRequest): string {
     return value;
   };
   return JSON.stringify(
-    sorted({ params: request.params, input: request.input }),
+    sorted({
+      params: request.params,
+      input: request.input,
+      json: request.json,
+    }),
   );
 }
 
 /**
  * Stripe keeps the reply of a request that started executing under its
  * idempotency key, replays it for the same parameters and refuses the key with
- * other parameters.
+ * other parameters. The v2 API keeps only a success: it runs a failed request
+ * again (`keepFailures: false`).
  */
 export function idempotently(
   kept: Map<string, IdempotentOutcome>,
   request: FakeRequest,
   execute: () => FakeReply,
+  { keepFailures = true }: { keepFailures?: boolean } = {},
 ): FakeReply {
   const key = request.headers["idempotency-key"];
   if (!key) {
@@ -50,7 +56,9 @@ export function idempotently(
   const outcome = kept.get(key);
   if (outcome === undefined) {
     const reply = execute();
-    kept.set(key, { fingerprint: requested, reply });
+    if (keepFailures || reply.status < 400) {
+      kept.set(key, { fingerprint: requested, reply });
+    }
     return reply;
   }
 
@@ -72,13 +80,14 @@ export function idempotently(
 export function idempotentPosts<Key extends RouteKey>(
   kept: Map<string, IdempotentOutcome>,
   routes: RouteHandlers<Key>,
+  options: { keepFailures?: boolean } = {},
 ): RouteHandlers<Key> {
   return Object.fromEntries(
     Object.entries<FakeHandler>(routes).map(([route, handler]) => [
       route,
       route.startsWith("POST ")
         ? (request: FakeRequest) =>
-            idempotently(kept, request, () => handler(request))
+            idempotently(kept, request, () => handler(request), options)
         : handler,
     ]),
   ) as RouteHandlers<Key>;

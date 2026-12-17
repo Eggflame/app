@@ -2,6 +2,7 @@ import { asRecord, asString, asStringArray, asStringRecord } from "../encoding";
 import { STRIPE_ROUTES } from "../routes";
 import type { RouteHandlers } from "../service";
 import { isRecord } from "../service";
+import { idempotentPosts } from "./idempotency";
 import { invalidRequest, nowIso, ok, withRecord } from "./shared";
 import type { StripeStore } from "./store";
 
@@ -246,50 +247,54 @@ function serializeAccount(
 }
 
 export function accountRoutes(store: StripeStore): AccountRoutes {
-  return {
-    [STRIPE_ROUTES.createAccount]: (request) => {
-      const body = asRecord(request.json);
-      const identity = asRecord(body.identity);
-      const country = asString(identity.country);
+  return idempotentPosts(
+    store.idempotency,
+    {
+      [STRIPE_ROUTES.createAccount]: (request) => {
+        const body = asRecord(request.json);
+        const identity = asRecord(body.identity);
+        const country = asString(identity.country);
 
-      if (!country) {
-        return invalidRequest("Missing required param: identity[country].");
-      }
+        if (!country) {
+          return invalidRequest("Missing required param: identity[country].");
+        }
 
-      const id = seedAccount(store, {
-        country,
-        email: asString(body.contact_email) ?? null,
-        displayName: asString(body.display_name) ?? null,
-        metadata: asStringRecord(body.metadata),
-      });
+        const id = seedAccount(store, {
+          country,
+          email: asString(body.contact_email) ?? null,
+          displayName: asString(body.display_name) ?? null,
+          metadata: asStringRecord(body.metadata),
+        });
 
-      const account = store.accounts.get(id);
-      return ok(account ? serializeAccount(account, ACCOUNT_SECTIONS) : {});
+        const account = store.accounts.get(id);
+        return ok(account ? serializeAccount(account, ACCOUNT_SECTIONS) : {});
+      },
+
+      [STRIPE_ROUTES.getAccount]: (request) =>
+        withRecord(store.accounts, request.params.id, "account", (account) =>
+          ok(serializeAccount(account, asStringArray(request.input.include))),
+        ),
+
+      [STRIPE_ROUTES.createAccountLink]: (request) => {
+        const body = asRecord(request.json);
+        const accountId = asString(body.account);
+
+        if (!accountId) {
+          return invalidRequest("Missing required param: account.");
+        }
+
+        return withRecord(store.accounts, accountId, "account", (account) =>
+          ok({
+            object: "v2.core.account_link",
+            account: account.id,
+            created: nowIso(),
+            expires_at: new Date(Date.now() + 5 * 60 * 1000).toISOString(),
+            url: `https://fake.stripe.local/setup/e/${account.id}`,
+            use_case: asRecord(body.use_case),
+          }),
+        );
+      },
     },
-
-    [STRIPE_ROUTES.getAccount]: (request) =>
-      withRecord(store.accounts, request.params.id, "account", (account) =>
-        ok(serializeAccount(account, asStringArray(request.input.include))),
-      ),
-
-    [STRIPE_ROUTES.createAccountLink]: (request) => {
-      const body = asRecord(request.json);
-      const accountId = asString(body.account);
-
-      if (!accountId) {
-        return invalidRequest("Missing required param: account.");
-      }
-
-      return withRecord(store.accounts, accountId, "account", (account) =>
-        ok({
-          object: "v2.core.account_link",
-          account: account.id,
-          created: nowIso(),
-          expires_at: new Date(Date.now() + 5 * 60 * 1000).toISOString(),
-          url: `https://fake.stripe.local/setup/e/${account.id}`,
-          use_case: asRecord(body.use_case),
-        }),
-      );
-    },
-  };
+    { keepFailures: false },
+  );
 }

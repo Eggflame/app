@@ -19,7 +19,7 @@ export async function updateStripeBillingDetails(
   billingAddress: BillingAddress,
   email?: string | null,
 ) {
-  // biome-ignore lint/plugin: existing case, see #1065
+  // biome-ignore lint/plugin/stripe-write-needs-idempotency-key: sets absolute values, so a repeat converges, see #1065
   return stripe.customers.update(stripeCustomerId, {
     address: {
       line1: billingAddress.line1,
@@ -35,6 +35,7 @@ export async function updateStripeBillingDetails(
 }
 
 export async function createStripeCustomer(params: {
+  idempotencyKey: string;
   email: string;
   name: string;
   billingAddress: BillingAddress;
@@ -43,24 +44,34 @@ export async function createStripeCustomer(params: {
   taxId?: string | null;
   taxIdType?: string | null;
 }): Promise<Stripe.Customer> {
-  const { email, name, billingAddress, currency, taxId, taxIdType } = params;
-  const type = resolveTaxIdType(billingAddress.country, taxIdType);
-  // biome-ignore lint/plugin: existing case, see #1065
-  return await stripe.customers.create({
+  const {
+    idempotencyKey,
     email,
     name,
-    address: {
-      line1: billingAddress.line1,
-      line2: billingAddress.line2?.trim() || undefined,
-      city: billingAddress.city,
-      state: billingAddress.state?.trim() || undefined,
-      postal_code: billingAddress.postalCode,
-      country: billingAddress.country,
+    billingAddress,
+    currency,
+    taxId,
+    taxIdType,
+  } = params;
+  const type = resolveTaxIdType(billingAddress.country, taxIdType);
+  return await stripe.customers.create(
+    {
+      email,
+      name,
+      address: {
+        line1: billingAddress.line1,
+        line2: billingAddress.line2?.trim() || undefined,
+        city: billingAddress.city,
+        state: billingAddress.state?.trim() || undefined,
+        postal_code: billingAddress.postalCode,
+        country: billingAddress.country,
+      },
+      tax_exempt: taxExemptFor(billingAddress),
+      metadata: { currency },
+      ...(taxId && type ? { tax_id_data: [{ type, value: taxId }] } : {}),
     },
-    tax_exempt: taxExemptFor(billingAddress),
-    metadata: { currency },
-    ...(taxId && type ? { tax_id_data: [{ type, value: taxId }] } : {}),
-  });
+    { idempotencyKey },
+  );
 }
 
 /** First tax id on a customer, or null. `customer.updated`/`tax_id.*` payloads don't carry tax ids, so we re-fetch. */
@@ -90,7 +101,7 @@ export async function createStripeTaxId(
   }
 
   try {
-    // biome-ignore lint/plugin: existing case, see #1065
+    // biome-ignore lint/plugin/stripe-write-needs-idempotency-key: Stripe refuses a duplicate tax id and the catch below treats that as done, see #1065
     return await stripe.taxIds.create({
       type: resolvedType,
       value: taxId,
