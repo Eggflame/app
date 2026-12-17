@@ -39,7 +39,7 @@ export type LimitOptions = {
   pid?: number;
   pollMs?: number;
   reserve?: number;
-  env?: NodeJS.ProcessEnv;
+  env?: Record<string, string | undefined>;
   freeMemory?: () => number;
   treeRss?: (pid: number) => number;
   onWait?: (message: string) => void;
@@ -142,9 +142,6 @@ const ADMITTED = Symbol("admitted");
 
 const gb = (bytes: number) => `${(bytes / GB).toFixed(1)} GB`;
 
-export const holdsMemory = (pid: number, { dir = DIR }: LimitOptions = {}) =>
-  existsSync(runFile(dir, pid));
-
 export const waitsForMemory = (pid: number, { dir = DIR }: LimitOptions = {}) =>
   existsSync(waitFile(dir, pid)) && isAlive(pid);
 
@@ -214,7 +211,7 @@ export const acquireMemory = async (
 export const lowPriority = (
   command: string,
   args: string[],
-  env: NodeJS.ProcessEnv = process.env,
+  env: Record<string, string | undefined> = process.env,
 ): [string, string[]] =>
   platform() === "darwin" && !env.CI && existsSync(TASKPOLICY)
     ? [TASKPOLICY, ["-c", "utility", command, ...args]]

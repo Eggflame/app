@@ -147,7 +147,7 @@ describe("acquireMemory", () => {
   });
 
   it("marks its process tree as holding memory until it releases", async () => {
-    const env: NodeJS.ProcessEnv = {};
+    const env: Record<string, string | undefined> = {};
     const release = await acquireMemory(1 * GB, { ...machine(10 * GB), env });
     expect(env[HELD_ENV]).toBe(String(process.pid));
 

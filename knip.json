@@ -13,11 +13,12 @@
     "tests/setup/seed-admin.ts",
     "tests/setup/build.ts",
     "tests/fakes/serve.ts",
+    "scripts/shots-states.ts",
     ".agents/skills/*/*.ts"
   ],
   "vitest": { "config": ["vitest.config.ts", "vitest.integration.config.ts"] },
   "ignore": ["services/**"],
-  "ignoreBinaries": ["agent-browser"],
+  "ignoreBinaries": ["agent-browser", "vm_stat"],
   "ignoreDependencies": ["pino-pretty"],
   "ignoreExportsUsedInFile": true
 }

@@ -35,6 +35,7 @@ import { MongoMemoryReplSet } from "mongodb-memory-server";
 import { type FakeServices, startFakeServices } from "../fakes";
 import { type CpuSample, cpuBetween, sampleCpu } from "./cpu";
 import { cloneDatabase } from "./database";
+import { acquireMemory, ESTIMATES } from "./memory-limit";
 import { startProxy } from "./proxy";
 import {
   APP_PORT,
@@ -46,7 +47,6 @@ import {
   stackFor,
   WORKERS,
 } from "./sandbox";
-import { acquireMemory, ESTIMATES } from "./memory-limit";
 
 const env = { ...process.env, ...sandboxEnv };
 
