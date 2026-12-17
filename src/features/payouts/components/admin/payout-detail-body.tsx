@@ -13,6 +13,10 @@ import {
   storedInvoiceLine,
   vatCents,
 } from "@/features/campaigns/invoice-totals";
+import {
+  isCampaignLocked,
+  LOCKED_CAMPAIGN_MESSAGE,
+} from "@/features/campaigns/lock";
 import { LinkTransferForm } from "@/features/payouts/components/admin/link-transfer-form";
 import type { getPayoutById } from "@/features/payouts/db";
 import {
@@ -228,10 +232,14 @@ export function PayoutDetailBody({
         ) : (
           <div className="text-sm">
             <p className="text-muted-foreground">Not released yet.</p>
-            <LinkTransferForm
-              payoutId={payout.id}
-              offerVatInclusive={lineItemVatTreatment === "nl_vat"}
-            />
+            {isCampaignLocked(payout.campaign) ? (
+              <p className="text-muted-foreground">{LOCKED_CAMPAIGN_MESSAGE}</p>
+            ) : (
+              <LinkTransferForm
+                payoutId={payout.id}
+                offerVatInclusive={lineItemVatTreatment === "nl_vat"}
+              />
+            )}
           </div>
         )}
       </SectionShell>
