@@ -166,7 +166,7 @@ jobs:
         secrets: inherit # zizmor: ignore[secrets-inherit]
         with:
             service: production
-            flags: "--service-account=run-app-prod@eggflame.iam.gserviceaccount.com"
+            flags: "--service-account=run-app-prod@eggflame.iam.gserviceaccount.com --no-cpu-throttling"
             promote_from: devserver
             env_vars: |
                 NODE_ENV=production

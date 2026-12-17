@@ -9,6 +9,7 @@ import {
   seedPayoutScenario,
 } from "../../helpers/seed";
 import { signStripePayload, stripeEvent } from "../../helpers/webhooks";
+import { afterReplySettled } from "../after-reply";
 import { PLATFORM_WEBHOOK_SECRET, withMongo } from "../env";
 import { fake } from "../stripe";
 
@@ -20,8 +21,22 @@ export async function releasablePayout() {
   });
 }
 
-/** Posts a signed platform event to the real webhook route. */
+/**
+ * Posts a signed platform event to the real webhook route and waits for the
+ * work the route left to run after its reply, as the server would finish it.
+ */
 export async function deliverWebhook(
+  type: string,
+  object: Record<string, unknown>,
+  event = stripeEvent(type, object),
+) {
+  const reply = await replyToWebhook(type, object, event);
+  await afterReplySettled();
+  return reply;
+}
+
+/** Posts a signed platform event and returns at the reply, before the work after it. */
+export async function replyToWebhook(
   type: string,
   object: Record<string, unknown>,
   event = stripeEvent(type, object),

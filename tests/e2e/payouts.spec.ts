@@ -109,6 +109,19 @@ async function seedAutoPayoutWithPendingFunds(
     }),
   );
   expect(response.ok()).toBeTruthy();
+  await expect
+    .poll(
+      async () => {
+        const payout = await prisma.payout.findUniqueOrThrow({
+          where: { id: scenario.payoutId },
+        });
+        return (
+          payout.stripeTransferId !== null || (payout.transferRefusals ?? 0) > 0
+        );
+      },
+      { timeout: 30_000 },
+    )
+    .toBe(true);
 
   return scenario;
 }
