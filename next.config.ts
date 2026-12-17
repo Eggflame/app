@@ -17,6 +17,7 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   experimental: {
     typedEnv: true,
+    ...(process.env.BUILD_CPUS ? { cpus: Number(process.env.BUILD_CPUS) } : {}),
   },
   distDir: process.env.NEXT_DIST_DIR || ".next",
   output: "standalone",

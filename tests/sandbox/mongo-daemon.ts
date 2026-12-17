@@ -1,3 +1,5 @@
+import { mkdtempSync, rmSync } from "node:fs";
+import path from "node:path";
 import { MongoMemoryReplSet } from "mongodb-memory-server";
 import { MONGO_REPLICA_SET } from "../setup/sandbox";
 import {
@@ -13,10 +15,14 @@ const CHECK_MS = Number.isFinite(idleMs)
   ? Math.max(50, Math.min(1_000, idleMs / 10))
   : 1_000;
 
+// CI points this at a tmpfs.
+const dbRoot = process.env.E2E_MONGO_DB_PATH;
+const dbPath = dbRoot && mkdtempSync(path.join(dbRoot, "mongo-"));
+
 const main = async () => {
   const replSet = await MongoMemoryReplSet.create({
     replSet: { name: MONGO_REPLICA_SET, count: 1 },
-    instanceOpts: [{ port }],
+    instanceOpts: [{ port, ...(dbPath && { dbPath }) }],
   });
   writeSharedMongo({ pid: process.pid, port });
   console.log(`[sandbox-mongo] ready on port ${port}`);
@@ -28,6 +34,7 @@ const main = async () => {
     stopping = true;
     clearSharedMongo(process.pid);
     await replSet.stop();
+    if (dbPath) rmSync(dbPath, { recursive: true, force: true });
     process.exit(0);
   };
 

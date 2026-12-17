@@ -46,6 +46,9 @@ export interface TrafficControl {
   reset(): void;
   clearTraffic(): void;
   failNext(route: RouteKey, options: FaultOptions): void;
+  hold(route: RouteKey): void;
+  isHeld(route: RouteKey): boolean;
+  release(route: RouteKey): void;
   requests(route?: RouteKey): RecordedRequest[];
 }
 
@@ -70,6 +73,21 @@ export function controlOperations(fake: StripeFake, traffic: TrafficControl) {
     failNext: (input: { route: RouteKey } & FaultOptions) => {
       const { route, ...options } = input;
       traffic.failNext(route, options);
+      return OK;
+    },
+
+    /** Holds the next request to `route` until `release`. */
+    holdNext: (input: { route: RouteKey }) => {
+      traffic.hold(input.route);
+      return OK;
+    },
+
+    isHeld: (input: { route: RouteKey }) => ({
+      held: traffic.isHeld(input.route),
+    }),
+
+    release: (input: { route: RouteKey }) => {
+      traffic.release(input.route);
       return OK;
     },
 

@@ -226,19 +226,40 @@ describe("acquireMemory", () => {
     expect(await settled(acquire(2 * GB, options))).toBe(true);
   });
 
-  it("stops starting later runs once the first in line has waited the backfill time", async () => {
-    const options = { ...machine(7 * GB), backfillMs: 60_000 };
-    writeFileSync(
-      path.join(options.dir, `${process.ppid}.wait`),
-      JSON.stringify({
-        pid: process.ppid,
-        estimate: 7.8 * GB,
-        since: Date.now() - 60_000,
-        started: STARTED,
-      }),
-    );
+  it("stops starting later runs once the first in line has waited the backfill time and fits when the unsettled holders end", async () => {
+    const options = { ...machine(8 * GB, 4 * GB), backfillMs: 60_000 };
+    await acquire(4 * GB, {
+      ...options,
+      pid: process.ppid,
+      freeMemory: plenty,
+    });
+    writeEntry(options.dir, ".wait", { pid: 1, estimate: 7.8 * GB });
 
     expect(await settled(acquire(2 * GB, options))).toBe(false);
+  });
+
+  it("starts a later run past a waiter that has waited the backfill time but cannot fit while a settled holder lives", async () => {
+    const options = { ...machine(7 * GB, 3.6 * GB), backfillMs: 60_000 };
+    const sandbox = await acquire(3.6 * GB, {
+      ...options,
+      pid: process.ppid,
+      freeMemory: plenty,
+    });
+    sandbox.settle();
+    writeEntry(options.dir, ".wait", { pid: 1, estimate: 7.8 * GB });
+    const started: string[] = [];
+
+    expect(
+      await settled(
+        acquire(2 * GB, {
+          ...options,
+          onStart: (message) => started.push(message),
+        }),
+      ),
+    ).toBe(true);
+    expect(started).toEqual([
+      "starting: 3.0 GB free after a 4.0 GB reserve and 1 heavy run(s) already running; a run that needs 7.8 GB has waited over 60 s but cannot start until 1 settled run(s) end, so later runs go ahead",
+    ]);
   });
 
   it("says why it waits once, then a short line every 30 s", async () => {
@@ -328,6 +349,33 @@ describe("acquireMemory", () => {
         true,
       );
     }
+    expect(existsSync(path.join(options.dir, `${process.pid}.run`))).toBe(
+      false,
+    );
+  });
+
+  it("gives a nested run that outlives its holder its own settled entry at once", async () => {
+    const options = machine(0);
+    await acquire(4 * GB, {
+      ...options,
+      pid: process.ppid,
+      freeMemory: plenty,
+    });
+    const entry = () =>
+      JSON.parse(
+        readFileSync(path.join(options.dir, `${process.pid}.run`), "utf8"),
+      );
+
+    const daemon = await acquireMemory(3.6 * GB, {
+      ...options,
+      env: { [HELD_ENV]: String(process.ppid) },
+      outlivesHolder: true,
+    });
+    expect(entry()).toMatchObject({ estimate: 3.6 * GB, settled: true });
+
+    daemon.unsettle();
+    expect(entry().settled).toBe(false);
+    daemon.release();
     expect(existsSync(path.join(options.dir, `${process.pid}.run`))).toBe(
       false,
     );

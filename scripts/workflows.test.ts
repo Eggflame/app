@@ -208,6 +208,20 @@ describe("workflows", () => {
     expect(jobs["redirect-deploy"].needs).toBe("changes");
   });
 
+  it("runs the tooling unit tests when changed-paths.sh says the change reaches tooling, and warms the cache with both projects", () => {
+    const jobs = workflows.find(({ name }) => name === "devserver.yaml")
+      ?.workflow.jobs as Record<
+      string,
+      Job & { outputs?: Record<string, string>; steps?: { run?: string }[] }
+    >;
+    expect(jobs.changes.outputs?.tooling).toBe(
+      `\${{ steps.paths.outputs.tooling }}`,
+    );
+    const runs = (jobs.cache.steps ?? []).map((step) => step.run);
+    expect(runs).toContain("pnpm exec vitest run");
+    expect(runs).not.toContain("pnpm test");
+  });
+
   type CallerJob = Job & {
     needs?: string | string[];
     uses?: string;

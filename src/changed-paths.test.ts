@@ -24,6 +24,7 @@ const jobsFor = (...files: string[]) =>
 const none = {
   workflows: false,
   app_checks: false,
+  tooling: false,
   integration: false,
   app_image: false,
   app_deploy: false,
@@ -35,6 +36,7 @@ const none = {
 const every = {
   workflows: true,
   app_checks: true,
+  tooling: true,
   integration: true,
   app_image: true,
   app_deploy: true,
@@ -44,22 +46,55 @@ const every = {
 };
 
 it.each([
-  ["docs only", ["docs/roadmap.md", "README.md"], none],
+  ["docs only", ["docs/roadmap.md", "README.md"], { ...none, tooling: true }],
+  [
+    "a tooling test at the src root",
+    ["src/shift-traffic.test.ts"],
+    { ...none, tooling: true, integration: true, app_checks: true },
+  ],
+  [
+    "the unit test setup",
+    ["src/test/setup.ts"],
+    {
+      ...none,
+      tooling: true,
+      integration: true,
+      app_checks: true,
+      app_deploy: true,
+      cache: true,
+    },
+  ],
+  [
+    "app code at the src root",
+    ["src/proxy.ts", "public/logo.svg", "lint/no-foo.grit"],
+    {
+      ...none,
+      integration: true,
+      codeql: true,
+      app_checks: true,
+      app_deploy: true,
+      cache: true,
+    },
+  ],
   [
     "dependabot config",
     [".github/dependabot.yml"],
-    { ...none, workflows: true },
+    { ...none, tooling: true, workflows: true },
   ],
-  ["zizmor config", [".github/zizmor.yml"], { ...none, workflows: true }],
+  [
+    "zizmor config",
+    [".github/zizmor.yml"],
+    { ...none, tooling: true, workflows: true },
+  ],
   [
     "actionlint config",
     [".github/actionlint.yaml"],
-    { ...none, workflows: true },
+    { ...none, tooling: true, workflows: true },
   ],
   [
     "scanner versions",
     [".github/scripts/install-tool.sh"],
-    { ...none, workflows: true, codeql: true },
+    { ...none, tooling: true, workflows: true, codeql: true },
   ],
   [
     "app source",
@@ -73,7 +108,11 @@ it.each([
       cache: true,
     },
   ],
-  ["e2e specs", ["tests/e2e/login.spec.ts"], { ...none, app_checks: true }],
+  [
+    "e2e specs",
+    ["tests/e2e/login.spec.ts"],
+    { ...none, tooling: true, app_checks: true },
+  ],
   [
     "integration tests",
     ["tests/integration/payouts/release.integration.test.ts"],
@@ -98,23 +137,30 @@ it.each([
   [
     "lint config",
     ["biome.json"],
-    { ...none, integration: true, codeql: true, app_checks: true },
+    {
+      ...none,
+      tooling: true,
+      integration: true,
+      codeql: true,
+      app_checks: true,
+    },
   ],
   [
     "Dockerfile",
     ["Dockerfile"],
-    { ...none, app_image: true, app_deploy: true, cache: true },
+    { ...none, tooling: true, app_image: true, app_deploy: true, cache: true },
   ],
   [
     ".dockerignore",
     [".dockerignore"],
-    { ...none, app_image: true, app_deploy: true, cache: true },
+    { ...none, tooling: true, app_image: true, app_deploy: true, cache: true },
   ],
   [
     "standalone build script",
     ["scripts/build-standalone.sh"],
     {
       ...none,
+      tooling: true,
       integration: true,
       codeql: true,
       app_checks: true,
@@ -128,6 +174,7 @@ it.each([
     ["scripts/smoke-image.sh", "scripts/check-health.sh"],
     {
       ...none,
+      tooling: true,
       integration: true,
       codeql: true,
       app_checks: true,
@@ -137,28 +184,35 @@ it.each([
   [
     "other scripts",
     ["scripts/deploy-production.sh"],
-    { ...none, integration: true, codeql: true, app_checks: true },
+    {
+      ...none,
+      tooling: true,
+      integration: true,
+      codeql: true,
+      app_checks: true,
+    },
   ],
   [
     "redirect service",
     ["services/redirect/src/server.ts"],
-    { ...none, codeql: true, redirect: true },
+    { ...none, tooling: true, codeql: true, redirect: true },
   ],
   [
     "redirect npm bump",
     ["services/redirect/package.json", "services/redirect/pnpm-lock.yaml"],
-    { ...none, codeql: true, redirect: true, cache: true },
+    { ...none, tooling: true, codeql: true, redirect: true, cache: true },
   ],
   [
     "redirect Docker bump",
     ["services/redirect/Dockerfile"],
-    { ...none, codeql: true, redirect: true },
+    { ...none, tooling: true, codeql: true, redirect: true },
   ],
   [
     "app npm bump",
     ["package.json", "pnpm-lock.yaml"],
     {
       ...none,
+      tooling: true,
       integration: true,
       codeql: true,
       app_checks: true,
@@ -172,6 +226,7 @@ it.each([
     ["prisma/schema.prisma", "next.config.ts"],
     {
       ...none,
+      tooling: true,
       integration: true,
       codeql: true,
       app_checks: true,

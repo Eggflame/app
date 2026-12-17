@@ -1,4 +1,5 @@
 import { spawn } from "node:child_process";
+import { answers } from "../tests/sandbox/process";
 import {
   acquireMemory,
   ESTIMATES,
@@ -6,8 +7,7 @@ import {
   lowPriority,
   settleWhenReady,
 } from "../tests/setup/memory-limit";
-import { READY_PATH } from "../tests/setup/proxy";
-import { BASE_URL } from "../tests/setup/sandbox";
+import { stackFor, WORKERS } from "../tests/setup/sandbox";
 
 const [run, command, ...args] = process.argv.slice(2);
 if (!(run in ESTIMATES) || !command) {
@@ -17,7 +17,14 @@ if (!(run in ESTIMATES) || !command) {
   process.exit(2);
 }
 
-const serverAnswers = async () => (await fetch(`${BASE_URL}${READY_PATH}`)).ok;
+const serverAnswers = async () =>
+  (
+    await Promise.all(
+      Array.from({ length: WORKERS }, (_, index) =>
+        answers(`${stackFor(index).appUrl}/login`),
+      ),
+    )
+  ).every(Boolean);
 
 const main = async () => {
   const claim = await acquireMemory(ESTIMATES[run as HeavyRun], {

@@ -122,9 +122,15 @@ describe("the quality job", () => {
     );
   });
 
-  it("runs every unit test when the scope is empty", () => {
+  it("lets the scope pick tests from both projects, and runs every app unit test when it is empty", () => {
     expect(quality).toMatch(
-      /if \[\[ -s units\.txt \]\]; then\n\s+mapfile -t units < units\.txt\n\s+pnpm exec vitest related --run "\$\{units\[@\]\}"\n\s+else\n\s+pnpm test\n/,
+      /if \[\[ -s units\.txt \]\]; then\n\s+mapfile -t units < units\.txt\n\s+pnpm exec vitest related --run "\$\{units\[@\]\}"\n\s+else\n\s+pnpm exec vitest run --project app\n/,
+    );
+  });
+
+  it("runs every tooling test in the merge queue and when the change reaches tooling", () => {
+    expect(quality).toMatch(
+      /if: \$\{\{ !cancelled\(\) && \(github\.event_name == 'merge_group' \|\| needs\.changes\.outputs\.tooling == 'true'\) \}\}\n\s+run: pnpm test:tooling\n/,
     );
   });
 });

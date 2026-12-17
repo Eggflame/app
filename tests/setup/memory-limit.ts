@@ -63,6 +63,7 @@ export type LimitOptions = {
   now?: () => number;
   backfillMs?: number;
   reportMs?: number;
+  outlivesHolder?: boolean;
 };
 
 export type Pressure = "normal" | "warn" | "critical" | undefined;
@@ -288,9 +289,13 @@ const PASS_THROUGH: Claim = {
  * pressure. No run needs more than the machine can ever free: its total less
  * twice the reserve. Runs start in the order they asked, but while the first
  * does not fit, a later run that fits may start, until the first has waited
- * `backfillMs`. A holder settles its claim once its processes use the memory:
+ * `backfillMs` and could fit once the unsettled holders end: a run that cannot
+ * fit beside the settled holders, such as a long-lived sandbox, never blocks
+ * later runs. A holder settles its claim once its processes use the memory:
  * it stays visible but adds no pending memory. In CI, and inside a run that
- * holds memory already, it admits at once.
+ * holds memory already, it admits at once; a nested run that outlives its
+ * holder, such as a sandbox daemon an e2e run boots, keeps its own settled
+ * entry, because the holder's estimate covers its boot.
  */
 export const acquireMemory = async (
   estimate: number,
@@ -310,9 +315,12 @@ export const acquireMemory = async (
     now = Date.now,
     backfillMs = BACKFILL_MS,
     reportMs = REPORT_MS,
+    outlivesHolder = false,
   }: LimitOptions = {},
 ): Promise<Claim> => {
-  if (inCI(env) || heldBy(env, dir, startTime)) return PASS_THROUGH;
+  if (inCI(env)) return PASS_THROUGH;
+  const nested = heldBy(env, dir, startTime);
+  if (nested && !outlivesHolder) return PASS_THROUGH;
   mkdirSync(dir, { recursive: true });
   const entry: Entry = {
     pid,
@@ -320,6 +328,26 @@ export const acquireMemory = async (
     since: now(),
     started: startTime(pid),
   };
+  const mark = (settled: boolean) => {
+    if (existsSync(runFile(dir, pid))) {
+      writeFileSync(runFile(dir, pid), JSON.stringify({ ...entry, settled }));
+    }
+  };
+  const claim: Claim = {
+    release: () => {
+      rmSync(runFile(dir, pid), { force: true });
+      if (env[HELD_ENV] === String(pid)) delete env[HELD_ENV];
+    },
+    settle: () => mark(true),
+    unsettle: () => mark(false),
+  };
+  if (nested) {
+    writeFileSync(
+      runFile(dir, pid),
+      JSON.stringify({ ...entry, settled: true }),
+    );
+    return claim;
+  }
   writeFileSync(waitFile(dir, pid), JSON.stringify(entry));
   const needOf = (bytes: number) =>
     Math.min(bytes, totalMemory() - 2 * reserve);
@@ -329,9 +357,14 @@ export const acquireMemory = async (
       (run) => run.pid !== pid,
     );
     const level = pressure();
-    const pending = others.reduce(
+    const unsettled = others.filter((run) => !run.settled);
+    const settledCount = others.length - unsettled.length;
+    const unsettledRss = new Map(
+      unsettled.map((run) => [run.pid, rssOf(run.pid)]),
+    );
+    const pending = unsettled.reduce(
       (sum, run) =>
-        sum + (run.settled ? 0 : Math.max(0, run.estimate - rssOf(run.pid))),
+        sum + Math.max(0, run.estimate - (unsettledRss.get(run.pid) ?? 0)),
       0,
     );
     const freeNow = free();
@@ -340,37 +373,73 @@ export const acquireMemory = async (
       Number.isFinite(freeNow) &&
       ((others.length === 0 && level === "normal") ||
         available >= needOf(bytes));
-    const first = readEntries(dir, ".wait", startTime).sort(
-      (a, b) => a.since - b.since || a.pid - b.pid,
-    )[0];
-    if (first && first.pid !== pid) {
-      if (fits(first.estimate)) return "an earlier run is starting";
-      if (now() - first.since >= backfillMs) {
-        return `an earlier run has waited over ${backfillMs / 1000} s and goes first`;
+    const fitsOnceUnsettledEnd = (bytes: number) =>
+      Number.isFinite(freeNow) &&
+      ((settledCount === 0 && level === "normal") ||
+        freeNow +
+          [...unsettledRss.values()].reduce((sum, rss) => sum + rss, 0) -
+          reserve >=
+          needOf(bytes));
+    const blocker =
+      settledCount > 0
+        ? `until ${settledCount} settled run(s) end`
+        : "in the memory free now";
+    const cannotFit = (bytes: number) =>
+      `a run that needs ${gb(needOf(bytes))} has waited over ${backfillMs / 1000} s but cannot start ${blocker}, so later runs go ahead`;
+    const self = { ...entry };
+    const ahead = readEntries(dir, ".wait", startTime)
+      .filter((run) => run.pid !== pid)
+      .filter(
+        (run) =>
+          run.since < self.since || (run.since === self.since && run.pid < pid),
+      )
+      .sort((a, b) => a.since - b.since || a.pid - b.pid);
+    const passed: string[] = [];
+    for (const run of ahead) {
+      if (fits(run.estimate)) return { wait: "an earlier run is starting" };
+      if (now() - run.since < backfillMs) continue;
+      if (fitsOnceUnsettledEnd(run.estimate)) {
+        return {
+          wait: `an earlier run has waited over ${backfillMs / 1000} s and goes first`,
+        };
       }
+      passed.push(cannotFit(run.estimate));
     }
+    const because = passed.length > 0 ? `; ${passed.join("; ")}` : "";
     if (!fits(estimate)) {
-      return `needs ${gb(needOf(estimate))}, ${gb(Math.max(0, available) || 0)} free after a ${gb(reserve)} reserve and ${others.length} heavy run(s) already running, pressure ${level ?? "unknown"}`;
+      const reason = `needs ${gb(needOf(estimate))}, ${gb(Math.max(0, available) || 0)} free after a ${gb(reserve)} reserve and ${others.length} heavy run(s) already running, pressure ${level ?? "unknown"}`;
+      const aged = now() - entry.since >= backfillMs;
+      return {
+        wait:
+          aged && settledCount > 0 && !fitsOnceUnsettledEnd(estimate)
+            ? `${reason}; it cannot start until ${settledCount} settled run(s) end, so later runs go ahead`
+            : `${reason}${because}`,
+      };
     }
     writeFileSync(runFile(dir, pid), JSON.stringify(entry));
     rmSync(waitFile(dir, pid), { force: true });
     return {
       started:
-        others.length === 0 && level === "normal"
+        (others.length === 0 && level === "normal"
           ? "no other heavy run, pressure normal"
-          : `${gb(available)} free after a ${gb(reserve)} reserve and ${others.length} heavy run(s) already running`,
+          : `${gb(available)} free after a ${gb(reserve)} reserve and ${others.length} heavy run(s) already running`) +
+        because,
     };
   };
 
   let reported: number | undefined;
+  let lastReason: string | undefined;
   for (;;) {
     const result = withLock(dir, admit);
-    if (typeof result === "object") {
+    if (result && "started" in result) {
       onStart?.(`starting: ${result.started}`);
       break;
     }
-    if (result && reported === undefined) {
-      onWait?.(`waiting for memory: ${result}`);
+    const reason = result?.wait;
+    const kind = reason?.replace(/\d+(\.\d+)? GB/g, "");
+    if (reason && kind !== lastReason) {
+      onWait?.(`waiting for memory: ${reason}`);
+      lastReason = kind;
       reported = now();
     } else if (reported !== undefined && now() - reported >= reportMs) {
       onWait?.(
@@ -381,19 +450,7 @@ export const acquireMemory = async (
     await delay(pollMs);
   }
   env[HELD_ENV] = String(pid);
-  const mark = (settled: boolean) => {
-    if (existsSync(runFile(dir, pid))) {
-      writeFileSync(runFile(dir, pid), JSON.stringify({ ...entry, settled }));
-    }
-  };
-  return {
-    release: () => {
-      rmSync(runFile(dir, pid), { force: true });
-      if (env[HELD_ENV] === String(pid)) delete env[HELD_ENV];
-    },
-    settle: () => mark(true),
-    unsettle: () => mark(false),
-  };
+  return claim;
 };
 
 export const settleWhenReady = async (

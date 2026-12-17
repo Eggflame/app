@@ -32,3 +32,48 @@ export const cloneDatabase = async (from: Db, to: Db) => {
       }),
   );
 };
+
+const collectionNames = async (db: Db) =>
+  (
+    await db
+      .listCollections({ type: "collection" }, { nameOnly: true })
+      .toArray()
+  )
+    .map(({ name }) => name)
+    .filter((name) => !name.startsWith("system."));
+
+/**
+ * Brings a clone of `from` back to its documents. Its indexes stay, so this is
+ * only right when `to` was cloned from the same template.
+ */
+export const refillDatabase = async (from: Db, to: Db) => {
+  await Promise.all(
+    (await collectionNames(to)).map((name) =>
+      to.collection(name).deleteMany({}),
+    ),
+  );
+  await Promise.all(
+    (await collectionNames(from)).map(async (name) => {
+      const documents = await from.collection(name).find().toArray();
+      if (documents.length) await to.collection(name).insertMany(documents);
+    }),
+  );
+};
+
+/**
+ * A fresh database for one worker. The template's FX rates get a new
+ * `fetchedAt`, because the app fetches live rates once they are a day old and
+ * the template lives for days.
+ */
+export const prepareWorkerDatabase = async (
+  template: Db,
+  worker: Db,
+  { refill }: { refill: boolean },
+) => {
+  await (refill
+    ? refillDatabase(template, worker)
+    : cloneDatabase(template, worker));
+  await worker
+    .collection("fx_rate")
+    .updateMany({}, { $set: { fetchedAt: new Date() } });
+};

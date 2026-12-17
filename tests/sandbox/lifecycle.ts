@@ -6,9 +6,11 @@ import { setTimeout as delay } from "node:timers/promises";
 import { z } from "zod";
 import { lowPriority, waitsForMemory } from "../setup/memory-limit";
 import { touchActivity } from "./activity";
+import { lockHolder } from "./e2e-lock";
 import { sourceFingerprint } from "./fingerprint";
 import {
   DEMO_FILE,
+  E2E_PID_FILE,
   LOG_FILE,
   PID_FILE,
   ROOT_DIR,
@@ -61,9 +63,9 @@ export const runningDemo = async () => {
   return readFile(DEMO_FILE, "utf8");
 };
 
-const readPid = async () => {
+const readPid = async (file = PID_FILE) => {
   try {
-    return Number.parseInt(await readFile(PID_FILE, "utf8"), 10);
+    return Number.parseInt(await readFile(file, "utf8"), 10);
   } catch {
     return undefined;
   }
@@ -89,6 +91,25 @@ const ageOf = async (file: string) => {
 const livePid = async () => {
   const pid = await readPid();
   return pid && isAlive(pid) ? pid : undefined;
+};
+
+/** The e2e run of this worktree whose workers use the sandbox's build. */
+export const e2eRunPid = async () => lockHolder(E2E_PID_FILE);
+
+// A rebuild or restart under a running e2e suite would pull the build and the
+// proxy from under its workers, so it waits for the run to end.
+const waitForE2eRun = async () => {
+  let waiting = false;
+  while (await e2eRunPid()) {
+    if (!waiting) console.error("[sandbox] waiting for the e2e run to end");
+    waiting = true;
+    await delay(1_000);
+  }
+};
+
+const restart = async () => {
+  await waitForE2eRun();
+  await stop();
 };
 
 const removeStateFiles = () =>
@@ -158,19 +179,26 @@ export const stop = async () => {
   return pid ? "stopped" : "not running";
 };
 
-export const start = async (mode: Mode, keys?: boolean) => {
+/** `exact` restarts a `next dev` sandbox in build mode, as e2e needs. */
+export const start = async (mode: Mode, keys?: boolean, exact = false) => {
   await touchActivity();
   let pid = await livePid();
   const state = await readState();
 
   if (pid && !state && (await ageOf(PID_FILE)) > BOOT_GRACE_MS) {
     console.error("[sandbox] restarting a sandbox from older code");
-    await stop();
+    await restart();
     pid = undefined;
   }
 
   if (pid && mode === "dev" && state?.mode === "build") {
     console.error("[sandbox] switching to next dev");
+    await restart();
+    pid = undefined;
+  }
+
+  if (pid && exact && mode === "build" && state?.mode === "dev") {
+    console.error("[sandbox] switching to next build + next start");
     await stop();
     pid = undefined;
   }
@@ -179,7 +207,7 @@ export const start = async (mode: Mode, keys?: boolean) => {
     console.error(
       `[sandbox] restarting ${keys ? "with" : "without"} the keys from .env.local`,
     );
-    await stop();
+    await restart();
     pid = undefined;
   }
 
@@ -201,6 +229,7 @@ export const start = async (mode: Mode, keys?: boolean) => {
     ) {
       return demo;
     }
+    await waitForE2eRun();
     console.error("[sandbox] the code changed, rebuilding");
     afterGeneration = ready.generation;
     process.kill(pid, "SIGUSR2");

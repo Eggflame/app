@@ -34,6 +34,7 @@ jobs:
             actions: read
         outputs:
             app_checks: ${{ steps.paths.outputs.app_checks }}
+            tooling: ${{ steps.paths.outputs.tooling }}
             integration: ${{ steps.paths.outputs.integration }}
             app_image: ${{ steps.paths.outputs.app_image }}
             app_deploy: ${{ steps.paths.outputs.app_deploy }}
@@ -137,7 +138,7 @@ jobs:
             - run: pnpm db:generate
             - run: pnpm lint
             - run: pnpm typecheck
-            - name: Run the unit tests this change affects, or all of them
+            - name: Run the app unit tests this change affects, or all of them
               env:
                   EVENT: ${{ github.event_name }}
               run: |
@@ -149,8 +150,11 @@ jobs:
                       mapfile -t units < units.txt
                       pnpm exec vitest related --run "${units[@]}"
                   else
-                      pnpm test
+                      pnpm exec vitest run --project app
                   fi
+            - name: Run the tooling unit tests when the change reaches tooling
+              if: ${{ !cancelled() && (github.event_name == 'merge_group' || needs.changes.outputs.tooling == 'true') }}
+              run: pnpm test:tooling
 
     app-image:
         needs: changes
@@ -719,7 +723,7 @@ jobs:
               with:
                   restore: false
             - run: pnpm db:generate
-            - run: pnpm test
+            - run: pnpm exec vitest run
             - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
               with:
                   path: ${{ steps.vitest.outputs.path }}

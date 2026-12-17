@@ -212,7 +212,7 @@ describe("admin invoice page over every reachable state", () => {
   });
   afterAll(async () => {
     vi.useRealTimers();
-    await shootStates("admin-invoice", states, {
+    shootStates("admin-invoice", states, {
       key: (s) => `${s.facts.payouts}|${s.facts.invoice}|${s.facts.vat}`,
     });
   });
