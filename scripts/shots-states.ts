@@ -58,7 +58,6 @@ async function capture(tab: Page, file: string, selector: string) {
   const session = await tab.context().newCDPSession(tab);
   const { data } = await session.send("Page.captureScreenshot", {
     format: "png",
-    optimizeForSpeed: true,
     captureBeyondViewport: true,
     clip: {
       x,
