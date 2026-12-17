@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-all=false workflows=false app_checks=false integration=false app_image=false app_deploy=false redirect=false cache=false codeql=false
+all=false workflows=false app_checks=false tooling=false integration=false app_image=false app_deploy=false redirect=false cache=false codeql=false
 
 while IFS= read -r file || [[ -n $file ]]; do
 	[[ -z $file ]] && continue
@@ -43,6 +43,14 @@ while IFS= read -r file || [[ -n $file ]]; do
 	esac
 
 	case $file in
+	src/test/*) tooling=true ;;
+	src/*/*) ;;
+	src/*.test.ts | src/*.test.tsx) tooling=true ;;
+	src/* | public/* | prisma/* | lint/* | tests/integration/* | tests/fakes/* | tests/contract/*) ;;
+	*) tooling=true ;;
+	esac
+
+	case $file in
 	*.md | *.css | docs/* | public/* | .vscode/* | .github/* | services/redirect/* | tests/e2e/* | tests/api/* | \
 		.gitignore | .dockerignore | env.example | Dockerfile | docker-compose.yml | playwright.config.ts) ;;
 	*) integration=true ;;
@@ -61,11 +69,12 @@ if [[ $app_deploy == true ]]; then
 fi
 
 if [[ $all == true ]]; then
-	workflows=true app_checks=true integration=true app_image=true app_deploy=true redirect=true cache=true codeql=true
+	workflows=true app_checks=true tooling=true integration=true app_image=true app_deploy=true redirect=true cache=true codeql=true
 fi
 
 echo "workflows=$workflows"
 echo "app_checks=$app_checks"
+echo "tooling=$tooling"
 echo "integration=$integration"
 echo "app_image=$app_image"
 echo "app_deploy=$app_deploy"

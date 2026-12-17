@@ -1,6 +1,14 @@
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitest/config";
 
+const APP_TESTS_AT_SRC_ROOT = [
+  "src/docs.test.ts",
+  "src/instrumentation.test.ts",
+  "src/prisma-engine.test.ts",
+  "src/proxy.property.test.ts",
+  "src/suppressions.test.ts",
+];
+
 export default defineConfig({
   resolve: {
     tsconfigPaths: true,
@@ -15,15 +23,34 @@ export default defineConfig({
     isolate: false,
     setupFiles: ["src/test/setup.ts"],
     pool: "threads",
-    include: [
-      "src/**/*.{test,spec}.{ts,tsx}",
-      "tests/contract/guard.test.ts",
-      "tests/fakes/**/*.test.ts",
-      "tests/isolation/*.test.ts",
-      "tests/setup/**/*.test.ts",
-      "tests/sandbox/**/*.test.ts",
-      "scripts/**/*.test.ts",
-      "lint/**/*.test.ts",
+    projects: [
+      {
+        extends: true,
+        test: {
+          name: "app",
+          include: [
+            "src/*/**/*.{test,spec}.{ts,tsx}",
+            ...APP_TESTS_AT_SRC_ROOT,
+            "tests/contract/guard.test.ts",
+            "tests/fakes/**/*.test.ts",
+            "lint/**/*.test.ts",
+          ],
+        },
+      },
+      {
+        extends: true,
+        test: {
+          name: "tooling",
+          include: [
+            "src/*.{test,spec}.{ts,tsx}",
+            "tests/isolation/*.test.ts",
+            "tests/setup/**/*.test.ts",
+            "tests/sandbox/**/*.test.ts",
+            "scripts/**/*.test.ts",
+          ],
+          exclude: APP_TESTS_AT_SRC_ROOT,
+        },
+      },
     ],
   },
 });
