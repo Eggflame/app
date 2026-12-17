@@ -46,8 +46,10 @@ export default async function AdminPage() {
   const payoutAvailableBalanceCents =
     pendingSummary.count > 0 &&
     isStripeHeldSettlementCurrency(pendingSummary.currency)
-      ? (balanceSummary?.available[pendingSummary.currency.toUpperCase()] ??
-        sumCents())
+      ? balanceSummary === null
+        ? null
+        : (balanceSummary.available[pendingSummary.currency.toUpperCase()] ??
+          sumCents())
       : null;
 
   const outstanding = summarizeOutstandingInvoices(invoices);

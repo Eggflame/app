@@ -219,7 +219,7 @@ describe("admin home over its data states", () => {
     ).toEqual([]);
   });
 
-  it.fails("#1117: claims no Stripe balance or shortfall when the balance is unavailable", () => {
+  it("#1117: claims no Stripe balance or shortfall when the balance is unavailable", () => {
     const claims = states.filter(
       (s) =>
         s.facts.balance === "unavailable" &&
