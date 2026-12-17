@@ -129,7 +129,7 @@ describe("createBuyerCustomer", () => {
 });
 
 describe("createStripeAccount", () => {
-  it("builds the v2 account params and forwards them to Stripe", async () => {
+  it("builds the v2 account params and forwards them to Stripe under the creator's key", async () => {
     const params = { marker: "built-params" };
     vi.mocked(buildCreatorAccountCreateParams).mockReturnValue(params as never);
     resolve(stripe.v2.core.accounts.create, {
@@ -137,6 +137,7 @@ describe("createStripeAccount", () => {
     });
 
     const result = await createStripeAccount({
+      creatorId: "creator_1",
       country: "NL",
       email: "creator@example.com",
       organizationId: "org_cr",
@@ -149,7 +150,9 @@ describe("createStripeAccount", () => {
       organizationId: "org_cr",
       organizationName: "Ada Creates",
     });
-    expect(stripe.v2.core.accounts.create).toHaveBeenCalledWith(params);
+    expect(stripe.v2.core.accounts.create).toHaveBeenCalledWith(params, {
+      idempotencyKey: "creator-creator_1-account",
+    });
     expect(result).toEqual({ id: "acct_new" });
   });
 });

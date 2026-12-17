@@ -5,6 +5,7 @@ import {
   adminUpdateCampaignAction,
 } from "@/features/campaigns/actions/admin-campaign";
 import { BRAND_WITHOUT_STRIPE_CUSTOMER_MESSAGE } from "@/features/campaigns/stripe-customer-gate";
+import { stripe } from "@/lib/stripe";
 import { major } from "@/test/helpers";
 import { STRIPE_ROUTES } from "../../fakes";
 import { prisma } from "../../helpers/db";
@@ -88,6 +89,12 @@ describe("creating a draft", () => {
     expect(fake.services.requests(STRIPE_ROUTES.createInvoice)).toEqual([]);
   });
 });
+
+function invoiceItemsOf(stripeInvoiceId: string) {
+  return [...fake.services.stripe.store.invoiceItems.values()].filter(
+    (item) => item.invoice === stripeInvoiceId,
+  );
+}
 
 describe("editing a draft", () => {
   it("syncs the Stripe draft before it saves an invoice change", async () => {
@@ -178,6 +185,80 @@ describe("editing a draft", () => {
         brandId: newBrand.brandId,
       },
     ]);
+  });
+
+  it("a retried or concurrent draft sync leaves exactly one invoice item", async () => {
+    const draft = await draftCampaign({ amounts: [300] });
+    const [lineItem] = (await campaignRows(draft.campaignId)).lineItems;
+    const [stripeDraft] = stripeInvoices(draft.customerId);
+    const save = (amount: number) =>
+      adminUpdateCampaignAction({
+        id: draft.campaignId,
+        brandId: draft.brand.brandId,
+        data: {
+          lineItems: [
+            {
+              id: lineItem.id,
+              amount: major(amount),
+              creatorId: draft.creator.creatorId,
+            },
+          ],
+        },
+      });
+    const amounts = () =>
+      invoiceItemsOf(stripeDraft.id).map((item) => item.amount);
+
+    fake.services.failNext(STRIPE_ROUTES.updateInvoice, { status: 500 });
+    expect((await save(450))?.serverError).toBeDefined();
+    expect((await save(450))?.serverError).toBeUndefined();
+    expect(amounts()).toEqual([45_000]);
+
+    const [item] = invoiceItemsOf(stripeDraft.id);
+    await stripe.invoiceItems.del(item.id);
+    fake.services.failNext(STRIPE_ROUTES.updateInvoice, { status: 500 });
+    expect((await save(500))?.serverError).toBeDefined();
+    expect((await save(500))?.serverError).toBeUndefined();
+    expect(amounts()).toEqual([50_000]);
+
+    const held = fake.services.holdNext(STRIPE_ROUTES.getInvoice);
+    const first = save(600);
+    await held.arrived;
+    const second = await save(700);
+    held.release();
+
+    expect((await first)?.serverError).toBeUndefined();
+    expect(second?.serverError).toBeDefined();
+    expect(amounts()).toEqual([60_000]);
+    expect(await latestInvoice(draft.campaignId)).toMatchObject({
+      stripeInvoiceId: stripeDraft.id,
+      stripeInvoiceAmountDue: 60_000,
+    });
+  });
+
+  it("a draft deleted and created again within 24 hours gets a new live invoice id", async () => {
+    const draft = await draftCampaign();
+    const [firstDraft] = stripeInvoices(draft.customerId);
+    const otherBrand = await seedBrand({
+      stripeCustomerId: await fake.client.seedCustomer(),
+    });
+    const moveTo = (brandId: string) =>
+      adminUpdateCampaignAction({ id: draft.campaignId, brandId, data: {} });
+
+    expect((await moveTo(otherBrand.brandId))?.serverError).toBeUndefined();
+    expect((await moveTo(draft.brand.brandId))?.serverError).toBeUndefined();
+
+    const live = await latestInvoice(draft.campaignId);
+    expect(await fake.client.getInvoice(firstDraft.id)).toBeNull();
+    expect(live.stripeInvoiceId).not.toBe(firstDraft.id);
+    expect(stripeInvoices(draft.customerId)).toEqual([
+      expect.objectContaining({ id: live.stripeInvoiceId, status: "draft" }),
+    ]);
+    expect(invoiceItemsOf(live.stripeInvoiceId)).toHaveLength(1);
+    expect(
+      fake.services
+        .requests(STRIPE_ROUTES.createInvoice)
+        .map((r) => r.idempotencyKey ?? ""),
+    ).not.toContainEqual(expect.stringMatching(/^(campaign|invoice)-/));
   });
 
   it("refuses to move a draft onto a brand with no Stripe customer", async () => {

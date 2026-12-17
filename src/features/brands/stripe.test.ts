@@ -135,26 +135,30 @@ describe("createStripeCustomer", () => {
     });
 
     const result = await createStripeCustomer({
+      idempotencyKey: "brand-acme-customer",
       email: "billing@acme.com",
       name: "Acme",
       billingAddress: address({ line2: "Unit 4", state: "NH" }),
       currency: "USD",
     });
 
-    expect(stripe.customers.create).toHaveBeenCalledWith({
-      email: "billing@acme.com",
-      name: "Acme",
-      address: {
-        line1: "Main St 1",
-        line2: "Unit 4",
-        city: "Amsterdam",
-        state: "NH",
-        postal_code: "1011 AB",
-        country: "NL",
+    expect(stripe.customers.create).toHaveBeenCalledWith(
+      {
+        email: "billing@acme.com",
+        name: "Acme",
+        address: {
+          line1: "Main St 1",
+          line2: "Unit 4",
+          city: "Amsterdam",
+          state: "NH",
+          postal_code: "1011 AB",
+          country: "NL",
+        },
+        tax_exempt: "none",
+        metadata: { currency: "USD" },
       },
-      tax_exempt: "none",
-      metadata: { currency: "USD" },
-    });
+      { idempotencyKey: "brand-acme-customer" },
+    );
     expect(result).toEqual({ id: "cus_new" });
   });
 
@@ -162,6 +166,7 @@ describe("createStripeCustomer", () => {
     resolve(stripe.customers.create, {});
 
     await createStripeCustomer({
+      idempotencyKey: "brand-acme-customer",
       email: "billing@acme.de",
       name: "Acme GmbH",
       billingAddress: address({ country: "DE" }),
@@ -170,6 +175,7 @@ describe("createStripeCustomer", () => {
 
     expect(stripe.customers.create).toHaveBeenCalledWith(
       expect.objectContaining({ tax_exempt: "reverse" }),
+      { idempotencyKey: "brand-acme-customer" },
     );
   });
 
@@ -177,6 +183,7 @@ describe("createStripeCustomer", () => {
     resolve(stripe.customers.create, {});
 
     await createStripeCustomer({
+      idempotencyKey: "brand-acme-customer",
       email: "billing@acme.com",
       name: "Acme",
       billingAddress: address({ line2: "", state: "   " }),
@@ -190,6 +197,7 @@ describe("createStripeCustomer", () => {
           state: undefined,
         }),
       }),
+      { idempotencyKey: "brand-acme-customer" },
     );
   });
 });

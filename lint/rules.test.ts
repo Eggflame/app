@@ -512,3 +512,58 @@ describe("biome.json", () => {
     ).toBe(`https://biomejs.dev/schemas/${version}/schema.json`);
   });
 });
+
+function sourceFiles(dir: string): string[] {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const path = join(dir, entry.name);
+    if (entry.isDirectory()) return sourceFiles(path);
+    return /\.tsx?$/.test(entry.name) ? [path] : [];
+  });
+}
+
+const PLUGIN_SUPPRESSION = /biome-ignore lint\/plugin(\/[\w-]+)?:\s*(.*)$/;
+const STRIPE_KEY_RULE = "/stripe-write-needs-idempotency-key";
+const STRIPE_CALL = /\b(?:stripe|client)(?:\s*\??\.\s*\w+){2,}\s*\(/;
+
+describe("stripe-write-needs-idempotency-key suppressions", () => {
+  it('no Stripe write keeps a suppression that says only "existing case"', () => {
+    const suppressions = sourceFiles(join(ROOT, "src")).flatMap((path) =>
+      readFileSync(path, "utf8")
+        .split("\n")
+        .flatMap((line, index, lines) => {
+          const match = PLUGIN_SUPPRESSION.exec(line);
+          if (!match) return [];
+          const [, rule, reason] = match;
+          const code = lines
+            .slice(index + 1)
+            .find((next) => !/^\s*(\/\/|:\s*\/\/)/.test(next));
+          return [
+            {
+              at: `${relative(ROOT, path)}:${index + 1}`,
+              rule: rule ?? "",
+              reason,
+              stripeCall: STRIPE_CALL.test(code ?? ""),
+            },
+          ];
+        }),
+    );
+    const stripeKeys = suppressions.filter(
+      ({ rule }) => rule === STRIPE_KEY_RULE,
+    );
+    const why = (reason: string) =>
+      reason.replace(/,?\s*see #1065\s*$/, "").trim();
+
+    expect(stripeKeys.length).toBeGreaterThan(0);
+    expect(
+      suppressions.filter(({ rule, stripeCall }) => rule === "" && stripeCall),
+    ).toEqual([]);
+    expect(
+      stripeKeys.filter(
+        ({ reason }) =>
+          !reason.includes("#1065") ||
+          /existing case/i.test(reason) ||
+          why(reason).split(/\s+/).length < 4,
+      ),
+    ).toEqual([]);
+  });
+});

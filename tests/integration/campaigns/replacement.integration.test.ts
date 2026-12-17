@@ -5,6 +5,7 @@ import { BRAND_WITHOUT_STRIPE_CUSTOMER_MESSAGE } from "@/features/campaigns/stri
 import { adminIssueReplacementInvoiceAction } from "@/features/invoices/actions/admin-issue-replacement-invoice";
 import { adminReleaseSinglePayoutAction } from "@/features/payouts/actions/admin-release-single-payout";
 import { stripe } from "@/lib/stripe";
+import { STRIPE_ROUTES } from "../../fakes";
 import { prisma } from "../../helpers/db";
 import { captureLogs } from "../logs";
 import { fake } from "../stripe";
@@ -86,6 +87,53 @@ describe("issuing a replacement invoice", () => {
       default_tax_rates: [],
       footer: expect.stringContaining("Customer VAT ID: DE123456789"),
     });
+  });
+  it("a retried replacement invoice bills the brand once", async () => {
+    const dead = await deadInvoiceCampaign({ amounts: [300, 200] });
+    const key = `campaign-${dead.campaignId}-replacement-${dead.invoice.id}`;
+    fake.services.failNext(STRIPE_ROUTES.sendInvoice, { status: 500 });
+
+    const failed = await replace(dead.campaignId);
+    const retried = await replace(dead.campaignId);
+    const repeated = await replace(dead.campaignId);
+
+    expect(failed?.serverError).toBeDefined();
+    const replacement = await latestInvoice(dead.campaignId);
+    expect(retried).toEqual({ data: { id: replacement.id } });
+    expect(repeated?.serverError).toBeDefined();
+    expect(
+      stripeInvoices(dead.customerId).filter(
+        (i) => i.id !== dead.invoice.stripeInvoiceId,
+      ),
+    ).toEqual([
+      expect.objectContaining({
+        id: replacement.stripeInvoiceId,
+        status: "open",
+        sent_at: expect.any(Number),
+      }),
+    ]);
+    expect(
+      [...fake.services.stripe.store.invoiceItems.values()]
+        .filter((item) => item.invoice === replacement.stripeInvoiceId)
+        .map((item) => item.amount),
+    ).toEqual([50_000]);
+    expect(
+      fake.services
+        .requests()
+        .filter((r) => r.idempotencyKey?.startsWith(key))
+        .map((r) => [r.route, r.idempotencyKey, r.injectedFailure]),
+    ).toEqual([
+      [STRIPE_ROUTES.createInvoice, `${key}-create`, false],
+      [STRIPE_ROUTES.createInvoiceItem, `${key}-item`, false],
+      [STRIPE_ROUTES.updateInvoice, `${key}-due-date`, false],
+      [STRIPE_ROUTES.finalizeInvoice, `${key}-finalize`, false],
+      [STRIPE_ROUTES.sendInvoice, `${key}-send`, true],
+      [STRIPE_ROUTES.createInvoice, `${key}-create`, false],
+      [STRIPE_ROUTES.createInvoiceItem, `${key}-item`, false],
+      [STRIPE_ROUTES.updateInvoice, `${key}-due-date`, false],
+      [STRIPE_ROUTES.finalizeInvoice, `${key}-finalize`, false],
+      [STRIPE_ROUTES.sendInvoice, `${key}-send`, false],
+    ]);
   });
 });
 

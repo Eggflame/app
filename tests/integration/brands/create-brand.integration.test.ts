@@ -232,6 +232,52 @@ describe("adminCreateBrandAction", () => {
     expect(organization.slug).toBe("acme-studios-3");
   });
 
+  it("a retried brand creation makes one Stripe customer", async () => {
+    await createBrand();
+    const other = { ...BRAND_INPUT, name: "Other Brand" };
+
+    const failed = await createBrand(other);
+    const { organizationId } = await createBrand({
+      ...other,
+      ownerEmail: "second-owner@acme.test",
+    });
+
+    expect(failed.result).toEqual({
+      serverError: "A user with this email already exists",
+    });
+    const customers = [...fake.services.stripe.store.customers.values()].filter(
+      (customer) => customer.name === "Other Brand",
+    );
+    expect(customers).toHaveLength(1);
+    expect((await brandOf(organizationId ?? "")).stripeCustomerId).toBe(
+      customers[0].id,
+    );
+    expect(
+      fake.services.requests(CREATE_CUSTOMER).map((r) => r.idempotencyKey),
+    ).toEqual([
+      "brand-acme-studios-customer",
+      "brand-other-brand-customer",
+      "brand-other-brand-customer",
+    ]);
+  });
+
+  it("refuses a retry with other billing details within Stripe's key window, and creates nothing", async () => {
+    await createBrand();
+    const other = { ...BRAND_INPUT, name: "Other Brand" };
+    await createBrand(other);
+    const organizations = await prisma.organization.count();
+
+    const { result } = await createBrand({
+      ...other,
+      ownerEmail: "second-owner@acme.test",
+      billingEmail: "changed@acme.test",
+    });
+
+    expect(result?.serverError).toMatch(/^Stripe customer creation failed/);
+    expect(await prisma.organization.count()).toBe(organizations);
+    expect(await prisma.brand.count()).toBe(1);
+  });
+
   it("creates nothing and shows Stripe's message when Stripe rejects the customer", async () => {
     fake.services.failNext(CREATE_CUSTOMER, { status: 400 });
 

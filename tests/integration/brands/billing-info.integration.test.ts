@@ -139,6 +139,18 @@ describe("adminSaveBillingInfoAction", () => {
     ]);
   });
 
+  it("saving the same tax id twice leaves one tax id on the customer", async () => {
+    const brand = await germanBrand();
+
+    await adminSaveBillingInfoAction(input(brand.organizationId));
+    await adminSaveBillingInfoAction(input(brand.organizationId));
+
+    expect(await stripeTaxIds(brand.customerId ?? "")).toEqual([
+      { type: "eu_vat", value: "DE123456789" },
+    ]);
+    expect(fake.services.requests(CREATE_TAX_ID)).toHaveLength(1);
+  });
+
   it("leaves an unchanged Tax ID that Stripe holds alone", async () => {
     const brand = await germanBrand({
       taxIds: [{ type: "eu_vat", value: "DE123456789" }],
