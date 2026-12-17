@@ -122,9 +122,9 @@ describe("the quality job", () => {
     );
   });
 
-  it("runs every app unit test when the scope is empty", () => {
+  it("lets the scope pick tests from both projects, and runs every app unit test when it is empty", () => {
     expect(quality).toMatch(
-      /if \[\[ -s units\.txt \]\]; then\n\s+mapfile -t units < units\.txt\n\s+pnpm exec vitest related --run --project app "\$\{units\[@\]\}"\n\s+else\n\s+pnpm exec vitest run --project app\n/,
+      /if \[\[ -s units\.txt \]\]; then\n\s+mapfile -t units < units\.txt\n\s+pnpm exec vitest related --run "\$\{units\[@\]\}"\n\s+else\n\s+pnpm exec vitest run --project app\n/,
     );
   });
 

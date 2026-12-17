@@ -1,12 +1,22 @@
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitest/config";
 
-const APP_TESTS_AT_SRC_ROOT = [
-  "src/docs.test.ts",
-  "src/instrumentation.test.ts",
-  "src/prisma-engine.test.ts",
-  "src/proxy.property.test.ts",
-  "src/suppressions.test.ts",
+const TOOLING_TESTS_AT_SRC_ROOT = [
+  "src/changed-paths.test.ts",
+  "src/ci-caches.test.ts",
+  "src/ci-gate.test.ts",
+  "src/drill.test.ts",
+  "src/find-labeled-image.test.ts",
+  "src/find-pr-image.test.ts",
+  "src/find-tested-image.test.ts",
+  "src/is-hotfix.test.ts",
+  "src/rollback-traffic.test.ts",
+  "src/rolled-back-release.test.ts",
+  "src/serving-commit.test.ts",
+  "src/serving-revision.test.ts",
+  "src/shift-traffic.test.ts",
+  "src/sweep-previews.test.ts",
+  "src/versions.test.ts",
 ];
 
 export default defineConfig({
@@ -30,11 +40,12 @@ export default defineConfig({
           name: "app",
           include: [
             "src/*/**/*.{test,spec}.{ts,tsx}",
-            ...APP_TESTS_AT_SRC_ROOT,
+            "src/*.{test,spec}.{ts,tsx}",
             "tests/contract/guard.test.ts",
             "tests/fakes/**/*.test.ts",
             "lint/**/*.test.ts",
           ],
+          exclude: TOOLING_TESTS_AT_SRC_ROOT,
         },
       },
       {
@@ -42,13 +53,12 @@ export default defineConfig({
         test: {
           name: "tooling",
           include: [
-            "src/*.{test,spec}.{ts,tsx}",
+            ...TOOLING_TESTS_AT_SRC_ROOT,
             "tests/isolation/*.test.ts",
             "tests/setup/**/*.test.ts",
             "tests/sandbox/**/*.test.ts",
             "scripts/**/*.test.ts",
           ],
-          exclude: APP_TESTS_AT_SRC_ROOT,
         },
       },
     ],

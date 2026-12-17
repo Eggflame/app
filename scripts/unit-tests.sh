@@ -7,10 +7,9 @@ if (($#)); then
 fi
 
 if base=$(git merge-base origin/main HEAD 2>/dev/null); then
-	tooling=$({
-		git diff --no-renames --name-only "$base"
-		git ls-files --others --exclude-standard
-	} | .github/scripts/changed-paths.sh | sed -n 's/^tooling=//p')
+	changed=$(git diff --no-renames --name-only "$base")
+	untracked=$(git ls-files --others --exclude-standard)
+	tooling=$(printf '%s\n%s\n' "$changed" "$untracked" | .github/scripts/changed-paths.sh | sed -n 's/^tooling=//p')
 else
 	tooling=true
 fi

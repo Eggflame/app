@@ -148,7 +148,7 @@ jobs:
                   fi
                   if [[ -s units.txt ]]; then
                       mapfile -t units < units.txt
-                      pnpm exec vitest related --run --project app "${units[@]}"
+                      pnpm exec vitest related --run "${units[@]}"
                   else
                       pnpm exec vitest run --project app
                   fi
