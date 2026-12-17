@@ -4,7 +4,7 @@ import { readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { z } from "zod";
-import { ownsSlot, slotsFull } from "../setup/slots";
+import { lowPriority, waitsForMemory } from "../setup/memory-limit";
 import { touchActivity } from "./activity";
 import { sourceFingerprint } from "./fingerprint";
 import {
@@ -100,8 +100,11 @@ const spawnDaemon = async (mode: Mode, keys: boolean) => {
   mkdirSync(SANDBOX_DIR, { recursive: true });
   const logFd = openSync(LOG_FILE, "w");
   const daemon = spawn(
-    process.execPath,
-    ["--import", "tsx", path.join(ROOT_DIR, "tests/sandbox/daemon.ts")],
+    ...lowPriority(process.execPath, [
+      "--import",
+      "tsx",
+      path.join(ROOT_DIR, "tests/sandbox/daemon.ts"),
+    ]),
     {
       cwd: ROOT_DIR,
       detached: true,
@@ -126,8 +129,8 @@ const waitUntilReady = async (pid: number, afterGeneration: number) => {
     if (!isAlive(pid)) {
       throw new Error(`the sandbox daemon exited, see ${LOG_FILE}`);
     }
-    if (!ownsSlot(pid) && slotsFull()) {
-      if (!waiting) console.error("[sandbox] waiting for a free sandbox slot");
+    if (waitsForMemory(pid)) {
+      if (!waiting) console.error("[sandbox] waiting for free memory");
       waiting = true;
       deadline = Date.now() + START_TIMEOUT_MS;
     }

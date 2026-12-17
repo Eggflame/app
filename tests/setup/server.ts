@@ -46,7 +46,7 @@ import {
   stackFor,
   WORKERS,
 } from "./sandbox";
-import { acquireSlot, SLOT_COUNT } from "./slots";
+import { acquireMemory, ESTIMATES } from "./memory-limit";
 
 const env = { ...process.env, ...sandboxEnv };
 
@@ -214,9 +214,7 @@ const startApp = async (stack: Stack) => {
 
 const main = async () => {
   log(`host: ${cpus().length} x ${cpus()[0]?.model}`);
-  const release = await acquireSlot({
-    onWait: () => log(`all ${SLOT_COUNT} sandbox slots are busy, waiting`),
-  });
+  const release = await acquireMemory(ESTIMATES.e2e, { onWait: log });
   process.on("exit", release);
 
   await startDatabase();

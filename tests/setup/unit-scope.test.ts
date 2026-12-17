@@ -42,7 +42,7 @@ describe("forcesFullRun", () => {
     "src/lib/money.ts",
     "src/components/ui/button.tsx",
     "src/features/payouts/stripe.ts",
-    "scripts/heavy-tests.ts",
+    "scripts/limit.ts",
     "tests/fakes/stripe/invoices.ts",
     "src/lib/money.test.ts",
   ])("lets the module graph pick the tests for %s", (file) => {
@@ -80,7 +80,7 @@ describe("listsSourceFiles", () => {
   );
 
   it("ignores a script that lists its own output", () => {
-    const file = "scripts/agent-checks.ts";
+    const file = "tests/setup/memory-limit.ts";
     expect(listsSourceFiles(file, read(file))).toBe(false);
   });
 });

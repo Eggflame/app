@@ -3,7 +3,7 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import { type FakeServices, startFakeServices } from "../fakes";
 import { ensureBuild } from "../setup/build-cache";
-import { acquireSlot, SLOT_COUNT } from "../setup/slots";
+import { acquireMemory, ESTIMATES } from "../setup/memory-limit";
 import { lastActivityAt } from "./activity";
 import { dropDatabase } from "./empty-database";
 import {
@@ -201,10 +201,15 @@ const rebuild = async () => {
     generation,
     ready: false,
   });
-  restartingApp = true;
-  await stopApp();
-  restartingApp = false;
-  await startApp();
+  const release = await acquireMemory(ESTIMATES.sandbox, { onWait: log });
+  try {
+    restartingApp = true;
+    await stopApp();
+    restartingApp = false;
+    await startApp();
+  } finally {
+    release();
+  }
   await markReady();
 };
 
@@ -215,9 +220,7 @@ const main = async () => {
     generation,
     ready: false,
   });
-  const release = await acquireSlot({
-    onWait: () => log(`all ${SLOT_COUNT} sandbox slots are busy, waiting`),
-  });
+  const release = await acquireMemory(ESTIMATES.sandbox, { onWait: log });
   process.on("exit", release);
 
   const startedAt = Date.now();
@@ -238,6 +241,7 @@ const main = async () => {
     }),
   ]);
 
+  release();
   await markReady();
   log(`ready in ${Math.round((Date.now() - startedAt) / 1000)} s`);
 
