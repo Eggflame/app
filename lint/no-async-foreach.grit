@@ -1,0 +1,7 @@
+language js
+
+JsCallExpression(callee=JsStaticMemberExpression(member=$method), arguments=$args) as $call where {
+  $method <: r"forEach",
+  $args <: r"(?s)\(\s*async\b.*",
+  register_diagnostic(span=$call, message="forEach does not wait for an async callback, so its errors are lost and the next line runs before it ends. Write await Promise.all(items.map(async (item) => ...)), or a for...of loop with await.")
+}

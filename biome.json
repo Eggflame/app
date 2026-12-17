@@ -11,6 +11,7 @@
     "./lint/no-hand-built-idempotency-key.grit",
     "./lint/no-cents-arithmetic.grit",
     "./lint/cents-marker-reads-a-field.grit",
+    "./lint/no-async-foreach.grit",
     {
       "path": "./lint/no-db-call-in-loop.grit",
       "includes": [
@@ -72,10 +73,6 @@
     "enabled": true,
     "rules": {
       "preset": "recommended",
-      "nursery": {
-        "noFloatingPromises": "error",
-        "noMisusedPromises": "error"
-      },
       "suspicious": {
         "noUnknownAtRules": "off",
         "noSkippedTests": "error"

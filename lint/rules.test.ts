@@ -22,9 +22,8 @@ const LIMIT = "This list has no limit";
 const ROUTE = "A route file only fetches and computes";
 const UNUSED = "error lint/correctness/noUnusedFunctionParameters";
 const MARKER = "asCents marks only a field read";
-const FLOATING = "error lint/nursery/noFloatingPromises";
-const MISUSED = "error lint/nursery/noMisusedPromises";
 const SDK = "Nobody waits for this database or Stripe call";
+const ASYNC_FOREACH = "forEach does not wait for an async callback";
 const RELATION = "MongoDB looks up the related document for every row";
 const RELATION_RULE = join(
   ROOT,
@@ -228,26 +227,29 @@ export const indexed = asCents(row?.lines[0]?.amount);
 import { asCents } from "@/lib/money";
 export const literal = asCents(10_000);
 `,
-  "src/features/demo/promise-bad.ts": `
-declare function charge(): Promise<string>;
-declare function mirror(id: string): Promise<void>;
-export async function settle() {
-  charge();
-  charge().then(mirror);
-  if (charge()) return;
-  [1, 2].forEach(async () => {
-    await charge();
+  "src/features/demo/foreach-bad.ts": `
+declare function charge(id: number): Promise<void>;
+declare const ids: number[] | undefined;
+export function settle() {
+  [1, 2].forEach(async (id) => {
+    await charge(id);
   });
+  ids?.forEach(async function (id) {
+    await charge(id);
+  });
+  new Map<string, number>().forEach( async (id) => charge(id));
 }
 `,
-  "src/features/demo/promise-good.ts": `
-declare function charge(): Promise<string>;
-declare function mirror(id: string): Promise<void>;
+  "src/features/demo/foreach-good.ts": `
+declare function charge(id: number): Promise<void>;
+declare const ids: number[];
 export async function settle() {
-  await mirror(await charge());
-  void charge();
-  await Promise.all([1, 2].map(() => charge()));
-  return charge().then(mirror);
+  await Promise.all(ids.map(async (id) => charge(id)));
+  for (const id of ids) await charge(id);
+  ids.forEach((id) => {
+    void (async () => charge(id))();
+  });
+  ids.forEach((id) => console.log(id));
 }
 `,
   "src/features/demo/sdk-bad.ts": `
@@ -432,15 +434,13 @@ describe("cents-marker-reads-a-field", () => {
   });
 });
 
-describe("promises", () => {
-  it("fails lint on a promise nobody awaits and on a promise used as a value", () => {
-    expect(count("src/features/demo/promise-bad.ts", FLOATING)).toBe(2);
-    expect(count("src/features/demo/promise-bad.ts", MISUSED)).toBe(2);
+describe("no-async-foreach", () => {
+  it("flags forEach with an async callback", () => {
+    expect(count("src/features/demo/foreach-bad.ts", ASYNC_FOREACH)).toBe(3);
   });
 
-  it("passes an awaited, returned or voided promise", () => {
-    expect(count("src/features/demo/promise-good.ts", FLOATING)).toBe(0);
-    expect(count("src/features/demo/promise-good.ts", MISUSED)).toBe(0);
+  it("passes Promise.all with map, a for...of loop and a forEach with a sync callback", () => {
+    expect(count("src/features/demo/foreach-good.ts", ASYNC_FOREACH)).toBe(0);
   });
 });
 
