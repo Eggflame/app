@@ -72,6 +72,7 @@ export default async function AdminPayoutDetailPage({
     invoiceAdjusted: isInvoiceRefundedOrCredited(invoice),
     transferAmount: asCents(payout.stripeTransferAmount),
     transferAmountReversed: asCents(payout.transferAmountReversed),
+    campaign: payout.campaign,
   });
 
   const creatorCurrency = payout.lineItem?.creator?.currency ?? null;

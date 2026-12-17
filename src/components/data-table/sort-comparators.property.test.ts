@@ -67,6 +67,10 @@ const invoiceRow = fc.record({
 });
 
 const payoutRow = fc.record({
+  campaign: fc.record({
+    status: campaignStatus,
+    archivedAt: fc.option(fc.constant(new Date("2026-01-01")), { nil: null }),
+  }),
   payout: fc.record({
     stripeTransferId: fc.option(fc.constant("tr_1"), { nil: null }),
   }),

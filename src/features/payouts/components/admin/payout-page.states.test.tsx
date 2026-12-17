@@ -266,7 +266,7 @@ describe("admin payout page over every reachable state", () => {
     expect(refusedOffers(states, [linkTransfer])).toEqual([]);
   });
 
-  it.fails("#1113: a locked campaign's payout reads neither Awaiting payment nor Ready to release", () => {
+  it("#1113: a locked campaign's payout reads neither Awaiting payment nor Ready to release", () => {
     const misread = states.filter(
       (s) =>
         isLocked(s.facts) &&

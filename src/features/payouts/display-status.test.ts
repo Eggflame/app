@@ -21,6 +21,7 @@ describe("payoutDisplayStatus", () => {
           invoiceAdjusted: false,
           transferAmount: null,
           transferAmountReversed: null,
+          campaign: { status: "active", archivedAt: null },
         }),
       ).toBe(expected);
     },
@@ -49,9 +50,77 @@ describe("payoutDisplayStatus", () => {
             invoiceAdjusted: false,
             transferAmount: asCents(transferAmount),
             transferAmountReversed: asCents(transferAmountReversed),
+            campaign: { status: "active", archivedAt: null },
           }),
         ).toBe(expected);
       },
     );
+  });
+
+  describe("locked campaigns", () => {
+    const unreleased = {
+      stripeTransferId: null,
+      invoiceStatus: "paid",
+      deliverableStatus: "approved",
+      invoiceAdjusted: false,
+      transferAmount: null,
+      transferAmountReversed: null,
+    };
+    const archivedAt = new Date("2026-01-01");
+
+    it.each([
+      ["paid", "approved"],
+      ["void", "approved"],
+      ["open", "pending"],
+    ])(
+      "a cancelled campaign with invoice %s and deliverable %s reads cancelled",
+      (invoiceStatus, deliverableStatus) => {
+        expect(
+          payoutDisplayStatus({
+            ...unreleased,
+            invoiceStatus,
+            deliverableStatus,
+            campaign: { status: "cancelled", archivedAt: null },
+          }),
+        ).toBe("cancelled");
+      },
+    );
+
+    it.each([
+      ["paid", "approved"],
+      ["open", "approved"],
+      ["paid", "pending"],
+    ])(
+      "an archived campaign with invoice %s and deliverable %s reads archived",
+      (invoiceStatus, deliverableStatus) => {
+        expect(
+          payoutDisplayStatus({
+            ...unreleased,
+            invoiceStatus,
+            deliverableStatus,
+            campaign: { status: "active", archivedAt },
+          }),
+        ).toBe("archived");
+      },
+    );
+
+    it("a cancelled and archived campaign reads cancelled", () => {
+      expect(
+        payoutDisplayStatus({
+          ...unreleased,
+          campaign: { status: "cancelled", archivedAt },
+        }),
+      ).toBe("cancelled");
+    });
+
+    it("a released payout keeps its transfer status on a locked campaign", () => {
+      expect(
+        payoutDisplayStatus({
+          ...unreleased,
+          stripeTransferId: "tr_1",
+          campaign: { status: "completed", archivedAt },
+        }),
+      ).toBe("released");
+    });
   });
 });

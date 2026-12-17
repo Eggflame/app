@@ -107,6 +107,7 @@ function payoutStatusFromRow(row: AdminPayoutRow): PayoutDisplayStatus {
     invoiceAdjusted: isInvoiceRefundedOrCredited(row.invoice),
     transferAmount: row.payout.transferAmount,
     transferAmountReversed: row.payout.transferAmountReversed,
+    campaign: row.campaign,
   });
 }
 
@@ -135,9 +136,11 @@ const PAYOUT_STATUS_PRIORITY: Record<PayoutDisplayStatus, number> = {
   pending: 1,
   awaiting_sign_off: 2,
   awaiting_payment: 3,
-  released: 4,
-  partly_reversed: 5,
-  reversed: 6,
+  archived: 4,
+  cancelled: 5,
+  released: 6,
+  partly_reversed: 7,
+  reversed: 8,
 };
 
 const PAYOUT_STATUS_OPTIONS = (
@@ -146,6 +149,8 @@ const PAYOUT_STATUS_OPTIONS = (
     "pending",
     "awaiting_sign_off",
     "awaiting_payment",
+    "archived",
+    "cancelled",
     "released",
     "partly_reversed",
     "reversed",
