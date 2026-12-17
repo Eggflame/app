@@ -12,6 +12,7 @@
     "tests/sandbox/flow.ts",
     "tests/setup/seed-admin.ts",
     "tests/fakes/serve.ts",
+    "scripts/shots-states.ts",
     ".agents/skills/*/*.ts"
   ],
   "vitest": { "config": ["vitest.config.ts", "vitest.integration.config.ts"] },

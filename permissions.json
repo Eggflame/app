@@ -46,11 +46,7 @@
     },
     {
       "why": "Each worktree gets its own ports. Run the command without a port variable.",
-      "claude": [
-        "Bash(*PORT=*pnpm sandbox*)",
-        "Bash(*PORT=*pnpm test:e2e*)",
-        "Bash(*PORT=*pnpm test:ci*)"
-      ]
+      "claude": ["Bash(*PORT=*pnpm sandbox*)", "Bash(*PORT=*pnpm test:e2e*)"]
     }
   ]
 }

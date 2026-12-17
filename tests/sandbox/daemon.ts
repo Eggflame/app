@@ -4,9 +4,9 @@ import type { Server } from "node:http";
 import path from "node:path";
 import { type FakeServices, startFakeServices } from "../fakes";
 import { ensureBuild } from "../setup/build-cache";
+import { acquireMemory, type Claim, ESTIMATES } from "../setup/memory-limit";
 import { startProxy } from "../setup/proxy";
 import { APP_PORT, MAX_WORKERS, stackFor } from "../setup/sandbox";
-import { acquireSlot, SLOT_COUNT } from "../setup/slots";
 import { lastActivityAt } from "./activity";
 import { dropDatabase, dropE2eDatabases } from "./empty-database";
 import {
@@ -183,6 +183,7 @@ const stopApp = () =>
     app.kill("SIGTERM");
   });
 
+let claim: Claim | undefined;
 let rebuilding: Promise<void> | undefined;
 let rebuildRequested = false;
 
@@ -194,10 +195,15 @@ const rebuild = async () => {
     generation,
     ready: false,
   });
-  restartingApp = true;
-  await stopApp();
-  restartingApp = false;
-  await startApp();
+  try {
+    restartingApp = true;
+    await stopApp();
+    restartingApp = false;
+    await claim?.requeue();
+    await startApp();
+  } finally {
+    claim?.settle();
+  }
   await markReady();
 };
 
@@ -208,10 +214,12 @@ const main = async () => {
     generation,
     ready: false,
   });
-  const release = await acquireSlot({
-    onWait: () => log(`all ${SLOT_COUNT} sandbox slots are busy, waiting`),
+  claim = await acquireMemory(ESTIMATES.sandbox, {
+    onWait: log,
+    onStart: log,
+    outlivesHolder: true,
   });
-  process.on("exit", release);
+  process.on("exit", claim.release);
 
   const startedAt = Date.now();
 
@@ -241,6 +249,7 @@ const main = async () => {
     }),
   ]);
 
+  claim.settle();
   await markReady();
   log(`ready in ${Math.round((Date.now() - startedAt) / 1000)} s`);
 

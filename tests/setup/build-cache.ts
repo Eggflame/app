@@ -17,6 +17,7 @@ import {
 import { homedir } from "node:os";
 import path from "node:path";
 import { sourceFingerprint } from "../sandbox/fingerprint";
+import { inCI } from "./ci";
 import { sandboxEnv } from "./sandbox";
 
 const FORMAT = 1;
@@ -269,7 +270,7 @@ const nextBuild = (root: string, env: Record<string, string>) =>
     );
   });
 
-export const DEFAULT_STORE = process.env.CI
+export const DEFAULT_STORE = inCI()
   ? null
   : (process.env.BUILD_CACHE_DIR ??
     path.join(homedir(), ".cache/eggflame-builds"));

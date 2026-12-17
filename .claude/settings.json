@@ -27,8 +27,7 @@
     "deny": [
       "Bash(gh pr merge *--admin*)",
       "Bash(*PORT=*pnpm sandbox*)",
-      "Bash(*PORT=*pnpm test:e2e*)",
-      "Bash(*PORT=*pnpm test:ci*)"
+      "Bash(*PORT=*pnpm test:e2e*)"
     ]
   }
 }

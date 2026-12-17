@@ -1,4 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
+import { inCI } from "./tests/setup/ci";
 import { CONTEXT_OPTIONS, WORKERS } from "./tests/setup/sandbox";
 
 /**
@@ -10,17 +11,15 @@ import { CONTEXT_OPTIONS, WORKERS } from "./tests/setup/sandbox";
  */
 export default defineConfig({
   fullyParallel: true,
-  forbidOnly: Boolean(process.env.CI),
+  forbidOnly: inCI(),
   // A failed test runs once more with a trace, and still fails the run when
   // the retry passes. Recording a trace on every first run cost about a
   // quarter of a CI shard's CPU (#817).
   retries: 1,
   failOnFlakyTests: true,
-  maxFailures: process.env.CI ? 10 : 0,
+  maxFailures: inCI() ? 10 : 0,
   workers: WORKERS,
-  reporter: process.env.CI
-    ? [["list"], ["blob"]]
-    : [["html", { open: "on-failure" }]],
+  reporter: inCI() ? [["list"], ["blob"]] : [["html", { open: "on-failure" }]],
 
   // Server actions round-trip through a production build and revalidate, so
   // the default 5s is too tight for almost every assertion. Specs override
