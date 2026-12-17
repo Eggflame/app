@@ -262,7 +262,7 @@ describe("admin payout page over every reachable state", () => {
     ).toEqual([]);
   });
 
-  it.fails("#1112: offers no Link a transfer form on a locked campaign", () => {
+  it("#1112: offers no Link a transfer form on a locked campaign", () => {
     expect(refusedOffers(states, [linkTransfer])).toEqual([]);
   });
 
