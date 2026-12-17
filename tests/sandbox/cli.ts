@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import { touchActivity } from "./activity";
 import { keysEnv } from "./env";
 import { flow } from "./flow";
-import { runningDemo, start, stop } from "./lifecycle";
+import { e2eRunPid, runningDemo, start, stop } from "./lifecycle";
 import { open } from "./open";
 import { DEMO_FILE } from "./paths";
 import { seedScenario } from "./process";
@@ -43,7 +43,13 @@ const commands: Record<string, (args: string[]) => Promise<string>> = {
     if (keys) keysEnv();
     return start(args.includes("--dev") ? "dev" : "build", keys);
   },
-  stop,
+  stop: async () => {
+    const run = await e2eRunPid();
+    if (run) {
+      throw new Error(`the e2e run with pid ${run} uses the sandbox`);
+    }
+    return stop();
+  },
   status,
 };
 

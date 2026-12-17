@@ -44,6 +44,7 @@ It writes the screenshots and one video, and prints their paths. After a click, 
 - `pnpm sandbox open <route>`: prints the page's roles and labels, so you can write a flow.
 - `pnpm sandbox reset`: back to the seeded data after a flow changed it.
 - `pnpm sandbox stop`: when you are done.
+- `pnpm test:e2e` runs on this sandbox: it boots it or reuses it, with no second build.
 - Fake Stripe: post to `<fakeServicesUrl>/__control/<operation>` from `.sandbox/demo.json`. The operations are in `tests/fakes/control.ts`.
 
 ## Personas
