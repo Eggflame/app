@@ -101,7 +101,7 @@ export async function createStripeTaxId(
   }
 
   try {
-    // biome-ignore lint/plugin/stripe-write-needs-idempotency-key: Stripe refuses a duplicate tax id and the catch below treats that as done, see #1065
+    // biome-ignore lint/plugin/stripe-write-needs-idempotency-key: the billing sync creates only a tax id the customer lacks, and the catch below treats a duplicate refusal as done, see #1065
     return await stripe.taxIds.create({
       type: resolvedType,
       value: taxId,
