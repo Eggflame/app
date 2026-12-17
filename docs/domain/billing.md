@@ -69,6 +69,12 @@ Completion is not a separate gate - `isCampaignComplete` is the rollup of these 
 
 Because approval, payment, and release can land in any order, `reconcileCampaign` (`src/features/campaigns/reconcile.ts`) re-reads campaign/deliverable/invoice/payout state fresh on every call rather than trusting the event that fired it, and is invoked after every event that can move that state: deliverable approval, the `invoice.paid` webhook, the `balance.available` webhook, a manual single or bulk payout release, and unarchive (Undo archive included). This is what makes approve-then-pay and pay-then-approve converge to the same end state, and what lets a manual release complete the campaign on its own. It skips any payout that already has a `stripeTransferId`, so redelivery of a webhook or a re-approval never double-pays. A release made earlier in the same call is counted immediately, so the last payout to release also completes the campaign in that pass. The `balance.available` trigger re-runs reconciliation for every campaign that is not cancelled or archived and holds an unreleased auto-mode payout on a paid invoice, with no funds-available date filter, so a balance top-up releases every payout it now covers.
 
+The two webhook triggers run `reconcileCampaign` after the reply (`afterReply`, `src/lib/after-reply.ts`, which uses `after` from `next/server`), so a campaign with many payouts cannot hold the reply past Stripe's timeout. The rule:
+
+- Before the reply, the webhook stores what Stripe changed: `invoice.paid` syncs the invoice and stores its funds date. A failure there answers 500, and Stripe retries.
+- After the reply, the releases run through the same gate and the same idempotency keys. A failure there is logged and answers nothing to Stripe. The payout stays unreleased, and the next trigger releases it: a `balance.available` sweep, an approval, an admin release or an unarchive. A release whose Transfer create had an unknown outcome retries on the same key, or adopts the Transfer through `transferAttemptedAt`, so the retry never transfers twice.
+- Work after the reply is best effort. A server that stops before the work ends loses it, and the next trigger repeats it.
+
 ## Brand currency
 
 - `Brand.currency` is the negotiation source of truth. Stripe's `Customer.currency` is read-only downstream and locks automatically the first time an invoice in that currency is finalized.

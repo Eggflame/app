@@ -1,6 +1,7 @@
 import type Stripe from "stripe";
 import { reconcileCampaign } from "@/features/campaigns/reconcile";
 import { emitAdminEvent } from "@/features/notifications/admin";
+import { afterReply } from "@/lib/after-reply";
 import { formatCurrency } from "@/lib/format";
 import { logger } from "@/lib/logger";
 import { asCents, sumCents } from "@/lib/money";
@@ -71,7 +72,7 @@ export async function handleTransferUpdate(transfer: Stripe.Transfer) {
  * Handle Stripe `balance.available`. The event carries no invoice reference, so
  * this sweeps every campaign with an unreleased auto-mode payout on a paid
  * invoice and lets `reconcileCampaign` retry the transfer now that the
- * platform balance moved.
+ * platform balance moved. The sweep runs after the reply.
  */
 export async function handleBalanceAvailable() {
   const campaignIds = await getCampaignIdsWithAvailableFunds();
@@ -82,9 +83,11 @@ export async function handleBalanceAvailable() {
     "Balance available, reconciling campaigns waiting on funds",
   );
 
-  for (const campaignId of campaignIds) {
-    await reconcileCampaign(campaignId);
-  }
+  afterReply("balance.available sweep", async () => {
+    for (const campaignId of campaignIds) {
+      await reconcileCampaign(campaignId);
+    }
+  });
 }
 
 /**

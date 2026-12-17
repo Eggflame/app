@@ -1,6 +1,7 @@
 import { reconcileCampaign } from "@/features/campaigns/reconcile";
 import { voidRevertCampaign } from "@/features/campaigns/void-revert";
 import { readInvoiceFundsAvailableAt } from "@/features/payouts/settlement";
+import { afterReply } from "@/lib/after-reply";
 import { logger } from "@/lib/logger";
 import {
   deleteInvoiceById,
@@ -23,10 +24,12 @@ export async function handleInvoiceSent(stripeInvoiceId: string) {
 }
 
 /**
- * Handle Stripe `invoice.paid`, the payment half of the split gate. Reconcile
- * auto-releases any auto-mode payout whose deliverable is already approved and
- * auto-completes the campaign if every deliverable is approved. Idempotent, so
- * Stripe redelivery of the event never double-pays.
+ * Handle Stripe `invoice.paid`, the payment half of the split gate. The paid
+ * invoice and its funds date are stored before the reply, so a failure there
+ * makes Stripe retry. Reconcile runs after the reply: it auto-releases any
+ * auto-mode payout whose deliverable is already approved and auto-completes
+ * the campaign. Idempotent, so Stripe redelivery of the event never
+ * double-pays.
  */
 export async function handleInvoicePaid(stripeInvoiceId: string) {
   const invoice = await syncInvoiceFromStripe(stripeInvoiceId);
@@ -39,7 +42,8 @@ export async function handleInvoicePaid(stripeInvoiceId: string) {
     "Invoice paid, reconciling campaign",
   );
 
-  await reconcileCampaign(invoice.campaignId);
+  const { campaignId } = invoice;
+  afterReply("invoice.paid reconcile", () => reconcileCampaign(campaignId));
 }
 
 /**
