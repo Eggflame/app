@@ -84,10 +84,18 @@ export async function handleBalanceAvailable() {
     "Balance available, reconciling campaigns waiting on funds",
   );
 
-  for (const campaignId of campaignIds) {
-    await reconcileCampaign(campaignId);
-  }
-
+  afterReply("balance.available sweep", async () => {
+    for (const campaignId of campaignIds) {
+      try {
+        await reconcileCampaign(campaignId);
+      } catch (err) {
+        logger.error(
+          { err, campaignId },
+          "Balance sweep could not reconcile a campaign; continuing with the rest",
+        );
+      }
+    }
+  });
 }
 
 /**
