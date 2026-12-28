@@ -1,13 +1,13 @@
 import { randomUUID } from "node:crypto";
 import { MongoClient } from "mongodb";
 import { inject } from "vitest";
-import { cloneDatabase } from "../setup/database";
+import { prepareWorkerDatabase } from "../setup/database";
 import { sandboxEnv } from "../setup/sandbox";
 import { databaseUrlFor, TEMPLATE_DB } from "./global-setup";
 
 /**
  * Each test file gets its own database, cloned from the template the global
- * setup pushed the schema into, and its own fake Stripe.
+ * setup pushed the schema into and seeded, and its own fake Stripe.
  */
 export const DB_NAME = `integration_${randomUUID().replace(/-/g, "").slice(0, 12)}`;
 export const DATABASE_URL = databaseUrlFor(inject("mongoUri"), DB_NAME);
@@ -44,11 +44,16 @@ export async function withMongo<T>(use: (client: MongoClient) => Promise<T>) {
   }
 }
 
-export async function createDatabase(): Promise<void> {
-  await withMongo((client) =>
-    cloneDatabase(client.db(TEMPLATE_DB), client.db(DB_NAME)),
+const prepareDatabase = (refill: boolean) =>
+  withMongo((client) =>
+    prepareWorkerDatabase(client.db(TEMPLATE_DB), client.db(DB_NAME), {
+      refill,
+    }),
   );
-}
+
+export const createDatabase = () => prepareDatabase(false);
+
+export const refillDatabase = () => prepareDatabase(true);
 
 export async function dropDatabase(): Promise<void> {
   await withMongo((client) => client.db(DB_NAME).dropDatabase());

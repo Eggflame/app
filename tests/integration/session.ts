@@ -1,5 +1,7 @@
+import type { Collection, Document } from "mongodb";
 import { currentActor } from "@/test/actor";
 import { ADMIN_EMAIL, ADMIN_PASSWORD } from "../setup/sandbox";
+import { DB_NAME, withMongo } from "./env";
 
 /**
  * The request headers a server action sees. They carry a real Better Auth
@@ -21,6 +23,7 @@ export function forgetSessions(): void {
   cookieByRole.clear();
   member = undefined;
   forwardedFor = undefined;
+  adminSessionRestored = undefined;
 }
 
 /** Sends this X-Forwarded-For header, as Google's front end does, until the next test. */
@@ -51,6 +54,38 @@ async function signIn(email: string, password: string): Promise<string> {
   return cookies;
 }
 
+const sessions = <T>(use: (collection: Collection) => Promise<T>) =>
+  withMongo((client) => use(client.db(DB_NAME).collection("session")));
+
+let adminSession: { cookie: string; rows: Document[] } | undefined;
+let adminSessionRestored: Promise<unknown> | undefined;
+
+/**
+ * Signs the seeded admin in once per test file, before any test changes the
+ * database, because hashing the password takes longer than most tests. The
+ * session leaves the database until a test sends it.
+ */
+export async function prepareAdminSession(): Promise<void> {
+  if (adminSession) return;
+  const cookie = await signIn(ADMIN_EMAIL, ADMIN_PASSWORD);
+  const rows = await sessions(async (collection) => {
+    const found = await collection.find().toArray();
+    await collection.deleteMany({});
+    return found;
+  });
+  adminSession = { cookie, rows };
+}
+
+async function adminCookie(): Promise<string> {
+  if (!adminSession) return signIn(ADMIN_EMAIL, ADMIN_PASSWORD);
+  const { cookie, rows } = adminSession;
+  adminSessionRestored ??= sessions((collection) =>
+    collection.insertMany(rows),
+  );
+  await adminSessionRestored;
+  return cookie;
+}
+
 async function createUser(): Promise<{ email: string; password: string }> {
   const { auth } = await import("@/lib/auth");
   const { db } = await import("@/lib/prisma");
@@ -73,12 +108,13 @@ async function sessionCookie(role: string): Promise<string> {
   const key = cookieKey(role);
   const cached = cookieByRole.get(key);
   if (cached) return cached;
-  const signInWith =
-    credentials ??
-    (role === "admin"
-      ? { email: ADMIN_EMAIL, password: ADMIN_PASSWORD }
-      : await createUser());
-  const cookie = await signIn(signInWith.email, signInWith.password);
+  let cookie: string;
+  if (!credentials && role === "admin") {
+    cookie = await adminCookie();
+  } else {
+    const { email, password } = credentials ?? (await createUser());
+    cookie = await signIn(email, password);
+  }
   cookieByRole.set(key, cookie);
   return cookie;
 }
