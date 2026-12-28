@@ -1,6 +1,7 @@
 import { spawn } from "node:child_process";
 import { MongoMemoryReplSet } from "mongodb-memory-server";
 import type { TestProject } from "vitest/node";
+import { sandboxEnv } from "../setup/sandbox";
 
 export const TEMPLATE_DB = "integration_template";
 
@@ -36,6 +37,11 @@ export default async function setup(project: TestProject) {
   await Promise.all([
     run(["script:create-payout-line-item-index"], env),
     run(["script:create-payout-transfer-index"], env),
+    run(["exec", "tsx", "tests/setup/seed-admin.ts"], {
+      ...sandboxEnv,
+      ...env,
+      LOG_LEVEL: "silent",
+    }),
   ]);
 
   project.provide("mongoUri", uri);

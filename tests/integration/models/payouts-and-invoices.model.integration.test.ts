@@ -14,10 +14,9 @@ import { stripe } from "@/lib/stripe";
 import { resetActor } from "@/test/actor";
 import { STRIPE_ROUTES } from "../../fakes";
 import type { RouteKey } from "../../fakes/routes";
-import { seedAdmin } from "../../helpers/admin";
 import { prisma } from "../../helpers/db";
 import { stripeEvent } from "../../helpers/webhooks";
-import { wipeDatabase } from "../env";
+import { refillDatabase } from "../env";
 import { activeCampaign, deliverWebhook } from "../payouts/scenario";
 import { forgetSessions } from "../session";
 import { fake } from "../stripe";
@@ -1258,10 +1257,9 @@ class ShortBalance implements Command {
 
 async function freshWorld() {
   fake.services.reset();
-  await wipeDatabase();
+  await refillDatabase();
   resetActor();
   forgetSessions();
-  await seedAdmin();
 }
 
 const scenario = fc.record({

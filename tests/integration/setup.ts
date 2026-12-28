@@ -6,9 +6,9 @@ import {
   createDatabase,
   dropDatabase,
   integrationEnv,
-  wipeDatabase,
+  refillDatabase,
 } from "./env";
-import { forgetSessions } from "./session";
+import { forgetSessions, prepareAdminSession } from "./session";
 import { fake } from "./stripe";
 
 vi.mock("next/headers", async () => {
@@ -43,9 +43,8 @@ beforeEach(async () => {
   resetActor();
   forgetSessions();
   services.reset();
-  await wipeDatabase();
-  const { seedAdmin } = await import("../helpers/admin");
-  await seedAdmin();
+  await refillDatabase();
+  await prepareAdminSession();
 });
 
 afterAll(async () => {
