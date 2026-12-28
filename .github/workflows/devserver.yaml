@@ -173,8 +173,6 @@ jobs:
               run: docker pull --quiet "$(sed -n 's/^ARG NODE_IMAGE=//p' Dockerfile)" > /dev/null 2>&1 &
             - run: scripts/build-standalone.sh
             - run: docker build --provenance=false --sbom=false -t eggflame-app .
-            - name: Build the release job image that a merge runs before each release
-              run: docker build --provenance=false --sbom=false --file release-job.Dockerfile -t eggflame-release-job .
             - name: Pack the image that the tests run and a merge deploys
               id: pack
               run: |
@@ -190,6 +188,8 @@ jobs:
                   retention-days: 7
                   compression-level: 0
                   if-no-files-found: error
+            - name: Check that the release job image builds, after the upload the tests wait for
+              run: docker build --output type=cacheonly --file release-job.Dockerfile .
 
     preview:
         needs: changes
