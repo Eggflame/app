@@ -676,6 +676,20 @@ describe("workflows", () => {
       expect(inQueue.filter(runsE2e)).toEqual([]);
     });
 
+    it("wait only for the app image: it is uploaded before the release job image builds", () => {
+      const steps = (jobs["app-image"].steps ?? []) as (Step & {
+        run?: string;
+      })[];
+      const upload = steps.findIndex(({ uses }) =>
+        uses?.startsWith("actions/upload-artifact@"),
+      );
+      const release = steps.findIndex(({ run }) =>
+        run?.includes("release-job.Dockerfile"),
+      );
+      expect(upload).toBeGreaterThan(-1);
+      expect(release).toBeGreaterThan(upload);
+    });
+
     it("keep the integration tests and the image smoke check in the merge queue", () => {
       const [step] = shardSteps("integration");
       const expression = (body: string) => `\${{ ${body} }}`;
