@@ -427,7 +427,7 @@ jobs:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
               with:
                   persist-credentials: false
-            - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+            - uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
               with:
                   project_id: ${{ env.PROJECT_ID }}
                   workload_identity_provider: ${{ secrets.WIF_PROVIDER }}
@@ -491,7 +491,7 @@ jobs:
               with:
                   name: ${{ needs.app-image.outputs.artifact }}
             - id: auth
-              uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+              uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
               with:
                   project_id: ${{ env.PROJECT_ID }}
                   workload_identity_provider: ${{ secrets.WIF_PROVIDER }}
@@ -539,7 +539,7 @@ jobs:
                   DRILL: ${{ inputs.drill }}
             - name: Query the database through the deployed devserver
               run: scripts/check-health.sh https://app-dev.eggflame.com
-            - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+            - uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
               with:
                   project_id: ${{ env.PROJECT_ID }}
                   workload_identity_provider: ${{ secrets.WIF_PROVIDER }}
@@ -591,7 +591,7 @@ jobs:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
               with:
                   persist-credentials: false
-            - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+            - uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
               with:
                   project_id: ${{ env.PROJECT_ID }}
                   workload_identity_provider: ${{ secrets.WIF_PROVIDER }}
@@ -758,7 +758,7 @@ jobs:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
               with:
                   persist-credentials: false
-            - uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+            - uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
               with:
                   languages: ${{ matrix.language }}
                   build-mode: none
@@ -769,6 +769,6 @@ jobs:
                           - "**/*.test.ts"
                           - "**/*.test.tsx"
                           - "**/__mocks__/**"
-            - uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+            - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
               with:
                   category: /language:${{ matrix.language }}
